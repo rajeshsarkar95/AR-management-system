@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 
 const WHATSAPP_NUMBER = '94579 36663'
+
 const WHATSAPP_MESSAGE = 'Hello, I have a query regarding EduManage.'
 
 type NavItem = {
@@ -22,7 +23,7 @@ type NavItem = {
   newBadge?: boolean
   premium?: boolean
   iconBg?: string
-  children?: { href: string; label: string;premium?:boolean}[]
+  children?: {href:string;label:string;premium?:boolean}[]
 }
 
 const NAV: { label: string; items: NavItem[] }[] = [
@@ -53,8 +54,8 @@ const NAV: { label: string; items: NavItem[] }[] = [
     {
       href: '/academics-timetable', icon: BookOpen, label: 'Academics & Timetable', iconBg: '#7c3aed',
       children: [
-        { href: '/classes', label: 'Classes & Subjects' },
-        { href: '/timetable', label: 'Timetable' },
+        { href: '/classes', label: 'Classes & Subjects'},
+        { href: '/timetable', label: 'Timetable'},
       ]
     },
     {
@@ -67,13 +68,13 @@ const NAV: { label: string; items: NavItem[] }[] = [
       ]
     },
   ]},
-  { label: 'OPERATIONS', items: [
+  { label: 'OPERATIONS', items:[
     { href: '/attendance', icon: ClipboardList, label: 'Attendance', iconBg: '#059669' },
     {
       href: '/fees', icon: CreditCard, label: 'Fee Management', iconBg: '#16a34a',
       children: [
         { href: '/fees/', label: 'Fees' },
-        { href: '/fees/structure', label: 'Fee Structure' },
+        { href: '/fees/structure', label: 'Fee Structure'},
         { href: '/fees/collect', label: 'Collect Fee' },
         { href: '/fees/advance', label: 'Advance Fee' },
         { href: '/fees/dues', label: 'Due & Defaulters' },
@@ -90,7 +91,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
     {
       href: '/school-operations', icon: Bus, label: 'School Operations', iconBg: '#9a3412',
       children: [
-        { href: '/library', label: 'Library' },
+        { href: '/library', label: 'Library'},
         { href: '/transport', label: 'Transport' },
       ]
     },
@@ -155,9 +156,9 @@ function NewBadge(){
 export default function Sidebar(){
   const path = usePathname()
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({})
-  useEffect(() => {
+  useEffect(() =>{
     const toOpen: Record<string, boolean> = {}
-    NAV.forEach(section => {
+    NAV.forEach(section =>{
       section.items.forEach(item => {
         if (item.children?.some(c => path === c.href || path.startsWith(c.href + '/'))) {
           toOpen[item.href] = true
