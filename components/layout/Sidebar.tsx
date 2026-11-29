@@ -118,7 +118,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
     {
       href:'/id-cards',icon:LibraryBig,label:'ID Card Generator',iconBg:'#f97316',
       children:[
-        {href:'/idcard/generate',label:'Generate ID Card'},
+        {href:'/id-cards',label:'Generate ID Card'},
         {href:'/idcard/templates',label:'ID Card Templates'},
       ]   
     },
