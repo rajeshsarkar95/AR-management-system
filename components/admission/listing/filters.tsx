@@ -61,10 +61,8 @@ export function FilterBar({ filters, onChange, onClear }: { filters: Filters; on
                 {STATUS_META[s].label}
               </SelectItem>
             ))}
-
           </SelectContent>
         </Select>
-
         <Select value={filters.course} onValueChange={(v) => onChange({ course: v })}>
           <SelectTrigger aria-label="Filter by course">
             <SelectValue placeholder="Course" />
