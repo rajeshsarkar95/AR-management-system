@@ -64,7 +64,6 @@ export function DocumentsCard({ app }: { app: Application }) {
           })}
         </ul>
       </InfoCard>
-
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>

@@ -38,9 +38,10 @@ function DetailsSkeleton() {
 }
 
 export function ApplicationDetails() {
-  const { id } = useParams<{ id: string }>();
+  const {id } = useParams<{ id: string }>();
   const router = useRouter();
   const { getById, state, error, retry } = useAdmissions();
+  
   const actions = useApplicationActions({ onDeleted: () => router.push("/admission/applications") });
 
   const back = (

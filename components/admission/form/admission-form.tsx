@@ -31,6 +31,7 @@ interface Draft {
   furthest: number;
 }
 
+
 export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create" | "edit"; applicationId?: string; defaults?: AdmissionFormValues }) {
   const router = useRouter();
   const { create, update } = useAdmissions();
@@ -45,7 +46,7 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
   stepRef.current = step;
 
   const resolver = React.useCallback<Resolver<AdmissionFormValues>>(
-    (values, ctx, opts) => {
+    (values, ctx, opts)=>{
       const schema = stepRef.current === LAST && mode === "create" ? admissionFormSchema : FORM_STEPS[stepRef.current].schema;
       return (zodResolver(schema as any) as Resolver<AdmissionFormValues>)(values, ctx, opts);
     },
@@ -80,6 +81,9 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
     }
     setHydrated(true);
   }, []);
+
+
+
   React.useEffect(() => {
     if (mode !== "create" || !hydrated) return;
     const sub = methods.watch((values) => {
@@ -193,7 +197,7 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
       if (e instanceof ApiError && e.fieldErrors?.length){
         const field = e.fieldErrors[0].field.split(".")[0];
         const idx = FORM_STEPS.findIndex((s) => (s.fields as readonly string[]).includes(field));
-        if (idx >= 0 && idx < LAST) {
+        if (idx >= 0 && idx < LAST){
           stepRef.current = idx;
           setStep(idx);
           setTimeout(() => methods.trigger(FORM_STEPS[idx].fields as unknown as (keyof AdmissionFormValues)[]), 0);

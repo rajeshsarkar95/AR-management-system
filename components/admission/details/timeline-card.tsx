@@ -13,13 +13,15 @@ const KIND: Record<TimelineKind, { icon: React.ComponentType<{ className?: strin
   rejected: { icon: XCircle, tone: "bg-destructive/15 text-destructive" },
 };
 
-export function TimelineCard({ app }: { app: Application }) {
+export function TimelineCard({ app }: { app: Application }){
+
   const events = [...app.timeline].sort((a, b) => b.at.localeCompare(a.at));
+
   return (
     <InfoCard title="Application Timeline" icon={History}>
       <ol className="relative space-y-5">
         <span className="absolute top-2 bottom-2 left-4 w-px bg-border" aria-hidden />
-        {events.map((e) => {
+        {events.map((e) =>{
           const k = KIND[e.kind];
           return (
             <li key={e.id} className="relative flex gap-3.5">

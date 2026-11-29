@@ -15,12 +15,12 @@ export interface Filters {
 }
 
 export const DEFAULT_FILTERS: Filters = { q: "", status: "all", course: "all", session: "all", from: "", to: "" };
-
-export function activeFilterCount(f: Filters) {
+export function activeFilterCount(f: Filters){
   return (["status", "course", "session"] as const).filter((k) => f[k] !== "all").length + (f.from || f.to ? 1 : 0) + (f.q ? 1 : 0);
+
 }
 
-export function FilterBar({ filters, onChange, onClear }: { filters: Filters; onChange: (patch: Partial<Filters>) => void; onClear: () => void }) {
+export function FilterBar({ filters, onChange, onClear }: { filters: Filters; onChange: (patch: Partial<Filters>) => void; onClear: () => void }){
   const badRange = Boolean(filters.from && filters.to && filters.from > filters.to);
   const count = activeFilterCount(filters);
 
@@ -31,7 +31,7 @@ export function FilterBar({ filters, onChange, onClear }: { filters: Filters; on
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={filters.q}
-            onChange={(e) => onChange({ q: e.target.value })}
+            onChange={(e) => onChange({q:e.target.value})}
             placeholder="Search by student name or application ID"
             className="pl-9"
             aria-label="Search applications"
@@ -90,7 +90,6 @@ export function FilterBar({ filters, onChange, onClear }: { filters: Filters; on
           </SelectContent>
         </Select>
       </div>
-
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
           <CalendarRange className="size-4 text-muted-foreground" />

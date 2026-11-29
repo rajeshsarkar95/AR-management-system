@@ -28,7 +28,7 @@ export function InfoCard({
   );
 }
 
-export function InfoGrid({ items }: { items: { label: string; value: React.ReactNode }[] }) {
+export function InfoGrid({items}:{items: { label: string; value: React.ReactNode }[] }) {
   return (
     <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
       {items.map((i) => (
