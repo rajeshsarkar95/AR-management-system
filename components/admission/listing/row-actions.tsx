@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import type { Application } from "@/lib/admission/types";
 import type { useApplicationActions } from "@/components/admission/application-actions";
 
-export function RowActions({ app, actions }: { app: Application; actions: ReturnType<typeof useApplicationActions> }) {
+export function RowActions({app,actions }: { app: Application; actions: ReturnType<typeof useApplicationActions> }) {
   return (
     <div className="flex items-center justify-end gap-1">
       <Link href={`/admission/${app.id}`} title="View" aria-label={`View ${app.fullName}`}> 
