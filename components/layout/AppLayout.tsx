@@ -7,7 +7,6 @@ interface AppLayoutProps {
   title: string
   subtitle?: string
 }
-
 export default function AppLayout({ children, title, subtitle }: AppLayoutProps) {
   return (
     <div className="app-layout">
