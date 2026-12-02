@@ -1,4 +1,3 @@
-
 import type { AdmissionStatus } from "./constants";
 import type { AdmissionFormValues, FileMeta } from "./schema";
 import type { Application } from "./types";
@@ -16,15 +15,12 @@ const API_ORIGIN = (() => {
     return "";
   }
 })();
-
 export function assetUrl(path?: string | null) {
   if (!path) return undefined;
-
   return /^(https?:|data:|blob:)/.test(path)
     ? path
     : `${API_ORIGIN}${path}`;
 }
-
 export function fileSrc(f?: FileMeta | null) {
   const uploadedUrl =
     f && "url" in f && typeof f.url === "string"

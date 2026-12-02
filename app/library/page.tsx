@@ -15,23 +15,19 @@ interface BookApiResponse {
   createdAt: string
   updatedAt: string
   __v: number
-  issueHistory?: Array<{
-    _id: string
-    status: 'issued' | 'returned' | 'lost'
-    dueDate?: string
-    fine?: number
-  }>
 }
 interface Book extends BookApiResponse {
   id: string
   total: number
   available: number
 }
+
 interface ApiEnvelope<T> {
   success: boolean
   data: T
   message?: string
 }
+
 interface BookForm {
   title: string
   author: string
@@ -40,17 +36,13 @@ interface BookForm {
   totalCopies: number
   isbn: string
 }
-interface StudentOption {
-  _id: string
-  name: string
-  rollNumber?: string
-}
 
 type ModalMode = 'add' | 'edit'
 type BookCategory = 'textbook' | 'fiction' | 'non-fiction' | 'reference' | 'autobiography' | 'science' | 'history' | 'other'
 const CATEGORIES: BookCategory[] = [
   'textbook', 'fiction', 'non-fiction', 'reference', 'autobiography', 'science', 'history', 'other',
 ]
+
 const INITIAL_FORM: BookForm = {
   title: '',
   author: '',
@@ -80,17 +72,8 @@ export default function LibraryPage() {
   const [form, setForm] = useState<BookForm>(INITIAL_FORM)
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<boolean>(false)
-  const [issueTarget, setIssueTarget] = useState<Book | null>(null)
-  const [students, setStudents] = useState<StudentOption[]>([])
-  const [issueStudentId, setIssueStudentId] = useState('')
-  const [dueDate, setDueDate] = useState(() => {
-    const date = new Date()
-    date.setDate(date.getDate() + 14)
-    return date.toISOString().slice(0, 10)
-  })
-  const [issueSaving, setIssueSaving] = useState(false)
-  const [returningIssue, setReturningIssue] = useState<string | null>(null)
-  const fetchBooks = async (): Promise<void> => {
+
+  const fetchBooks = async ():Promise<void> => {
     setLoading(true)
     setError(null)
     try {
@@ -103,64 +86,15 @@ export default function LibraryPage() {
       setLoading(false)
     }
   }
+
   useEffect(() => { fetchBooks() }, [])
-  const openIssueModal = async (book: Book) => {
-    setError(null)
-    setIssueTarget(book)
-    if (students.length) return
-    try {
-      const firstPage = await apiRequest<{ data: StudentOption[]; pages: number }>('/students?page=1&limit=100')
-      const remainingPages = await Promise.all(
-        Array.from({ length: Math.max(0, firstPage.pages - 1) }, (_, index) =>
-          apiRequest<{ data: StudentOption[] }>(`/students?page=${index + 2}&limit=100`)
-        )
-      )
-      setStudents([...firstPage.data, ...remainingPages.flatMap((page) => page.data)])
-    } catch (err) {
-      setIssueTarget(null)
-      setError(err instanceof Error ? err.message : 'Failed to load students.')
-    }
-  }
-  const handleIssue = async () => {
-    if (!issueTarget || !issueStudentId || !dueDate) return
-    setIssueSaving(true)
-    setError(null)
-    try {
-      await apiRequest(`/library/${encodeURIComponent(issueTarget.id)}/issue`, {
-        method: 'POST',
-        body: JSON.stringify({ studentId: issueStudentId, dueDate }),
-      })
-      setIssueTarget(null)
-      setIssueStudentId('')
-      await fetchBooks()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to issue book.')
-    } finally {
-      setIssueSaving(false)
-    }
-  }
-  const handleReturn = async (book: Book, issueId: string) => {
-    const operationId = `${book.id}:${issueId}`
-    setReturningIssue(operationId)
-    setError(null)
-    try {
-      await apiRequest(`/library/${encodeURIComponent(book.id)}/return`, {
-        method: 'POST',
-        body: JSON.stringify({ issueId, fine: 0 }),
-      })
-      await fetchBooks()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to return book.')
-    } finally {
-      setReturningIssue(null)
-    }
-  }
   const openAddModal = () => {
     setForm(INITIAL_FORM)
     setModalMode('add')
     setEditingId(null)
     setModal(true)
   }
+
   const openEditModal = (book: Book) => {
     setForm({
       title: book.title,
@@ -174,11 +108,13 @@ export default function LibraryPage() {
     setEditingId(book.id)
     setModal(true)
   }
+
   const closeModal = () => {
     setModal(false)
     setForm(INITIAL_FORM)
     setEditingId(null)
   }
+
   const handleAdd = async (): Promise<void> => {
     if (!form.title.trim() || !form.author.trim()) return
     setSubmitting(true)
@@ -191,15 +127,17 @@ export default function LibraryPage() {
           availableCopies: Number(form.available),
         }),
       })
+
       if (!json.success || !json.data) throw new Error(json.message ?? 'Failed to add book')
       setBooks(prev => [...prev, normaliseBook(json.data)])
       closeModal()
-    } catch (err) {
+    } catch (err){
       alert(`Error: ${err instanceof Error ? err.message : 'Unknown error'}`)
     } finally {
       setSubmitting(false)
     }
   }
+
   const handleUpdate = async (): Promise<void> => {
     if (!form.title.trim() || !form.author.trim() || !editingId) return
     setSubmitting(true)
@@ -339,14 +277,6 @@ export default function LibraryPage() {
                     <button
                       className="btn btn-outline btn-sm"
                       style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 12 }}
-                      onClick={() => void openIssueModal(b)}
-                      disabled={b.available < 1}
-                    >
-                      Issue
-                    </button>
-                    <button
-                      className="btn btn-outline btn-sm"
-                      style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 12 }}
                       onClick={() => openEditModal(b)}
                     >
                       <Pencil size={13} /> Edit
@@ -363,19 +293,6 @@ export default function LibraryPage() {
                       <Trash2 size={13} /> Delete
                     </button>
                   </div>
-                  {(b.issueHistory ?? []).filter((issue) => issue.status === 'issued').map((issue) => {
-                    const operationId = `${b.id}:${issue._id}`
-                    return (
-                      <div key={issue._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12 }}>
-                        <span style={{ color: '#64748b' }}>
-                          Due {issue.dueDate ? new Date(issue.dueDate).toLocaleDateString() : 'date not set'}
-                        </span>
-                        <button className="btn btn-outline btn-sm" onClick={() => void handleReturn(b, issue._id)} disabled={returningIssue === operationId}>
-                          {returningIssue === operationId ? 'Returning…' : 'Return'}
-                        </button>
-                      </div>
-                    )
-                  })}
                 </div>
               </div>
             )
@@ -391,7 +308,7 @@ export default function LibraryPage() {
             <div className="modal-header">
               <h3>{modalMode === 'add' ? '📚 Add New Book' : '✏️ Edit Book'}</h3>
               <button className="btn btn-outline btn-sm btn-icon" onClick={closeModal}>
-                <X size={16} />
+                <X size={16}/>
               </button>
             </div>
             <div className="modal-body">
@@ -455,7 +372,7 @@ export default function LibraryPage() {
                     className="form-control"
                     placeholder="ISBN number"
                     value={form.isbn}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, isbn: e.target.value })}
+                    onChange={(e:ChangeEvent<HTMLInputElement>) => setForm({ ...form, isbn: e.target.value })}
                   />
                 </div>
               </div>
@@ -478,41 +395,6 @@ export default function LibraryPage() {
           </div>
         </div>
       )}
-      {issueTarget && (
-        <div className="modal-overlay" onClick={(event) => event.target === event.currentTarget && !issueSaving && setIssueTarget(null)}>
-          <div className="modal" style={{ maxWidth: 480 }}>
-            <div className="modal-header">
-              <h3>Issue “{issueTarget.title}”</h3>
-              <button className="btn btn-outline btn-sm btn-icon" onClick={() => setIssueTarget(null)} disabled={issueSaving}>
-                <X size={16} />
-              </button>
-            </div>
-            <div className="modal-body">
-              <div className="form-group">
-                <label className="form-label">Student</label>
-                <select className="form-control" value={issueStudentId} onChange={(event) => setIssueStudentId(event.target.value)}>
-                  <option value="">Select student</option>
-                  {students.map((student) => (
-                    <option key={student._id} value={student._id}>
-                      {student.name}{student.rollNumber ? ` · ${student.rollNumber}` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Due date</label>
-                <input className="form-control" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn btn-outline" onClick={() => setIssueTarget(null)} disabled={issueSaving}>Cancel</button>
-              <button className="btn btn-primary" onClick={() => void handleIssue()} disabled={issueSaving || !issueStudentId || !dueDate}>
-                {issueSaving ? 'Issuing…' : 'Issue Book'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       {deleteConfirm && bookToDelete && (
         <div
           className="modal-overlay"
@@ -526,7 +408,7 @@ export default function LibraryPage() {
                 onClick={() => setDeleteConfirm(null)}
                 disabled={deleting}
               >
-                <X size={16} />
+                <X size={16}/>
               </button>
             </div>
             <div className="modal-body">

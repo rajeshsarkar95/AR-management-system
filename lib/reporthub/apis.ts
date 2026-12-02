@@ -9,6 +9,7 @@ const BASE_URL = `${ORIGIN}/api/v1`;
 
 const TOKEN_KEYS = ["token", "accessToken", "authToken"];
 const OBJECT_KEYS = ["user", "auth"];
+
 export class ApiError extends Error {
     constructor(message: string, public status: number) {
         super(message);
@@ -22,6 +23,7 @@ function parseJson(text: string): any {
         return null;
     }
 }
+
 function clean(value: unknown): string | null {
     if (typeof value !== "string") return null;
     const token = value
@@ -30,6 +32,7 @@ function clean(value: unknown): string | null {
         .replace(/^Bearer\s+/i, "");
     return token && token !== "null" && token !== "undefined" ? token : null;
 }
+
 function getToken(): string | null {
     if (typeof window === "undefined") return null;
     try {
@@ -60,7 +63,6 @@ export async function request(path: string, init: RequestInit = {}): Promise<any
     }
     return body;
 }
-
 export async function requestBlob(path: string, init: RequestInit = {}): Promise<Blob> {
     const { response, token } = await send(path, init, "text/csv");
     if (!response.ok) {
@@ -95,7 +97,6 @@ async function send(
         throw new ApiError("Cannot reach the server. Check your connection and API URL.", 0);
     }
 }
-
 function responseError(body: any, status: number, token: string | null): string {
     const serverMessage = body?.message ?? body?.error?.message ?? body?.error;
     const message = typeof serverMessage === "string"

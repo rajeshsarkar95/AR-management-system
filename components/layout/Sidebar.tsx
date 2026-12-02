@@ -3,10 +3,10 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  LayoutDashboard, Users, GraduationCap, BookOpen,
-  ClipboardList, Bell, MessageSquare,
-  FileText, CreditCard, Calendar, LibraryBig,
-  Bus, Trophy, Settings, LogOut, ChevronDown,
+  LayoutDashboard,Users,GraduationCap,BookOpen,
+  ClipboardList,Bell,MessageSquare,
+  FileText,CreditCard,Calendar,LibraryBig,
+  Bus,Trophy,Settings, LogOut, ChevronDown,
   TrendingUp, BarChart3, Sparkles, Globe,
   UserCog, Wallet, MessageCircle
 } from 'lucide-react'
@@ -23,7 +23,6 @@ type NavItem = {
   iconBg?: string
   children?: { href: string; label: string; premium?: boolean }[]
 }
-
 const NAV: { label: string; items: NavItem[] }[] = [
   {
     label: 'MAIN', items: [
@@ -40,7 +39,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
         href: '/students-admissions', icon: GraduationCap, label: 'Students & Admissions', iconBg: '#0ea5e9',
         children: [
           { href: '/students/', label: 'All Students' },
-          { href: '/students/admissions', label: 'Admissions' },
+          { href: 'admission/new', label: 'Admissions' },
         ]
       },
       {

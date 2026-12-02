@@ -1,4 +1,4 @@
-import { request, requestBlob, unwrap } from "@/lib/reporthub/apis";
+import { request, unwrap } from "@/lib/reporthub/apis";
 import type {
   ActivityItem,
   ActivityType,
@@ -9,11 +9,6 @@ import type {
 } from "../../components/reporthub";
 
 export { describeError } from "@/lib/reporthub/apis";
-
-export interface ReportDashboard {
-  reports: Report[];
-  activities: ActivityItem[];
-}
 
 const today = () => new Date().toISOString().slice(0, 10);
 const day = (value: unknown, fallback = today()) =>
@@ -99,19 +94,7 @@ const toOne = (body: any) => toReport(unwrap(body, "report"));
 
 export const reportApi = {
   async list(): Promise<Report[]> {
-    const pageSize = 100;
-    const firstPage = await request(`/reports?page=1&pageSize=${pageSize}`);
-    const reports = toList(firstPage, "reports");
-    const pageCount = Number(firstPage?.pagination?.pageCount ?? 1);
-    if (!Number.isInteger(pageCount) || pageCount < 1) {
-      throw new Error("Unexpected report pagination from the server.");
-    }
-
-    for (let page = 2; page <= pageCount; page += 1) {
-      const body = await request(`/reports?page=${page}&pageSize=${pageSize}`);
-      reports.push(...toList(body, "reports"));
-    }
-    return reports.map(toReport);
+    return toList(await request("/reports"), "reports").map(toReport);
   },
   async get(id: string): Promise<Report> {
     return toOne(await request(one(id)));
@@ -119,12 +102,9 @@ export const reportApi = {
   async activities(): Promise<ActivityItem[]> {
     return toList(await request("/activities"), "activities").map(toActivity);
   },
-  async dashboard(): Promise<ReportDashboard> {
-    const body = await request("/reports/dashboard");
-    return {
-      reports: toList(body, "reports").map(toReport),
-      activities: toList(body, "activities").map(toActivity),
-    };
+  // /api/v1/dashboard may be handled by your main dashboardRoutes first
+  async dashboard(): Promise<unknown> {
+    return request("/dashboard");
   },
   async create(draft: ReportDraft): Promise<Report> {
     return toOne(await request("/reports", { method: "POST", body: JSON.stringify(draft) }));
@@ -137,10 +117,6 @@ export const reportApi = {
   },
   async removeMany(ids: string[]): Promise<void> {
     await request("/reports", { method: "DELETE", body: JSON.stringify({ ids }) });
-  },
-  async exportCsv(ids: string[]): Promise<Blob> {
-    const query = new URLSearchParams({ ids: ids.join(",") });
-    return requestBlob(`/reports/export?${query}`);
   },
   async view(id: string) {
     return counters(await request(`${one(id)}/view`, { method: "POST" }));
