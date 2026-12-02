@@ -329,22 +329,6 @@ function saveBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function csvCell(value: string | number) {
-  let text = String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`; 
-  return `"${text.replace(/"/g, '""')}"`;
-}
-
-function exportCsv(reports: Report[], filename: string) {
-  const lines = [EXPORT_HEADERS, ...reports.map(toRow)].map((row) =>
-    row.map(csvCell).join(",")
-  );
-  saveBlob(
-    new Blob([`\uFEFF${lines.join("\r\n")}`], { type: "text/csv;charset=utf-8" }),
-    filename
-  );
-}
-
 /**
  * Minimal dependency-free PDF writer (A4, built-in Courier font).
  * Latin text only. Use pdf-lib or a server renderer for full Unicode or branding.
@@ -1443,12 +1427,9 @@ export default function ReportHub({
     setFetching(true);
     setLoadError(null);
     try {
-      const [rows, feed] = await Promise.all([
-        reportApi.list(),
-        reportApi.activities().catch(() => [] as ActivityItem[]),
-      ]);
-      setReports(rows);
-      setActivities(feed);
+      const dashboard = await reportApi.dashboard();
+      setReports(dashboard.reports);
+      setActivities(dashboard.activities);
     } catch (error) {
       setLoadError(describeError(error));
     } finally {
@@ -1587,7 +1568,9 @@ export default function ReportHub({
 
   // The backend records activity, so the feed is refetched after each change.
   const refreshActivities = () =>
-    reportApi.activities().then(setActivities).catch(() => undefined);
+    reportApi.activities().then(setActivities).catch((error) => {
+      notify(`Could not refresh activity: ${describeError(error)}`, "error");
+    });
 
   /** Optimistic +1 on views or downloads, including this month's history. */
   const track = (id: string, field: "views" | "downloads") => {
@@ -1615,7 +1598,10 @@ export default function ReportHub({
     track(id, "views");
     setRecentIds((ids) => [id, ...ids.filter((x) => x !== id)].slice(0, 5));
     setDialog({ type: "view", id });
-    reportApi.view(id).then((c) => syncCounters(id, c)).catch(() => undefined);
+    reportApi
+      .view(id)
+      .then((c) => syncCounters(id, c))
+      .catch((error) => notify(describeError(error), "error"));
   };
 
   const downloadReport = (id: string) => {
@@ -1633,18 +1619,21 @@ export default function ReportHub({
       .download(id)
       .then((c) => syncCounters(id, c))
       .then(refreshActivities)
-      .catch(() => undefined);
+      .catch((error) => notify(describeError(error), "error"));
   };
 
-  const exportReports = (list: Report[], format: "csv" | "pdf") => {
+  const exportReports = async (list: Report[], format: "csv" | "pdf") => {
     if (!list.length) return notify("There are no reports to export.", "info");
     try {
       const filename = `reporthub-${referenceDate}.${format}`;
-      if (format === "csv") exportCsv(list, filename);
-      else exportPdf(list, filename);
+      if (format === "csv") {
+        saveBlob(await reportApi.exportCsv(list.map((report) => report.id)), filename);
+      } else {
+        exportPdf(list, filename);
+      }
       notify(`Exported ${list.length} report(s) as ${format.toUpperCase()}.`);
-    } catch {
-      notify("Export failed. Please try again.", "error");
+    } catch (error) {
+      notify(describeError(error), "error");
     }
   };
 

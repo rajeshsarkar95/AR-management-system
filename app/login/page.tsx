@@ -44,6 +44,11 @@ export default function LoginPage(){
         throw new Error('No token received. Please try again.');
       }
       const storage = remember ? localStorage : sessionStorage;
+      for (const store of [localStorage, sessionStorage]){
+        for (const key of ['token', 'accessToken', 'authToken', 'user', 'auth']){
+          store.removeItem(key);
+        }
+      }
       storage.setItem('token',data.token);
       if (data?.user){
         storage.setItem('user',JSON.stringify(data.user));
