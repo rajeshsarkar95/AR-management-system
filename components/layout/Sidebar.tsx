@@ -36,8 +36,9 @@ const NAV: { label: string; items: NavItem[] }[] = [
     label: 'PEOPLE', items: [
       {
         href: '/students-menu', icon: Users, label: 'Students', badge: '248', iconBg: '#2563eb',
-        children: [
-          { href: '/students/register', label: 'Student Registration' },
+        children:[
+          {href: '/students', label: 'Student Profiles'},
+          { href: '/students/register', label: 'Student Registration'},
           { href: '/students', label: 'Student Profiles' },
           { href: '/admission', label: 'Admission Management' },
           { href: '/id-cards', label: 'ID Card Generation' },
@@ -55,6 +56,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
       {
         href: '/teachers-menu', icon: GraduationCap, label: 'Teachers', iconBg: '#2563eb',
         children: [
+          { href: '/teachers', label: 'Teacher Profiles' },
           { href: '/teachers/register', label: 'Teacher Registration' },
           { href: '/teachers', label: 'Teacher Profiles' },
           { href: '/staff', label: 'Staff Management' },
