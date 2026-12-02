@@ -8,7 +8,7 @@ import {
   FileText,CreditCard,Calendar,LibraryBig,
   Bus,Trophy,Settings, LogOut, ChevronDown,
   TrendingUp, BarChart3, Sparkles, Globe,
-  UserCog, Wallet, MessageCircle
+  Wallet, MessageCircle
 } from 'lucide-react'
 const WHATSAPP_NUMBER = '94579 36663'
 const WHATSAPP_MESSAGE = 'Hello, I have a query regarding EduManage.'
@@ -28,25 +28,46 @@ const NAV: { label: string; items: NavItem[] }[] = [
     label: 'MAIN', items: [
       { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', iconBg: '#8b6d4f' },
       { href: '/reporthub', icon: BarChart3, label: 'Reports Hub', newBadge: true, iconBg: '#3b82f6' },
-      { href: '/admission', icon: GraduationCap, label: "admission", newBadge: true, iconBg: "#3b82f6" }
+      { href: '/admission', icon: GraduationCap, label: 'Admission', newBadge: true, iconBg: '#3b82f6' }
     ]
   },
+
   {
     label: 'PEOPLE', items: [
-      { href: '/students', icon: Users, label: 'Students', badge: '248', iconBg: '#2563eb' },
-      { href: '/teachers', icon: GraduationCap, label: 'Teachers', iconBg: '#2563eb' },
       {
-        href: '/students-admissions', icon: GraduationCap, label: 'Students & Admissions', iconBg: '#0ea5e9',
+        href: '/students-menu', icon: Users, label: 'Students', badge: '248', iconBg: '#2563eb',
         children: [
-          { href: '/students/', label: 'All Students' },
-          { href: 'admission/new', label: 'Admissions' },
+          { href: '/students/register', label: 'Student Registration' },
+          { href: '/students', label: 'Student Profiles' },
+          { href: '/admission', label: 'Admission Management' },
+          { href: '/id-cards', label: 'ID Card Generation' },
+          { href: '/students/documents', label: 'Documents Management' },
+          { href: '/studentprom', label: 'Student Promotion' },
+          { href: '/students/transfer', label: 'Transfer Management' },
+          { href: '/students/attendance-history', label: 'Attendance History' },
+          { href: '/students/academic-records', label: 'Academic Records' },
+          { href: '/students/performance', label: 'Performance Tracking' },
+          { href: '/students/disciplinary', label: 'Disciplinary Records' },
+          { href: '/students/leaving-certificate', label: 'Leaving Certificate' },
+          { href: '/students/search', label: 'Search & Filtering' },
         ]
       },
       {
-        href: '/hr-staff', icon: UserCog, label: 'HR & Staff', iconBg: '#a855f7',
+        href: '/teachers-menu', icon: GraduationCap, label: 'Teachers', iconBg: '#2563eb',
         children: [
-          { href: '/teachers/', label: 'Teachers' },
-          { href: '/staff', label: 'Non-Teaching Staff' },
+          { href: '/teachers/register', label: 'Teacher Registration' },
+          { href: '/teachers', label: 'Teacher Profiles' },
+          { href: '/staff', label: 'Staff Management' },
+          { href: '/staff/id-cards', label: 'Employee ID Cards' },
+          { href: '/departments', label: 'Department Management' },
+          { href: '/teachers/attendance', label: 'Teacher Attendance' },
+          { href: '/staff/attendance', label: 'Staff Attendance' },
+          { href: '/leave', label: 'Leave Management' },
+          { href: '/salary', label: 'Salary Management' },
+          { href: '/payroll', label: 'Payroll Processing' },
+          { href: '/teachers/timetable', label: 'Teacher Timetable' },
+          { href: '/teachers/workload', label: 'Workload Management' },
+          { href: '/teachers/evaluation', label: 'Performance Evaluation' },
         ]
       },
     ]
@@ -160,7 +181,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
   },
   {
     label: 'EVENT', items: [
-      { href: '/event', icon: Settings, label: 'Events', iconBg: '475569' },
+      { href: '/event', icon: Settings, label: 'Events', iconBg: '#475569' },
     ]
   }
 ]
