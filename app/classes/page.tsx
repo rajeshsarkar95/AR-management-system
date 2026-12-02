@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
+import { apiRequest } from '@/lib/api';
 import { Plus, X, Users, BookOpen, RefreshCw, AlertCircle, Loader2, Pencil, Trash2, CheckCircle } from 'lucide-react';
 
 type RawSubject = string | { _id: string; name?: string }
@@ -16,6 +17,7 @@ interface RawClass {
   classTeacher?: string | { _id: string; name?: string } | null
   subjects?: RawSubject[]
   maxStudents?: number
+  studentCount?: number
   isActive?: boolean
   createdAt?: string
   updatedAt?: string
@@ -58,8 +60,6 @@ interface ApiResponse<T> {
 
 type ModalMode = 'add' | 'edit' | null
 
-const API_BASE = 'https://edumanagebackend-1.onrender.com/api/v1'
-
 const COLORS: string[] = [
   '#1e3a5f', '#7c3aed', '#0891b2',
   '#059669', '#d97706', '#db2777',
@@ -89,21 +89,15 @@ function toDisplayClass(raw: RawClass): DisplayClass {
     name: raw.fullName ?? `${raw.name}${raw.section ? '-' + raw.section : ''}`,
     teacher,
     room: raw.roomNumber ?? '—',
-    students: raw.maxStudents ?? 0,
+    students: raw.studentCount ?? 0,
     subjects: (raw.subjects ?? []).map(getSubjectLabel),
     isActive: raw.isActive ?? true,
   }
 }
 
 async function fetchClasses(): Promise<DisplayClass[]> {
-  const res = await fetch(`${API_BASE}/classes`)
-  if (!res.ok) throw new Error(`Server responded ${res.status}`)
-  const json: ApiResponse<RawClass[]> | RawClass[] = await res.json()
-  const list: RawClass[] = Array.isArray(json)
-    ? json
-    : Array.isArray((json as ApiResponse<RawClass[]>).data)
-      ? (json as ApiResponse<RawClass[]>).data!
-      : []
+  const json = await apiRequest<ApiResponse<RawClass[]>>('/classes')
+  const list = json.data ?? []
   return list.map(toDisplayClass)
 }
 
@@ -116,14 +110,12 @@ async function createClass(form: ClassForm): Promise<DisplayClass> {
     ...(form.classTeacher && { classTeacher: form.classTeacher }),
     ...(form.maxStudents && { maxStudents: Number(form.maxStudents) }),
   }
-  const res = await fetch(`${API_BASE}/classes`, {
+  const json = await apiRequest<ApiResponse<RawClass>>('/classes', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
-  const json: ApiResponse<RawClass> = await res.json()
-  if (!res.ok) throw new Error(json.message ?? `Server responded ${res.status}`)
-  const raw: RawClass = json.data ?? (json as unknown as RawClass)
+  const raw = json.data
+  if (!raw) throw new Error('The server did not return the created class.')
   return toDisplayClass(raw)
 }
 
@@ -136,23 +128,17 @@ async function updateClass(id: string, form: ClassForm): Promise<DisplayClass> {
     ...(form.classTeacher && { classTeacher: form.classTeacher }),
     ...(form.maxStudents && { maxStudents: Number(form.maxStudents) }),
   }
-  const res = await fetch(`${API_BASE}/classes/${id}`, {
+  const json = await apiRequest<ApiResponse<RawClass>>(`/classes/${encodeURIComponent(id)}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
-  const json: ApiResponse<RawClass> = await res.json()
-  if (!res.ok) throw new Error(json.message ?? `Server responded ${res.status}`)
-  const raw: RawClass = json.data ?? (json as unknown as RawClass)
+  const raw = json.data
+  if (!raw) throw new Error('The server did not return the updated class.')
   return toDisplayClass(raw)
 }
 
 async function deleteClass(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/classes/${id}`, { method: 'DELETE' })
-  if (!res.ok) {
-    const json: ApiResponse<unknown> = await res.json().catch(() => ({}))
-    throw new Error((json as ApiResponse<unknown>).message ?? `Server responded ${res.status}`)
-  }
+  await apiRequest(`/classes/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 export default function ClassesPage() {

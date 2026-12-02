@@ -1,13 +1,9 @@
 'use client'
 import {useState,useEffect,useCallback} from 'react';
 import AppLayout from '@/components/layout/AppLayout';
+import { apiRequest } from '@/lib/api';
 import {Search,CheckCircle,X,Plus,Pencil,Trash2,AlertTriangle,Loader2,ChevronLeft,ChevronRight} from 'lucide-react';
 
-const BASE   = 'https://edumanagebackend-1.onrender.com/api/v1'
-
-const FEES_API     = `${BASE}/fees`
-const STUDENTS_API = `${BASE}/students`
-const CLASSES_API  = `${BASE}/classes`
 type FeeStatus = 'paid' | 'partial' | 'pending' | 'overdue';
 type ModalMode = 'add' | 'edit' | 'delete' | null;
 interface Student {
@@ -110,23 +106,6 @@ function recordToForm(f:FeeRecord):FeeForm {
     fineAmount:     String(f.fineAmount),
     dueDate:        f.dueDate ? f.dueDate.slice(0, 10) : '',
   }
-}
-
-async function apiFetch<T>(url:string,options?:RequestInit):Promise<T>{
-  const headers = new Headers(options?.headers)
-  if (options?.body && !headers.has('Content-Type')) headers.set('Content-Type','application/json')
-  if (!headers.has('Authorization')) {
-    const tokenKeys = ['token','accessToken','authToken']
-    const token = [window.localStorage,window.sessionStorage]
-      .map((storage) => tokenKeys.map((key) => storage.getItem(key)).find(Boolean))
-      .find(Boolean)
-      ?.replace(/^Bearer\s+/i,'')
-    if (token) headers.set('Authorization',`Bearer ${token}`)
-  }
-  const res  = await fetch(url,{...options,headers})
-  const json = await res.json()
-  if (!res.ok) throw new Error(json.message || `Request failed: ${res.status}`)
-  return json
 }
 
 /**
@@ -341,12 +320,8 @@ export default function FeesPage(){
     setLoading(true)
     setApiError('')
     try {
-      const json = await apiFetch<{ data: FeeRecord[] | { docs?: FeeRecord[];fees?:FeeRecord[] } }>(FEES_API)
-      const raw: FeeRecord[] = Array.isArray(json.data)
-        ? json.data
-        : ((json.data as { docs?: FeeRecord[]; fees?: FeeRecord[] })?.docs
-          ?? (json.data as { docs?: FeeRecord[]; fees?: FeeRecord[] })?.fees
-          ?? [])
+      const json = await apiRequest<{ data: FeeRecord[] }>('/fees')
+      const raw = json.data ?? []
       setFees(raw.map((f) => ({ ...f, id: f._id ?? f.id})))
     } catch (err: unknown){
       setApiError(err instanceof Error ? err.message : 'Failed to load fee records.')
@@ -354,64 +329,22 @@ export default function FeesPage(){
       setLoading(false)
     }
   }, [])
-  function extractList<T>(json: unknown):T[]{
-    if (Array.isArray(json)) return json as T[]
-    if (json && typeof json === 'object'){
-      const obj = json as Record<string,unknown>
-      for (const key of ['data', 'students', 'classes', 'result', 'docs', 'items', 'records']){
-        const val = obj[key]
-        if (Array.isArray(val)) return val as T[]
-        if (val && typeof val === 'object'){
-          const inner = val as Record<string, unknown>
-          for (const k of ['docs', 'data', 'items', 'records', 'students', 'classes']){
-            if (Array.isArray(inner[k])) return inner[k] as T[]
-          }
-        }
-      }
-    }
-    return []
-  }
   const fetchDropdownData = useCallback(async ()=>{
   setDropdownLoading(true)
   try {
-    const [studentsRes, classesRes] = await Promise.allSettled([
-      fetch(STUDENTS_API).then((r) => r.json()),
-      fetch(CLASSES_API).then((r) => r.json()),
+    const [firstPage, classResponse] = await Promise.all([
+      apiRequest<{ data: Student[]; pages: number }>('/students?page=1&limit=100'),
+      apiRequest<{ data: Class[] }>('/classes'),
     ])
-
-    if (studentsRes.status === 'fulfilled') {
-      const json = studentsRes.value
-      const list: Student[] =
-        Array.isArray(json)              ? json           :  
-        Array.isArray(json?.data)        ? json.data      :  
-        Array.isArray(json?.students)    ? json.students  :  
-        Array.isArray(json?.data?.students) ? json.data.students : 
-        Array.isArray(json?.data?.docs)  ? json.data.docs :  
-        Array.isArray(json?.docs)        ? json.docs      :  
-        []
-
-      console.log('[Fees] Students parsed:', list.length,'items')
-      if (list.length === 0) {
-        console.warn('[Fees] Could not parse students from:',json)
-      }
-      setStudents(list)
-    }
-    if (classesRes.status === 'fulfilled'){
-      const json = classesRes.value
-      const list: Class[] =
-        Array.isArray(json)             ? json          :
-        Array.isArray(json?.data)       ? json.data     :
-        Array.isArray(json?.classes)    ? json.classes  :
-        Array.isArray(json?.data?.classes) ? json.data.classes :
-        Array.isArray(json?.data?.docs) ? json.data.docs :
-        Array.isArray(json?.docs)       ? json.docs     :
-        []
-      console.log('[Fees] Classes parsed:',list.length,'items')
-      if (list.length === 0){
-        console.warn('[Fees] Could not parse classes from:',json)
-      }
-      setClasses(list)
-    }
+    const pages = await Promise.all(
+      Array.from({ length: Math.max(0, firstPage.pages - 1) }, (_, index) =>
+        apiRequest<{ data: Student[] }>(`/students?page=${index + 2}&limit=100`)
+      )
+    )
+    setStudents([...firstPage.data, ...pages.flatMap((page) => page.data)])
+    setClasses(classResponse.data)
+  } catch (err: unknown) {
+    setApiError(err instanceof Error ? err.message : 'Failed to load students and classes.')
   } finally {
     setDropdownLoading(false)
   }
@@ -492,7 +425,7 @@ export default function FeesPage(){
     if (!payload) return
     setSubmitting(true)
     try {
-      const json = await apiFetch<{ data: FeeRecord }>(FEES_API, {
+      const json = await apiRequest<{ data: FeeRecord }>('/fees', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -512,7 +445,7 @@ export default function FeesPage(){
     if (!payload || !selected) return
     setSubmitting(true)
     try {
-      const json = await apiFetch<{ data: FeeRecord }>(`${FEES_API}/${selected._id}`, {
+      const json = await apiRequest<{ data: FeeRecord }>(`/fees/${encodeURIComponent(selected._id)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -531,7 +464,7 @@ export default function FeesPage(){
     if (!selected) return
     setSubmitting(true)
     try {
-      await apiFetch(`${FEES_API}/${selected._id}`, { method: 'DELETE' })
+      await apiRequest(`/fees/${encodeURIComponent(selected._id)}`, { method: 'DELETE' })
       setFees((prev) => prev.filter((f) => f._id !== selected._id))
       closeModal()
     } catch (err: unknown){
@@ -545,7 +478,7 @@ export default function FeesPage(){
     if (fee.balanceDue <= 0 || payingFeeIds.has(fee._id)) return
     setPayingFeeIds((ids) => new Set(ids).add(fee._id))
     try {
-      const json = await apiFetch<{ data: FeeRecord }>(`${FEES_API}/${fee._id}/pay`, {
+      const json = await apiRequest<{ data: FeeRecord }>(`/fees/${encodeURIComponent(fee._id)}/pay`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json'},
         body: JSON.stringify({

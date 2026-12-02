@@ -1,14 +1,88 @@
 'use client'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
-import { SMS_LOGS, STUDENTS } from '@/lib/data'
+import { apiRequest } from '@/lib/api'
 import { Send, MessageSquare } from 'lucide-react'
 
+interface ClassOption {
+  _id: string
+  name: string
+  section?: string
+}
+interface ApiSmsLog {
+  _id: string
+  recipientType: string
+  recipientPhone?: string
+  recipientName?: string
+  message: string
+  smsType: string
+  status: string
+  sentAt?: string
+  createdAt: string
+}
+interface SmsLog {
+  id: string
+  to: string
+  message: string
+  type: string
+  status: string
+  time: string
+}
+interface SmsStats {
+  total: number
+  sentToday: number
+  failed: number
+  byType: Array<{ _id: string; count: number }>
+}
+
 export default function SMSPage() {
-  const [logs, setLogs] = useState(SMS_LOGS)
-  const [form, setForm] = useState({ to: 'all', class: 'All', message: '' })
+  const [logs, setLogs] = useState<SmsLog[]>([])
+  const [classes, setClasses] = useState<ClassOption[]>([])
+  const [stats, setStats] = useState<SmsStats | null>(null)
+  const [form, setForm] = useState({ to: 'all', class: '', phone: '', message: '' })
   const [sending, setSending] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [activeTab, setActiveTab] = useState<'compose'|'logs'>('compose')
+
+  const loadData = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const limit = 100
+      const [statsResponse, firstPage, classResponse] = await Promise.all([
+        apiRequest<{ data: SmsStats }>('/sms/stats'),
+        apiRequest<{ data: ApiSmsLog[]; total: number }>('/sms/logs?page=1&limit=100'),
+        apiRequest<{ data: ClassOption[] }>('/classes'),
+      ])
+      const pages = Math.ceil(firstPage.total / limit)
+      const remainingPages = await Promise.all(
+        Array.from({ length: Math.max(0, pages - 1) }, (_, index) =>
+          apiRequest<{ data: ApiSmsLog[] }>(`/sms/logs?page=${index + 2}&limit=${limit}`)
+        )
+      )
+      setStats(statsResponse.data)
+      setClasses(classResponse.data)
+      setForm((current) => ({ ...current, class: current.class || classResponse.data[0]?._id || '' }))
+      setLogs([...firstPage.data, ...remainingPages.flatMap((page) => page.data)].map((log) => ({
+        id: log._id,
+        to: log.recipientName || log.recipientPhone || log.recipientType,
+        message: log.message,
+        type: log.smsType,
+        status: log.status,
+        time: new Date(log.sentAt || log.createdAt).toLocaleString('en-IN', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        }),
+      })))
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load SMS records.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { void loadData() }, [loadData])
 
   const templates = [
     { label: '🔴 Absent Alert',      msg: '{student} was ABSENT today ({date}). Please check with the school if needed.' },
@@ -19,40 +93,63 @@ export default function SMSPage() {
   ]
 
   const handleSend = async () => {
-    if (!form.message.trim()) return alert('Please write a message!')
-    setSending(true)
-    await new Promise(r => setTimeout(r, 1200))
-    const newLog = {
-      id: Date.now(),
-      to: form.to === 'all' ? 'All Parents' : `Class ${form.class} Parents`,
-      message: form.message,
-      type: 'general',
-      status: 'sent',
-      time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+    if (!form.message.trim()) {
+      setError('Please write a message before sending.')
+      return
     }
-    setLogs([newLog, ...logs])
-    setForm({ ...form, message: '' })
-    setSending(false)
-    alert('✅ SMS sent successfully!')
+    if (form.to === 'class' && !form.class) {
+      setError('Select a class before sending.')
+      return
+    }
+    if (form.to === 'individual' && !form.phone.trim()) {
+      setError('Enter the recipient phone number.')
+      return
+    }
+    setSending(true)
+    setError('')
+    try {
+      const response = await apiRequest<{ message?: string; data?: { sent: number; failed: number; total: number } }>('/sms/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          message: form.message.trim(),
+          recipientType: form.to === 'class' ? 'class' : form.to === 'individual' ? 'parent' : 'all',
+          ...(form.to === 'class' ? { targetClass: form.class } : {}),
+          ...(form.to === 'individual' ? { phones: [form.phone.trim()] } : {}),
+        }),
+      })
+      setForm((current) => ({ ...current, message: '', phone: '' }))
+      await loadData()
+      if (response.data) {
+        setError(`${response.data.sent} sent, ${response.data.failed} failed (${response.data.total} recipient(s)).`)
+      } else {
+        setError(response.message ?? 'SMS request completed.')
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to send SMS.')
+    } finally {
+      setSending(false)
+    }
   }
 
-  const statusColor: Record<string, string> = { sent: 'success', failed: 'danger', pending: 'warning' }
+  const statusColor: Record<string, string> = { sent: 'success', failed: 'danger', pending: 'warning', queued: 'warning' }
   const typeColor:   Record<string, string> = { attendance: 'info', absent: 'danger', notice: 'warning', general: 'purple' }
+  const absentAlerts = stats?.byType.find((item) => item._id === 'absent')?.count ?? 0
 
   return (
     <AppLayout title="SMS System" subtitle="Send SMS alerts to parents">
 
       {/* Stats row */}
+      {error && <div role="status" style={{ background: '#eff6ff', color: '#1d4ed8', padding: 12, borderRadius: 8, marginBottom: 16 }}>{error}</div>}
       <div style={{ display: 'flex', gap: 14, marginBottom: 24 }}>
         {[
-          { label: 'Sent Today',   value: logs.filter(l=>l.status==='sent').length,   color: '#059669', bg: '#d1fae5', icon: '✅' },
-          { label: 'Failed',       value: logs.filter(l=>l.status==='failed').length,  color: '#dc2626', bg: '#fee2e2', icon: '❌' },
-          { label: 'Absent Alerts',value: logs.filter(l=>l.type==='absent').length,    color: '#d97706', bg: '#fef3c7', icon: '🔴' },
-          { label: 'Total Sent',   value: logs.length,                                 color: '#1e3a5f', bg: '#e0e7ff', icon: '📱' },
+          { label: 'Sent Today',   value: stats?.sentToday ?? 0, color: '#059669', bg: '#d1fae5', icon: '✅' },
+          { label: 'Failed',       value: stats?.failed ?? 0, color: '#dc2626', bg: '#fee2e2', icon: '❌' },
+          { label: 'Absent Alerts',value: absentAlerts, color: '#d97706', bg: '#fef3c7', icon: '🔴' },
+          { label: 'Total Logs',   value: stats?.total ?? 0, color: '#1e3a5f', bg: '#e0e7ff', icon: '📱' },
         ].map((s, i) => (
           <div key={i} style={{ background: s.bg, borderRadius: 10, padding: '14px 20px', flex: 1, textAlign: 'center' }}>
             <div style={{ fontSize: 22 }}>{s.icon}</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: s.color, fontFamily: 'Syne, sans-serif' }}>{s.value}</div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: s.color, fontFamily: 'Syne, sans-serif' }}>{loading ? '—' : s.value}</div>
             <div style={{ fontSize: 11.5, color: '#64748b' }}>{s.label}</div>
           </div>
         ))}
@@ -90,8 +187,11 @@ export default function SMSPage() {
                   {form.to === 'class' && (
                     <select style={{ padding: '8px 12px', borderRadius: 8, border: 'none', background: 'rgba(255,255,255,0.15)', color: '#fff', fontSize: 13, fontFamily: 'Plus Jakarta Sans, sans-serif' }}
                       value={form.class} onChange={e => setForm({...form, class: e.target.value})}>
-                      {['10-A','10-B','9-A','9-B','8-A','8-B'].map(c => <option key={c}>{c}</option>)}
+                      {classes.map((item) => <option key={item._id} value={item._id}>{item.name}{item.section ? `-${item.section}` : ''}</option>)}
                     </select>
+                  )}
+                  {form.to === 'individual' && (
+                    <input aria-label="Recipient phone number" inputMode="tel" placeholder="Phone number" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
                   )}
                 </div>
               </div>
@@ -123,7 +223,7 @@ export default function SMSPage() {
           <div className="card">
             <div className="card-header"><h3>📋 Recent SMS Logs</h3></div>
             <div style={{ padding: '0 4px' }}>
-              {logs.slice(0, 6).map(l => (
+              {loading ? <p style={{ padding: 20, color: '#64748b' }}>Loading logs…</p> : logs.slice(0, 6).map(l => (
                 <div key={l.id} style={{ padding: '14px 20px', borderBottom: '1px solid #f1f5f9' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -152,6 +252,7 @@ export default function SMSPage() {
             <table>
               <thead><tr><th>#</th><th>Recipient</th><th>Message</th><th>Type</th><th>Status</th><th>Time</th></tr></thead>
               <tbody>
+                {!logs.length && !loading && <tr><td colSpan={6} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No SMS logs.</td></tr>}
                 {logs.map((l, i) => (
                   <tr key={l.id}>
                     <td style={{ color: '#94a3b8' }}>{i + 1}</td>

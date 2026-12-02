@@ -1,6 +1,7 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
+import { ApiError, apiRequest } from '@/lib/api'
 
 const CLASS_GROUPS = [
   { label:'Pre-Primary',classes:['NC', 'LKG', 'UKG']},
@@ -73,6 +74,21 @@ const SUBJECT_COLORS: Record<string,string> = {
 }
 
 type DaySchedule = Record<string,string[]>
+interface ClassOption { _id: string; name: string; section?: string }
+interface TimetablePeriod {
+  periodNumber: number
+  startTime: string
+  endTime: string
+  subject?: string | { name?: string; code?: string }
+  teacher?: string | { name?: string }
+  room?: string
+  type: 'class' | 'break' | 'assembly' | 'free'
+}
+interface StoredTimetable {
+  _id: string
+  session: string
+  schedule: Array<{ day: string; periods: TimetablePeriod[] }>
+}
 
 const NC_TIMETABLE: DaySchedule = {
   Monday:    ['Prayer', 'Hindi NB',    'English NB', 'Math NB',      'Activity',        '—'],
@@ -151,12 +167,72 @@ function resolveClass(cls: string): {timetable: DaySchedule; periods: string[]} 
 
 export default function TimetablePage(){
   const [cls, setCls] = useState('1-A')
-  const { timetable, periods } = resolveClass(cls)
+  const [classes, setClasses] = useState<ClassOption[]>([])
+  const [storedTimetable, setStoredTimetable] = useState<StoredTimetable | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const classOption = classes.find((item) => `${item.name}${item.section ? `-${item.section}` : ''}` === cls)
+  const sample = resolveClass(cls)
+  const timetable: DaySchedule = storedTimetable
+    ? Object.fromEntries(storedTimetable.schedule.map((day) => [
+      day.day,
+      [...day.periods].sort((a, b) => a.periodNumber - b.periodNumber).map((period) => {
+        if (period.type === 'break') return 'Lunch'
+        if (period.type === 'assembly') return 'Assembly'
+        if (typeof period.subject === 'object' && period.subject) return period.subject.name ?? period.subject.code ?? '—'
+        return '—'
+      }),
+    ]))
+    : sample.timetable
+  const periods = storedTimetable?.schedule[0]?.periods
+    .slice()
+    .sort((a, b) => a.periodNumber - b.periodNumber)
+    .map((period) => `Period ${period.periodNumber}\n${period.startTime}–${period.endTime}`)
+    ?? sample.periods
   const isPrePrimary = ['NC', 'LKG', 'UKG'].includes(cls)
   const isClass1 = cls === '1-A' || cls === '1-B'
 
+  useEffect(() => {
+    let active = true
+    apiRequest<{ data: ClassOption[] }>('/classes')
+      .then(({ data }) => {
+        if (!active) return
+        setClasses(data)
+        if (data.length && !data.some((item) => `${item.name}${item.section ? `-${item.section}` : ''}` === cls)) {
+          setCls(`${data[0].name}${data[0].section ? `-${data[0].section}` : ''}`)
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'Failed to load classes.')
+      })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (!classOption) {
+      setLoading(false)
+      setStoredTimetable(null)
+      return
+    }
+    let active = true
+    setLoading(true)
+    setError('')
+    apiRequest<{ data: StoredTimetable }>(`/timetable/${encodeURIComponent(classOption._id)}`)
+      .then(({ data }) => { if (active) setStoredTimetable(data) })
+      .catch((err: unknown) => {
+        if (!active) return
+        setStoredTimetable(null)
+        if (!(err instanceof ApiError && err.status === 404)) {
+          setError(err instanceof Error ? err.message : 'Failed to load timetable.')
+        }
+      })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [classOption?._id])
+
   return (
     <AppLayout title="Timetable" subtitle="View weekly class schedules">
+      {error && <div role="alert" style={{ background: '#fef2f2', color: '#b91c1c', borderRadius: 8, padding: 12, marginBottom: 16 }}>{error}</div>}
       <div className="toolbar">
         <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
           <label className="form-label" style={{marginBottom:0}}>Class:</label>
@@ -166,13 +242,16 @@ export default function TimetablePage(){
             value={cls}
             onChange={e => setCls(e.target.value)}
           >
-            {CLASS_GROUPS.map(group =>(
-              <optgroup key={group.label} label={group.label}>
-                {group.classes.map(c =>(
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </optgroup>
-            ))}
+            {classes.length
+              ? classes.map((item) => {
+                const label = `${item.name}${item.section ? `-${item.section}` : ''}`
+                return <option key={item._id} value={label}>{label}</option>
+              })
+              : CLASS_GROUPS.map(group =>(
+                <optgroup key={group.label} label={group.label}>
+                  {group.classes.map(c => <option key={c} value={c}>{c}</option>)}
+                </optgroup>
+              ))}
           </select>
         </div>
         <div style={{ display:'flex',alignItems:'center',gap:8}}>
@@ -228,8 +307,16 @@ export default function TimetablePage(){
       <div className="card">
         <div className="card-header">
           <h3>📅 Class {cls} — Weekly Timetable</h3>
+          {storedTimetable && <span className="badge badge-success">Saved · {storedTimetable.session}</span>}
         </div>
-        <div style={{ overflowX: 'auto', padding: 20 }}>
+        {loading ? (
+          <div style={{ padding: 32, textAlign: 'center', color: '#64748b' }}>Loading timetable…</div>
+        ) : !storedTimetable && classOption ? (
+          <div role="status" style={{ margin: 20, padding: 12, borderRadius: 8, background: '#fffbeb', color: '#92400e' }}>
+            No saved timetable for this class. The schedule below is a reference template and has not been saved to the server.
+          </div>
+        ) : null}
+        <div style={{ overflowX: 'auto', padding: 20, opacity: loading ? 0.5 : 1 }}>
           <table style={{ borderCollapse: 'separate', borderSpacing: '4px', minWidth: 700 }}>
             <thead>
               <tr>

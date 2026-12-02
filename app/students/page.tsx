@@ -1,6 +1,7 @@
 'use client'
 import {useState,useEffect,useCallback,useMemo} from 'react';
 import AppLayout from '@/components/layout/AppLayout';
+import { apiRequest } from '@/lib/api';
 import {COLORS} from '@/lib/data';
 import {Plus,Search,Edit,Trash2,Eye,X,Loader2,AlertCircle,RefreshCw,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight} from 'lucide-react';
 
@@ -66,10 +67,8 @@ type ApiResponse = {
 type ClassOption = {
   _id:string
   name:string
+  section?:string
 }
-
-const BASE_URL = 'https://edumanagebackend-1.onrender.com/api/v1/students';
-const CLASSES_URL = 'https://edumanagebackend-1.onrender.com/api/v1/classes';
 
 const SECTION_OPTIONS = ['A','B','C','D'];
 const CATEGORY_OPTIONS = ['General','OBC','SC','ST','EWS'];
@@ -116,8 +115,9 @@ const formatDate = (iso:string) =>{
 }
 const classLabel = (classVal:string | PopulatedClass | null, classes: ClassOption[]):string =>{
   if (!classVal) return '—'
-  if (typeof classVal === 'object') return classVal.name
-  return classes.find(c => c._id === classVal)?.name ?? classVal
+  if (typeof classVal === 'object') return `${classVal.name}${classVal.section ? `-${classVal.section}` : ''}`
+  const found = classes.find(c => c._id === classVal)
+  return found ? `${found.name}${found.section ? `-${found.section}` : ''}` : classVal
 }
 const classId = (classVal:string | PopulatedClass | null): string =>{
   if (!classVal) return ''
@@ -378,22 +378,18 @@ export default function StudentsPage(){
     setError(null);
     setClassesError(false);
     try {
-      const [studRes, classRes] = await Promise.all([
-        fetch(BASE_URL),
-        fetch(CLASSES_URL).catch(() => null),
+      const [firstPage, classResponse] = await Promise.all([
+        apiRequest<ApiResponse>('/students?page=1&limit=100'),
+        apiRequest<{ data: ClassOption[] }>('/classes'),
       ]);
-      if (!studRes.ok) throw new Error(`Server error: ${studRes.status}`);
-      const studJson: ApiResponse = await studRes.json();
-      setStudents(studJson.data ?? []);
-      if (classRes?.ok){
-        const classJson = await classRes.json();
-        const list: ClassOption[] = Array.isArray(classJson) ? classJson : (classJson.data ?? []);
-        const validClasses = list.filter((item: any) => item._id && item.name && !item.rollNumber);
-        setClasses(validClasses);
-        if (validClasses.length === 0) setClassesError(true);
-      } else {
-        setClassesError(true);
-      }
+      const pages = await Promise.all(
+        Array.from({ length: Math.max(0, firstPage.pages - 1) }, (_, index) =>
+          apiRequest<{ data: Student[] }>(`/students?page=${index + 2}&limit=100`)
+        )
+      );
+      setStudents([...firstPage.data, ...pages.flatMap((page) => page.data)]);
+      setClasses(classResponse.data);
+      setClassesError(classResponse.data.length === 0);
     } catch (err:unknown){
       setError(err instanceof Error ? err.message : 'Failed to fetch students')
     } finally {
@@ -410,26 +406,26 @@ export default function StudentsPage(){
     if (!form.guardian.name.trim() || !form.guardian.phone.trim()){
       alert('Guardian name and phone are required.'); return;
     }
+    if (!isObjectId(form.class)) {
+      alert('Select a valid class before saving this student.'); return;
+    }
     setSaving(true)
     try {
       if (modal === 'add'){
-        const res = await fetch(BASE_URL,{
+        const json = await apiRequest<{ data?: Student }>('/students',{
           method: 'POST',
-          headers: { 'Content-Type':'application/json'},
           body: JSON.stringify(toPayload(form)),
         })
-        if (!res.ok) { const e = await res.json(); throw new Error(e.message ?? `Server error: ${res.status}`) }
-        const json = await res.json()
-        setStudents(prev => [...prev, json.data ?? json])
+        const created = json.data
+        if (!created) throw new Error('The server did not return the created student.')
+        setStudents(prev => [...prev, created])
       } else if (modal === 'edit' && selected){
-        const res = await fetch(`${BASE_URL}/${selected._id}`,{
+        const json = await apiRequest<{ data?: Student }>(`/students/${encodeURIComponent(selected._id)}`,{
           method:'PUT',
-          headers:{'Content-Type': 'application/json'},
           body: JSON.stringify(toPayload(form)),
         })
-        if (!res.ok) { const e = await res.json(); throw new Error(e.message ?? `Server error: ${res.status}`) }
-        const json = await res.json()
-        const updated: Student = json.data ?? json
+        const updated = json.data
+        if (!updated) throw new Error('The server did not return the updated student.')
         setStudents(prev => prev.map(s => s._id === selected._id ? updated : s))
       }
       setModal(null)
@@ -442,8 +438,7 @@ export default function StudentsPage(){
   const handleDelete = async (id:string)=>{
     if (!confirm('Delete this student?')) return;
     try {
-      const res = await fetch(`${BASE_URL}/${id}`,{method:'DELETE'});
-      if (!res.ok) throw new Error(`Server error: ${res.status}`);
+      await apiRequest(`/students/${encodeURIComponent(id)}`,{method:'DELETE'});
       setStudents(prev => prev.filter(s =>s._id !== id));
     } catch (err: unknown){
       alert(err instanceof Error ? err.message : 'Delete failed');
@@ -615,7 +610,7 @@ export default function StudentsPage(){
                       </td>
                       <td>
                         <span className="badge badge-info">
-                          {classLabel(s.class, classes)}{s.section ? ` · ${s.section}` : ''}
+                          {classLabel(s.class, classes)}
                         </span>
                       </td>
                       <td style={{ fontSize: 13 }}>{s.guardian?.name ?? '—'}</td>

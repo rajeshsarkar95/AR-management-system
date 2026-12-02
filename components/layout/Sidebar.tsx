@@ -58,6 +58,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
         href: '/academics-timetable', icon: BookOpen, label: 'Academics & Timetable', iconBg: '#7c3aed',
         children: [
           { href: '/classes', label: 'Classes & Subjects' },
+          { href: '/subjects', label: 'Subject Catalog' },
           { href: '/timetable', label: 'Timetable' },
         ]
       },

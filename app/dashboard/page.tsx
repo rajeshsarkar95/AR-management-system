@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
+import { API_BASE_URL } from '@/lib/api';
 import Link from 'next/link';
 import { RefreshCw, Download, Bell, Search, Printer, Moon, Sun, X, CheckCircle2, AlertCircle } from 'lucide-react';
 interface Exam {
@@ -25,14 +26,6 @@ interface QuickAction  { href: string; label: string; icon: string; color:string
 interface FeeSummaryItem { label: string; value: string; color:string;bg:string}
 interface Toast { id:number; type:'success'|'error'|'info'; text:string }
 
-const RECENT_ACTIVITY: ActivityItem[] = [
-  { icon: '🔴', text:'Priya Patel marked ABSENT – SMS sent to parent',time:'8:46 AM',color:'#fee2e2'},
-  { icon: '🔴', text:'Kabir Khan marked ABSENT – SMS alert failed',time:'8:47 AM',color:'#fee2e2'},
-  { icon: '📢', text:'New notice: Annual Sports Day published',time: '9:00 AM',color:'#e0f2fe'},
-  { icon: '💰', text:'Fee received: Arjun Singh – ₹10,000',time: '10:15 AM',color:'#d1fae5'},
-  { icon: '📱', text:'Bulk SMS sent to Class 10 parents (PTM reminder)',time:'10:30 AM',color:'#e0f2fe'},
-  { icon: '✏️', text:'Exam schedule added: Unit Test 1 – Class 10-A Math',time:'11:00 AM',color:'#ede9fe'},
-];
 const QUICK_ACTIONS: QuickAction[] = [
   { href:'/attendance',label: 'Mark Attendance',icon:'✅',color:'#059669',bg:'#d1fae5'},
   { href:'/sms',label:'Send SMS',icon:'📱',color:'#0284c7',bg:'#e0f2fe'},
@@ -45,7 +38,7 @@ const ATTENDANCE_TREND = [
   { day: 'Mon', pct: 92 }, { day: 'Tue', pct: 88 }, { day: 'Wed', pct: 95 },
   { day: 'Thu', pct: 90 }, { day: 'Fri', pct: 93 }, { day: 'Sat', pct: 85 },
 ];
-const API_URL  = 'https://edumanagebackend-1.onrender.com/api/v1/dashboard';
+const API_URL  = `${API_BASE_URL}/dashboard`;
 const TIMEOUT_MS = 20_000;
 const MAX_RETRY  = 2;
 const AUTO_REFRESH_MS = 60_000;
@@ -65,10 +58,16 @@ function deduplicateExams(exams:Exam[]):Exam[]{
 }
 function getToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('token') || sessionStorage.getItem('token') || null;
+  for (const storage of [localStorage, sessionStorage]) {
+    for (const key of ['token', 'accessToken', 'authToken']) {
+      const value = storage.getItem(key)?.trim().replace(/^Bearer\s+/i, '');
+      if (value && value !== 'null' && value !== 'undefined') return value;
+    }
+  }
+  return null;
 }
 function clearSession(){
-  ['token', 'user'].forEach((k)=>{ localStorage.removeItem(k); sessionStorage.removeItem(k); });
+  ['token', 'accessToken', 'authToken', 'user', 'auth'].forEach((k)=>{ localStorage.removeItem(k); sessionStorage.removeItem(k); });
 }
 async function fetchWithTimeout(url:string,options:RequestInit,ms:number):Promise<Response>{
   const controller = new AbortController();
@@ -91,6 +90,45 @@ function downloadCSV(stats: StatCard[]) {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+interface RecentActivityResponse {
+  recentSms: Array<{ _id: string; student?: { name?: string }; recipientName?: string; status: string; smsType: string; createdAt: string }>;
+  recentNotices: Array<{ _id: string; title: string; publishedAt: string }>;
+  recentFees: Array<{ _id: string; student?: { name?: string }; payments?: Array<{ amount: number; paidOn?: string }>; updatedAt: string }>;
+}
+function mapRecentActivity(data: RecentActivityResponse): ActivityItem[] {
+  const items: Array<ActivityItem & { timestamp: number }> = [
+    ...data.recentSms.map((item) => ({
+      icon: item.status === 'failed' ? '⚠️' : '📱',
+      text: `${item.smsType.replace(/_/g, ' ')} SMS ${item.status}${item.student?.name ? ` — ${item.student.name}` : ''}`,
+      time: new Date(item.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+      color: item.status === 'failed' ? '#fee2e2' : '#e0f2fe',
+      timestamp: Date.parse(item.createdAt),
+    })),
+    ...data.recentNotices.map((item) => ({
+      icon: '📢',
+      text: `Notice published: ${item.title}`,
+      time: new Date(item.publishedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+      color: '#e0f2fe',
+      timestamp: Date.parse(item.publishedAt),
+    })),
+    ...data.recentFees.map((item) => {
+      const payment = item.payments?.[item.payments.length - 1];
+      const timestamp = Date.parse(payment?.paidOn || item.updatedAt);
+      return {
+        icon: '💰',
+        text: `Fee received${item.student?.name ? `: ${item.student.name}` : ''}${payment ? ` — ₹${payment.amount.toLocaleString('en-IN')}` : ''}`,
+        time: new Date(timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        color: '#d1fae5',
+        timestamp,
+      };
+    }),
+  ];
+  return items
+    .filter((item) => Number.isFinite(item.timestamp))
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .slice(0, 6)
+    .map(({ timestamp: _timestamp, ...item }) => item);
 }
 function useCountUp(target: number, durationMs = 700) {
   const [value, setValue] = useState(0);
@@ -164,6 +202,7 @@ let toastIdCounter = 0;
 
 export default function Dashboard(){
   const [dashData,setDashData] = useState<DashboardData | null>(null);
+  const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
   const [loading,setLoading]  = useState(true);
   const [retrying,setRetrying] = useState(false);
   const [error,setError]    = useState<string | null>(null);
@@ -193,12 +232,14 @@ export default function Dashboard(){
       if (!silent) setLoading(true);
       setError(null);
       const token = getToken();
-      if (!token){ return; }
+      if (!token) throw new Error('You are not signed in. Please sign in to view the dashboard.');
       let response:Response;
+      let activityResponse:Response;
       try {
-        response = await fetchWithTimeout(
-          API_URL, { method:'GET',headers:{Authorization:`Bearer ${token}`}}, TIMEOUT_MS,
-        );
+        [response, activityResponse] = await Promise.all([
+          fetchWithTimeout(API_URL, { method:'GET',headers:{Authorization:`Bearer ${token}`}}, TIMEOUT_MS),
+          fetchWithTimeout(`${API_URL}/recent-activity`, { method:'GET',headers:{Authorization:`Bearer ${token}`}}, TIMEOUT_MS),
+        ]);
       } catch (fetchErr:any){
         if (attempt < MAX_RETRY){
           setRetrying(true);
@@ -208,11 +249,16 @@ export default function Dashboard(){
         }
         throw new Error('Cannot reach the server. It may be waking up — please wait a moment and try again.');
       }
-      if (response.status === 401){ clearSession(); return; }
-      const json = await response.json();
+      if (response.status === 401 || activityResponse.status === 401) {
+        clearSession();
+        throw new Error('Your session expired. Please sign in again.');
+      }
+      const [json, activityJson] = await Promise.all([response.json(), activityResponse.json()]);
       if (!response.ok){ throw new Error(json?.message || `Server error (${response.status})`); }
+      if (!activityResponse.ok) throw new Error(activityJson?.message || `Server error (${activityResponse.status})`);
       if (json.success && json.data){
         setDashData(json.data);
+        if (activityJson.success && activityJson.data) setRecentActivity(mapRecentActivity(activityJson.data));
         setLastUpdated(new Date());
         if (silent) pushToast('success', 'Dashboard refreshed');
       } else {
@@ -360,7 +406,7 @@ export default function Dashboard(){
             <div className="card-header"><h3>📋 Recent Activity</h3><span className="badge badge-info">Today</span></div>
             <div className="card-body" style={{padding:'16px 24px'}}>
               <div className="timeline">
-                {RECENT_ACTIVITY.map((a, i)=>(
+                {recentActivity.map((a, i)=>(
                   <div key={i} className="timeline-item">
                     <div className="timeline-dot" style={{background:a.color,fontSize:16}}>{a.icon}</div>
                     <div className="timeline-content"><h4>{a.text}</h4><p>{a.time}</p></div>

@@ -1,5 +1,5 @@
 'use client'
-import { Bell, Search, Settings } from 'lucide-react'
+import {Bell,Search,Settings} from 'lucide-react'
 
 interface TopbarProps {
   title: string

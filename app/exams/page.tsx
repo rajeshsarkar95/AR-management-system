@@ -1,10 +1,8 @@
 'use client'
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
-import { RESULTS } from '@/lib/data';
+import { apiRequest } from '@/lib/api';
 import { Plus, X, Pencil, Trash2, AlertTriangle } from 'lucide-react';
-
-const API_BASE = 'https://edumanagebackend-1.onrender.com/api/v1';
 
 const CLASS_GROUPS = [
   { label: 'Pre-Primary',              classes: ['NC', 'LKG', 'UKG']},
@@ -32,6 +30,47 @@ interface ApiExam {
   totalMarks: number;
   status: string;
 }
+interface ApiResult {
+  _id: string;
+  student: string | { _id?: string; name?: string };
+  class: string | { _id?: string; name?: string; section?: string };
+  exam: string | { _id?: string; name?: string };
+  subject: string | { _id?: string; name?: string };
+  marksObtained: number;
+  totalMarks: number;
+  grade: string;
+  remarks?: string;
+}
+interface ResultRow {
+  id: string;
+  studentId: string;
+  classId: string;
+  examId: string;
+  subjectId: string;
+  student: string;
+  class: string;
+  exam: string;
+  subject: string;
+  marks: number;
+  maxMarks: number;
+  grade: string;
+  remarks?: string;
+}
+interface ResultLookups {
+  students: Array<{ _id: string; name: string; rollNumber: string }>;
+  classes: Array<{ _id: string; name: string; section?: string }>;
+  subjects: Array<{ _id: string; name: string; code: string }>;
+}
+interface ResultForm {
+  student: string;
+  exam: string;
+  class: string;
+  subject: string;
+  marksObtained: string;
+  totalMarks: string;
+  session: string;
+  remarks: string;
+}
 
 const EMPTY_FORM = {
   name: '',
@@ -55,13 +94,43 @@ function mapApiExam(e: ApiExam): Exam {
     status: e.status,
   };
 }
+function label(value: string | { name?: string; section?: string }): string {
+  if (typeof value === 'string') return value;
+  return [value.name, value.section].filter(Boolean).join('-');
+}
+function mapApiResult(result: ApiResult): ResultRow {
+  return {
+    id: result._id,
+    studentId: typeof result.student === 'string' ? result.student : result.student._id ?? '',
+    classId: typeof result.class === 'string' ? result.class : result.class._id ?? '',
+    examId: typeof result.exam === 'string' ? result.exam : result.exam._id ?? '',
+    subjectId: typeof result.subject === 'string' ? result.subject : result.subject._id ?? '',
+    student: label(result.student),
+    class: label(result.class),
+    exam: label(result.exam),
+    subject: label(result.subject),
+    marks: result.marksObtained,
+    maxMarks: result.totalMarks,
+    grade: result.grade,
+    remarks: result.remarks,
+  };
+}
 
 export default function ExamsPage() {
   const [exams, setExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [results] = useState(RESULTS);
+  const [results, setResults] = useState<ResultRow[]>([]);
+  const [resultsLoading, setResultsLoading] = useState(false);
+  const [resultLookups, setResultLookups] = useState<ResultLookups>({ students: [], classes: [], subjects: [] });
+  const [resultModalOpen, setResultModalOpen] = useState(false);
+  const [editingResult, setEditingResult] = useState<ResultRow | null>(null);
+  const [resultSaving, setResultSaving] = useState(false);
+  const [resultForm, setResultForm] = useState<ResultForm>({
+    student: '', exam: '', class: '', subject: '', marksObtained: '', totalMarks: '100',
+    session: new Date().getFullYear().toString(), remarks: '',
+  });
   const [tab, setTab] = useState<'exams' | 'results'>('exams');
   const [modalMode, setModalMode] = useState<null | 'add' | 'edit'>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -82,10 +151,8 @@ export default function ExamsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/exams`);
-      if (!res.ok) throw new Error(`Server error: ${res.status}`);
-      const json = await res.json();
-      const raw: ApiExam[] = Array.isArray(json) ? json : json.data ?? [];
+      const json = await apiRequest<{ data?: ApiExam[] }>('/exams');
+      const raw = json.data ?? [];
       setExams(raw.map(mapApiExam));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load exams');
@@ -95,6 +162,103 @@ export default function ExamsPage() {
   };
 
   useEffect(() => { fetchExams(); }, []);
+  const loadResults = useCallback(async () => {
+    setResultsLoading(true);
+    setError(null);
+    try {
+      const [resultsResponse, studentPage, classResponse, subjectResponse, examResponse] = await Promise.all([
+        apiRequest<{ data?: ApiResult[] }>('/results'),
+        apiRequest<{ data: ResultLookups['students']; pages: number }>('/students?page=1&limit=100'),
+        apiRequest<{ data: ResultLookups['classes'] }>('/classes'),
+        apiRequest<{ data: ResultLookups['subjects'] }>('/subjects'),
+        apiRequest<{ data?: ApiExam[] }>('/exams'),
+      ]);
+      const remainingStudentPages = await Promise.all(
+        Array.from({ length: Math.max(0, studentPage.pages - 1) }, (_, index) =>
+          apiRequest<{ data: ResultLookups['students'] }>(`/students?page=${index + 2}&limit=100`)
+        )
+      );
+      setResults((resultsResponse.data ?? []).map(mapApiResult));
+      setExams((examResponse.data ?? []).map(mapApiExam));
+      setResultLookups({
+        students: [...studentPage.data, ...remainingStudentPages.flatMap((page) => page.data)],
+        classes: classResponse.data,
+        subjects: subjectResponse.data,
+      });
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load results and lookup data');
+    } finally {
+      setResultsLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (tab === 'results') void loadResults();
+  }, [tab, loadResults]);
+  const openAddResult = () => {
+    setEditingResult(null);
+    setResultForm({
+      student: '', exam: '', class: '', subject: '', marksObtained: '', totalMarks: '100',
+      session: new Date().getFullYear().toString(), remarks: '',
+    });
+    setError(null);
+    setResultModalOpen(true);
+  };
+  const openEditResult = (result: ResultRow) => {
+    setEditingResult(result);
+    setResultForm({
+      student: result.studentId,
+      exam: result.examId,
+      class: result.classId,
+      subject: result.subjectId,
+      marksObtained: String(result.marks),
+      totalMarks: String(result.maxMarks),
+      session: new Date().getFullYear().toString(),
+      remarks: result.remarks ?? '',
+    });
+    setError(null);
+    setResultModalOpen(true);
+  };
+  const saveResult = async () => {
+    const marksObtained = Number(resultForm.marksObtained);
+    const totalMarks = Number(resultForm.totalMarks);
+    if (!editingResult && (!resultForm.student || !resultForm.exam || !resultForm.class || !resultForm.subject)) {
+      setError('Select a student, exam, class, and subject.')
+      return
+    }
+    if (!Number.isFinite(marksObtained) || marksObtained < 0 || !Number.isFinite(totalMarks) || totalMarks <= 0 || marksObtained > totalMarks) {
+      setError('Marks must be valid and cannot exceed total marks.')
+      return
+    }
+    setResultSaving(true);
+    setError(null);
+    try {
+      const response = await apiRequest<{ data?: ApiResult }>(
+        editingResult ? `/results/${encodeURIComponent(editingResult.id)}` : '/results',
+        {
+          method: editingResult ? 'PUT' : 'POST',
+          body: JSON.stringify(editingResult
+            ? { marksObtained, totalMarks, remarks: resultForm.remarks }
+            : {
+              student: resultForm.student,
+              exam: resultForm.exam,
+              class: resultForm.class,
+              subject: resultForm.subject,
+              marksObtained,
+              totalMarks,
+              session: resultForm.session,
+              remarks: resultForm.remarks,
+            }),
+        },
+      );
+      if (!response.data) throw new Error('The server did not return the saved result.')
+      setResultModalOpen(false);
+      await loadResults();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save result.')
+    } finally {
+      setResultSaving(false);
+    }
+  };
   const openAdd = () => {
     setForm({ ...EMPTY_FORM });
     setEditingId(null);
@@ -124,9 +288,8 @@ export default function ExamsPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/exams`, {
+      const json = await apiRequest<{ data?: ApiExam }>('/exams', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: form.name,
           class: form.class,
@@ -136,12 +299,8 @@ export default function ExamsPage() {
           status: form.status,
         }),
       });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message ?? `Server error: ${res.status}`);
-      }
-      const json = await res.json();
-      const created: ApiExam = json.data ?? json;
+      const created = json.data;
+      if (!created) throw new Error('The server did not return the created exam.');
       setExams((prev) => [...prev, mapApiExam(created)]);
       closeModal();
     } catch (err: unknown) {
@@ -156,9 +315,8 @@ export default function ExamsPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/exams/${editingId}`, {
+      const json = await apiRequest<{ data?: ApiExam }>(`/exams/${encodeURIComponent(editingId)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: form.name,
           class: form.class,
@@ -168,12 +326,8 @@ export default function ExamsPage() {
           status: form.status,
         }),
       });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message ?? `Server error: ${res.status}`);
-      }
-      const json = await res.json();
-      const updated: ApiExam = json.data ?? json;
+      const updated = json.data;
+      if (!updated) throw new Error('The server did not return the updated exam.');
       setExams((prev) =>
         prev.map((e) => (e.id === editingId ? mapApiExam(updated) : e))
       );
@@ -192,13 +346,7 @@ export default function ExamsPage() {
     setDeleting(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/exams/${deleteTarget.id}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message ?? `Server error: ${res.status}`);
-      }
+      await apiRequest(`/exams/${encodeURIComponent(deleteTarget.id)}`, { method: 'DELETE' });
       setExams((prev) => prev.filter((e) => e.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch (err: unknown) {
@@ -437,52 +585,52 @@ export default function ExamsPage() {
 
       {/* ── Results Tab ── */}
       {tab === 'results' && (
-        <div className="card">
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Student</th>
-                  <th>Class</th>
-                  <th>Exam</th>
-                  <th>Subject</th>
-                  <th>Marks</th>
-                  <th>Grade</th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((r, i) => (
-                  <tr key={r.id}>
-                    <td style={{ color: '#94a3b8' }}>{i + 1}</td>
-                    <td style={{ fontWeight: 600 }}>{r.student}</td>
-                    <td>
-                      <span className="badge badge-info">{r.class}</span>
-                    </td>
-                    <td>{r.exam}</td>
-                    <td>{r.subject}</td>
-                    <td>
-                      <strong>{r.marks}</strong>
-                      <span style={{ color: '#94a3b8' }}>/{r.maxMarks}</span>
-                      <div className="progress-bar" style={{ marginTop: 4, width: 60 }}>
-                        <div
-                          className="progress-fill"
-                          style={{
-                            width: `${(r.marks / r.maxMarks) * 100}%`,
-                            background: '#1e3a5f',
-                          }}
-                        />
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`badge badge-${gradeColor[r.grade] || 'gray'}`}>{r.grade}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <>
+          <div className="toolbar">
+            <div style={{ flex: 1 }} />
+            <button className="btn btn-primary" onClick={openAddResult} disabled={resultsLoading || !resultLookups.students.length || !exams.length || !resultLookups.classes.length || !resultLookups.subjects.length}>
+              <Plus size={16} /> Record Result
+            </button>
           </div>
-        </div>
+          <div className="card">
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th><th>Student</th><th>Class</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resultsLoading ? (
+                    <tr><td colSpan={8} style={{ textAlign: 'center', color: '#94a3b8', padding: 24 }}>Loading results…</td></tr>
+                  ) : results.length === 0 ? (
+                    <tr><td colSpan={8} style={{ textAlign: 'center', color: '#94a3b8', padding: 24 }}>No results have been recorded.</td></tr>
+                  ) : results.map((r, i) => (
+                    <tr key={r.id}>
+                      <td style={{ color: '#94a3b8' }}>{i + 1}</td>
+                      <td style={{ fontWeight: 600 }}>{r.student}</td>
+                      <td><span className="badge badge-info">{r.class}</span></td>
+                      <td>{r.exam}</td>
+                      <td>{r.subject}</td>
+                      <td>
+                        <strong>{r.marks}</strong><span style={{ color: '#94a3b8' }}>/{r.maxMarks}</span>
+                        <div className="progress-bar" style={{ marginTop: 4, width: 60 }}>
+                          <div className="progress-fill" style={{ width: `${(r.marks / r.maxMarks) * 100}%`, background: '#1e3a5f' }} />
+                        </div>
+                      </td>
+                      <td><span className={`badge badge-${gradeColor[r.grade] || 'gray'}`}>{r.grade}</span></td>
+                      <td>
+                        <button className="btn btn-outline btn-sm btn-icon" title="Edit result" onClick={() => openEditResult(r)}>
+                          <Pencil size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
 
       {/* ── Add / Edit Modal ── */}
@@ -508,6 +656,77 @@ export default function ExamsPage() {
                 {submitting
                   ? modalMode === 'add' ? 'Scheduling…' : 'Saving…'
                   : modalMode === 'add' ? 'Schedule' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {resultModalOpen && (
+        <div className="modal-overlay" onClick={(event) => event.target === event.currentTarget && !resultSaving && setResultModalOpen(false)}>
+          <div className="modal">
+            <div className="modal-header">
+              <h3>{editingResult ? 'Edit Result' : 'Record Result'}</h3>
+              <button className="btn btn-outline btn-sm btn-icon" onClick={() => setResultModalOpen(false)} disabled={resultSaving}><X size={16} /></button>
+            </div>
+            <div className="modal-body">
+              <div className="grid-2">
+                {!editingResult && (
+                  <>
+                    <div className="form-group">
+                      <label className="form-label">Student</label>
+                      <select className="form-control" value={resultForm.student} onChange={(event) => setResultForm({ ...resultForm, student: event.target.value })}>
+                        <option value="">Select student</option>
+                        {resultLookups.students.map((student) => <option key={student._id} value={student._id}>{student.name} · {student.rollNumber}</option>)}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Exam</label>
+                      <select className="form-control" value={resultForm.exam} onChange={(event) => setResultForm({ ...resultForm, exam: event.target.value })}>
+                        <option value="">Select exam</option>
+                        {exams.map((exam) => <option key={exam.id} value={exam.id}>{exam.name} · {exam.class}</option>)}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Class</label>
+                      <select className="form-control" value={resultForm.class} onChange={(event) => setResultForm({ ...resultForm, class: event.target.value })}>
+                        <option value="">Select class</option>
+                        {resultLookups.classes.map((item) => <option key={item._id} value={item._id}>{item.name}{item.section ? `-${item.section}` : ''}</option>)}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Subject</label>
+                      <select className="form-control" value={resultForm.subject} onChange={(event) => setResultForm({ ...resultForm, subject: event.target.value })}>
+                        <option value="">Select subject</option>
+                        {resultLookups.subjects.map((subject) => <option key={subject._id} value={subject._id}>{subject.name} · {subject.code}</option>)}
+                      </select>
+                    </div>
+                  </>
+                )}
+                <div className="form-group">
+                  <label className="form-label">Marks Obtained</label>
+                  <input className="form-control" type="number" min="0" max={resultForm.totalMarks} value={resultForm.marksObtained} onChange={(event) => setResultForm({ ...resultForm, marksObtained: event.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Total Marks</label>
+                  <input className="form-control" type="number" min="1" value={resultForm.totalMarks} onChange={(event) => setResultForm({ ...resultForm, totalMarks: event.target.value })} />
+                </div>
+                {!editingResult && (
+                  <div className="form-group">
+                    <label className="form-label">Session</label>
+                    <input className="form-control" value={resultForm.session} onChange={(event) => setResultForm({ ...resultForm, session: event.target.value })} />
+                  </div>
+                )}
+                <div className="form-group">
+                  <label className="form-label">Remarks</label>
+                  <input className="form-control" value={resultForm.remarks} onChange={(event) => setResultForm({ ...resultForm, remarks: event.target.value })} />
+                </div>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-outline" onClick={() => setResultModalOpen(false)} disabled={resultSaving}>Cancel</button>
+              <button className="btn btn-primary" onClick={() => void saveResult()} disabled={resultSaving}>
+                {resultSaving ? 'Saving…' : 'Save Result'}
               </button>
             </div>
           </div>

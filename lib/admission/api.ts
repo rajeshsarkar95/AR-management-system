@@ -2,10 +2,11 @@
 import type { AdmissionStatus } from "./constants";
 import type { AdmissionFormValues, FileMeta } from "./schema";
 import type { Application } from "./types";
+import { API_BASE_URL } from "@/lib/api";
 
 export const API_URL = (
   process.env.NEXT_PUBLIC_ADMISSION_API_URL ??
-  "https://edumanagebackend-1.onrender.com/api/v1/admissions"
+  `${API_BASE_URL}/admissions`
 ).replace(/\/+$/, "");
 
 const API_ORIGIN = (() => {
@@ -50,9 +51,14 @@ export class ApiError extends Error {
 
 function getToken(): string | null {
   try {
-    return localStorage.getItem(
-      process.env.NEXT_PUBLIC_AUTH_TOKEN_KEY ?? "token"
-    );
+    const key = process.env.NEXT_PUBLIC_AUTH_TOKEN_KEY ?? "token";
+    for (const storage of [localStorage, sessionStorage]) {
+      for (const tokenKey of [key, "accessToken", "authToken"]) {
+        const token = storage.getItem(tokenKey)?.trim().replace(/^Bearer\s+/i, "");
+        if (token && token !== "null" && token !== "undefined") return token;
+      }
+    }
+    return null;
   } catch {
     return null;
   }

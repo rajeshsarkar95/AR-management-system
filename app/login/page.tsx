@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { apiRequest } from '@/lib/api';
 import {Eye,EyeOff,Lock,Mail,AlertCircle,Shield,BookOpen} from 'lucide-react';
 
 export default function LoginPage(){
@@ -24,22 +25,14 @@ export default function LoginPage(){
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(
-        'https://edumanagebackend-1.onrender.com/api/v1/auth/login',
-        {
-          method: 'POST',
-          headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({
-            email: form.email.trim(),
-            password: form.password,
-            role,
-          }),
-        }
-      );
-      const data = await response.json();
-      if (!response.ok){
-        throw new Error(data.message || 'Login failed. Please check your credentialss.');
-      }
+      const data = await apiRequest<{ token?: string; user?: unknown }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: form.email.trim(),
+          password: form.password,
+          role,
+        }),
+      })
       if (!data?.token){
         throw new Error('No token received. Please try again.');
       }

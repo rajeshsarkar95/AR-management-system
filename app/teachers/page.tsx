@@ -1,10 +1,9 @@
 'use client'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
+import { apiRequest } from '@/lib/api'
 import { COLORS } from '@/lib/data'
 import {Plus,Search,Edit,Trash2,X,Mail,Phone,Loader2,User,BookOpen,MapPin,Shield,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight} from 'lucide-react'
-
-const API_BASE = 'https://edumanagebackend-1.onrender.com/api/v1'
 
 interface Teacher {
   _id:string
@@ -294,12 +293,15 @@ export default function TeachersPage(){
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`${API_BASE}/teachers`)
-      if (!res.ok) throw new Error(`Server error: ${res.status}`)
-      const json = await res.json()
-      setTeachers(Array.isArray(json) ? json : json.data ?? [])
-    } catch (err:any){
-      setError(err.message || 'Failed to load teachers')
+      const firstPage = await apiRequest<{ data: Teacher[]; totalPages: number }>('/teachers?page=1&limit=100')
+      const remainingPages = await Promise.all(
+        Array.from({ length: Math.max(0, firstPage.totalPages - 1) }, (_, index) =>
+          apiRequest<{ data: Teacher[] }>(`/teachers?page=${index + 2}&limit=100`)
+        )
+      )
+      setTeachers([...firstPage.data, ...remainingPages.flatMap((page) => page.data)])
+    } catch (err: unknown){
+      setError(err instanceof Error ? err.message : 'Failed to load teachers')
     } finally{
       setLoading(false)
     }
@@ -393,29 +395,23 @@ export default function TeachersPage(){
     }
 
     try {
-      let res:Response
+      let updated: { data?: Teacher }
       if (modal === 'add') {
-        res = await fetch(`${API_BASE}/teachers`, {
+        updated = await apiRequest<{ data?: Teacher }>('/teachers', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json'},
           body: JSON.stringify(payload),
         })
       } else {
-        res = await fetch(`${API_BASE}/teachers/${selected!._id}`,{
+        updated = await apiRequest<{ data?: Teacher }>(`/teachers/${encodeURIComponent(selected!._id)}`,{
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json'},
           body: JSON.stringify(payload),
         })
       }
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() =>({}))
-        throw new Error(errJson.message || `Server error: ${res.status}`)
-      }
+      if (!updated.data) throw new Error('The server did not return the saved teacher.')
       await fetchTeachers()
       setModal(null)
-    } catch (err: any) {
-      setError(err.message || 'Failed to save teacher')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save teacher')
     } finally {
       setSaving(false)
     }
@@ -423,11 +419,10 @@ export default function TeachersPage(){
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this teacher?')) return
     try {
-      const res = await fetch(`${API_BASE}/teachers/${id}`, { method: 'DELETE' })
-      if (!res.ok) throw new Error(`Server error: ${res.status}`)
+      await apiRequest(`/teachers/${encodeURIComponent(id)}`, { method: 'DELETE' })
       setTeachers(prev => prev.filter(t => t._id !== id))
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete teacher')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to delete teacher')
     }
   }
   const f = (key: string) => (form as any)[key]

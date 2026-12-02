@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
+import { apiRequest } from '@/lib/api'
 import { Bus, MapPin, Users, Plus, X, Clock, Pencil, Trash2, AlertTriangle } from 'lucide-react'
 
 interface Stop {
@@ -18,7 +19,7 @@ interface Conductor {
   name: string
   phone: string
 }
-type RouteStatus = 'active' | 'maintenance'
+type RouteStatus = 'active' | 'inactive' | 'maintenance'
 
 interface TransportRoute {
   _id: string
@@ -72,8 +73,6 @@ interface Stat {
   bg: string
   icon: string
 }
-
-const API_URL = 'https://edumanagebackend-1.onrender.com/api/v1/transport'
 
 const EMPTY_FORM: FormState = {
   routeName: '',routeNumber:'',busNumber:'',busCapacity:'',
@@ -130,9 +129,7 @@ export default function TransportPage() {
     try {
       setLoading(true)
       setError(null)
-      const res = await fetch(API_URL)
-      const json: ApiResponse = await res.json()
-      if (!json.success) throw new Error('Failed to load routes')
+      const json = await apiRequest<ApiResponse>('/transport')
       setRoutes(json.data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error')
@@ -171,16 +168,16 @@ export default function TransportPage() {
     stops: parseStops(form.stops),
   })
   const handleAdd = async (): Promise<void> => {
-    if (!form.routeName.trim() || !form.busNumber.trim()) return
+    if (!form.routeName.trim() || !form.busNumber.trim() || !form.driver.name.trim() || !form.driver.phone.trim()) {
+      setError('Route name, bus number, and driver name and phone are required.')
+      return
+    }
     try {
       setSaving(true)
-      const res = await fetch(API_URL, {
+      await apiRequest<SingleApiResponse>('/transport', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(buildPayload()),
       })
-      const json: ApiResponse = await res.json()
-      if (!json.success) throw new Error(json.message ?? 'Save failed')
       await fetchRoutes()
       closeModal()
     } catch (err) {
@@ -190,16 +187,16 @@ export default function TransportPage() {
     }
   }
   const handleUpdate = async (): Promise<void> => {
-    if (!editId || !form.routeName.trim() || !form.busNumber.trim()) return
+    if (!editId || !form.routeName.trim() || !form.busNumber.trim() || !form.driver.name.trim() || !form.driver.phone.trim()) {
+      setError('Route name, bus number, and driver name and phone are required.')
+      return
+    }
     try {
       setSaving(true)
-      const res = await fetch(`${API_URL}/${editId}`, {
+      await apiRequest<SingleApiResponse>(`/transport/${encodeURIComponent(editId)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(buildPayload()),
       })
-      const json: SingleApiResponse = await res.json()
-      if (!json.success) throw new Error(json.message ?? 'Update failed')
       await fetchRoutes()
       closeModal()
     } catch (err) {
@@ -216,11 +213,7 @@ export default function TransportPage() {
     if (!deleteTarget) return
     try {
       setDeleting(true)
-      const res = await fetch(`${API_URL}/${deleteTarget._id}`, { method: 'DELETE' })
-      if (res.status !== 204) {
-        const json = await res.json()
-        if (json && !json.success) throw new Error(json.message ?? 'Delete failed')
-      }
+      await apiRequest(`/transport/${encodeURIComponent(deleteTarget._id)}`, { method: 'DELETE' })
       await fetchRoutes()
       setDeleteModal(false)
       setDeleteTarget(null)
@@ -233,6 +226,7 @@ export default function TransportPage() {
   const stats: Stat[] = [
     { label: 'Total Routes', value: routes.length, color: '#1e3a5f', bg: '#e0e7ff', icon: '🚌' },
     { label: 'Active', value: routes.filter(r => r.status === 'active').length, color: '#059669', bg: '#d1fae5', icon: '✅' },
+    { label: 'Inactive', value: routes.filter(r => r.status === 'inactive').length, color: '#64748b', bg: '#f1f5f9', icon: '⏸️' },
     { label: 'Maintenance', value: routes.filter(r => r.status === 'maintenance').length, color: '#d97706', bg: '#fef3c7', icon: '🔧' },
     { label: 'Total Students', value: routes.reduce((a, r) => a + (r.students?.length ?? 0), 0), color: '#7c3aed', bg: '#ede9fe', icon: '👦' },
   ]
@@ -303,6 +297,7 @@ export default function TransportPage() {
         <select className="form-control" value={form.status}
           onChange={e => setField('status', e.target.value as RouteStatus)}>
           <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
           <option value="maintenance">Maintenance</option>
         </select>
       </div>
