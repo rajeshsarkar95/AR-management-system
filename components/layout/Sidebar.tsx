@@ -10,6 +10,7 @@ import {
   TrendingUp, BarChart3, Sparkles, Globe,
   Wallet, MessageCircle
 } from 'lucide-react'
+import { apiRequest } from '@/lib/api'
 const WHATSAPP_NUMBER = '94579 36663'
 const WHATSAPP_MESSAGE = 'Hello, I have a query regarding EduManage.'
 
@@ -35,9 +36,9 @@ const NAV: { label: string; items: NavItem[] }[] = [
   {
     label: 'PEOPLE', items: [
       {
-        href: '/students-menu', icon: Users, label: 'Students', badge: '248', iconBg: '#2563eb',
+        href: '/students-menu', icon: Users, label: 'Students', iconBg: '#2563eb',
         children:[
-          {href: '/students', label: 'Student Profiles'},
+          { href: '/students-menu', label: 'Student Overview' },
           { href: '/students/register', label: 'Student Registration'},
           { href: '/students', label: 'Student Profiles' },
           { href: '/admission', label: 'Admission Management' },
@@ -56,8 +57,8 @@ const NAV: { label: string; items: NavItem[] }[] = [
       {
         href: '/teachers-menu', icon: GraduationCap, label: 'Teachers', iconBg: '#2563eb',
         children: [
-          { href: '/teachers', label: 'Teacher Profiles' },
-          { href: '/teachers/register', label: 'Teacher Registration' },
+          { href: '/teachers', label: 'Teacher Profiles'},
+          { href: '/teachers/register', label: 'Teacher Registration'},
           { href: '/teachers', label: 'Teacher Profiles' },
           { href: '/staff', label: 'Staff Management' },
           { href: '/staff/id-cards', label: 'Employee ID Cards' },
@@ -201,6 +202,12 @@ function NewBadge() {
 export default function Sidebar() {
   const path = usePathname()
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({})
+  const [studentBadge, setStudentBadge] = useState('…')
+  useEffect(() => {
+    apiRequest<{ data?: { total?: number } }>('/students/stats')
+      .then(({ data }) => { if (typeof data?.total === 'number') setStudentBadge(String(data.total)) })
+      .catch(() => setStudentBadge('!'))
+  }, [])
   useEffect(() => {
     const toOpen: Record<string, boolean> = {}
     NAV.forEach(section => {
@@ -257,7 +264,7 @@ export default function Sidebar() {
                       <span className="nav-v2-label-text">{item.label}</span>
                       {item.newBadge && <NewBadge />}
                       {item.premium && <PremiumBadge />}
-                      {item.badge && <span className="nav-v2-count-badge">{item.badge}</span>}
+                      {(item.label === 'Students' ? studentBadge : item.badge) && <span className="nav-v2-count-badge">{item.label === 'Students' ? studentBadge : item.badge}</span>}
                       <ChevronDown
                         className="nav-v2-chevron"
                         size={15}
@@ -306,7 +313,7 @@ export default function Sidebar() {
                   <span className="nav-v2-label-text">{item.label}</span>
                   {item.newBadge && <NewBadge />}
                   {item.premium && <PremiumBadge />}
-                  {item.badge && <span className="nav-v2-count-badge">{item.badge}</span>}
+                  {(item.label === 'Students' ? studentBadge : item.badge) && <span className="nav-v2-count-badge">{item.label === 'Students' ? studentBadge : item.badge}</span>}
                 </Link>
               )
             })}

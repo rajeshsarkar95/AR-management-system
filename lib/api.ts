@@ -96,3 +96,32 @@ export async function apiRequest<T>(
   }
   return body as T;
 }
+
+export async function apiRequestBlob(path: string): Promise<Blob> {
+  const headers = new Headers({ Accept: "application/octet-stream" });
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`, {
+      headers,
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("Cannot reach the school server. Check your connection and API URL.", 0);
+  }
+  if (!response.ok) {
+    const text = await response.text();
+    let body: unknown = null;
+    if (text) {
+      try {
+        body = JSON.parse(text);
+      } catch {
+        throw new ApiError("The server returned an invalid response.", response.status);
+      }
+    }
+    throw new ApiError(responseMessage(body, response.status), response.status);
+  }
+  return response.blob();
+}

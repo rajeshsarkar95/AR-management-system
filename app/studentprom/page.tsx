@@ -1,584 +1,179 @@
-"use client";
+'use client'
 
-import { useMemo, useState } from "react";
-import {
-  Search,
-  ArrowRight,
-  ChevronDown,
-  Check,
-  X,
-  History,
-  Users,
-  CalendarClock,
-} from "lucide-react";
-import AppLayout from "@/components/layout/AppLayout";
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import AppLayout from '@/components/layout/AppLayout'
+import { apiRequest } from '@/lib/api'
 
-export type PromotionStatus = "Promoted" | "Pending" | "Not Promoted";
-export type PromotionDecision = "Promote" | "Retain";
+interface Student {
+  _id: string
+  name: string
+  rollNumber: string
+  class: string | { _id: string; name: string; section?: string }
+  section?: string
+  session: string
+}
+interface ClassOption { _id: string; name: string; section?: string }
+interface PromotionHistory {
+  _id: string
+  student: string | { name: string; rollNumber: string }
+  fromClass?: string | { name: string; section?: string }
+  toClass?: string | { name: string; section?: string }
+  session?: string
+  date: string
+  decision?: 'promote' | 'retain'
+}
+type Decision = 'promote' | 'retain'
+interface PendingPromotion { decision: Decision; classId: string }
 
-export interface Student {
-  id: string;
-  name: string;
-  rollNo: string;
-  currentClass: string;
-  section: string;
-  academicYear: string;
-  status: PromotionStatus;
+const label = (value: string | { name: string; section?: string }) =>
+  typeof value === 'string' ? value : `${value.name}${value.section ? `-${value.section}` : ''}`
+
+function nextClassId(student: Student, classes: ClassOption[]) {
+  const currentId = typeof student.class === 'string' ? student.class : student.class?._id
+  const current = classes.find((item) => item._id === currentId)
+  if (!current) return ''
+  const currentNumber = Number(current.name.replace(/\D/g, ''))
+  if (!Number.isFinite(currentNumber) || !currentNumber) return ''
+  return classes.find((item) => Number(item.name.replace(/\D/g, '')) === currentNumber + 1 && item.section === current.section)?._id
+    ?? classes.find((item) => Number(item.name.replace(/\D/g, '')) === currentNumber + 1)?._id
+    ?? ''
 }
 
-export interface PromotionRecord {
-  id: string;
-  studentId: string;
-  studentName: string;
-  rollNo: string;
-  fromClass: string;
-  toClass: string;
-  academicYear: string;
-  date: string;
-  status: PromotionStatus;
-}
+export default function StudentPromotionPage() {
+  const [students, setStudents] = useState<Student[]>([])
+  const [classes, setClasses] = useState<ClassOption[]>([])
+  const [history, setHistory] = useState<PromotionHistory[]>([])
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [decisions, setDecisions] = useState<Record<string, PendingPromotion>>({})
+  const [fromYear, setFromYear] = useState('2025-26')
+  const [toYear, setToYear] = useState('2026-27')
+  const [classFilter, setClassFilter] = useState('')
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
 
-const CLASS_SEQUENCE: string[] = [
-  "Nursery",
-  "LKG",
-  "UKG",
-  "Class 1",
-  "Class 2",
-  "Class 3",
-  "Class 4",
-  "Class 5",
-  "Class 6",
-  "Class 7",
-  "Class 8",
-  "Class 9",
-  "Class 10",
-];
+  const loadData = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const [studentPage, classResponse, historyResponse] = await Promise.all([
+        apiRequest<{ data: Student[]; pages: number }>('/students?page=1&limit=100'),
+        apiRequest<{ data: ClassOption[] }>('/classes'),
+        apiRequest<{ data: PromotionHistory[] }>('/students/records?type=promotion'),
+      ])
+      const extraPages = await Promise.all(Array.from({ length: Math.max(0, studentPage.pages - 1) }, (_, index) =>
+        apiRequest<{ data: Student[] }>(`/students?page=${index + 2}&limit=100`)
+      ))
+      const allStudents = [...studentPage.data, ...extraPages.flatMap((page) => page.data)]
+      setStudents(allStudents)
+      setClasses(classResponse.data)
+      setHistory(historyResponse.data)
+      setDecisions(Object.fromEntries(allStudents.map((student) => [
+        student._id,
+        { decision: 'promote' as Decision, classId: nextClassId(student, classResponse.data) },
+      ])))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load students and promotion history.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
-const ACADEMIC_YEARS: string[] = ["2023-2024", "2024-2025", "2025-2026", "2026-2027"];
+  useEffect(() => { void loadData() }, [loadData])
 
-function nextClass(current: string): string {
-  const idx = CLASS_SEQUENCE.indexOf(current);
-  if (idx === -1 || idx === CLASS_SEQUENCE.length - 1) return current;
-  return CLASS_SEQUENCE[idx + 1];
-}
+  const classOptions = useMemo(() => Array.from(new Set(students.map((student) => label(student.class)))).sort(), [students])
+  const visible = students.filter((student) => {
+    const matchesClass = !classFilter || label(student.class) === classFilter
+    const matchesSearch = !search.trim() || `${student.name} ${student.rollNumber}`.toLowerCase().includes(search.trim().toLowerCase())
+    return matchesClass && matchesSearch
+  })
+  const toggleStudent = (id: string) => setSelectedIds((current) => {
+    const updated = new Set(current)
+    if (updated.has(id)) updated.delete(id)
+    else updated.add(id)
+    return updated
+  })
 
-function nextAcademicYear(year: string): string {
-  const idx = ACADEMIC_YEARS.indexOf(year);
-  if (idx === -1 || idx === ACADEMIC_YEARS.length - 1) return year;
-  return ACADEMIC_YEARS[idx + 1];
-}
-
-const INITIAL_STUDENTS: Student[] = [
-  { id: "s1", name: "Aarav Sharma", rollNo: "STU-1042", currentClass: "Class 6", section: "A", academicYear: "2025-2026", status: "Pending" },
-  { id: "s2", name: "Diya Verma", rollNo: "STU-1043", currentClass: "Class 6", section: "A", academicYear: "2025-2026", status: "Pending" },
-  { id: "s3", name: "Kabir Singh", rollNo: "STU-1044", currentClass: "Class 6", section: "B", academicYear: "2025-2026", status: "Not Promoted" },
-  { id: "s4", name: "Ananya Rawat", rollNo: "STU-1045", currentClass: "Class 7", section: "A", academicYear: "2025-2026", status: "Pending" },
-  { id: "s5", name: "Vihaan Negi", rollNo: "STU-1046", currentClass: "Class 7", section: "A", academicYear: "2025-2026", status: "Promoted" },
-  { id: "s6", name: "Ishita Rana", rollNo: "STU-1047", currentClass: "Class 7", section: "B", academicYear: "2025-2026", status: "Pending" },
-  { id: "s7", name: "Reyansh Bisht", rollNo: "STU-1048", currentClass: "Class 8", section: "A", academicYear: "2025-2026", status: "Pending" },
-  { id: "s8", name: "Myra Chauhan", rollNo: "STU-1049", currentClass: "Class 8", section: "A", academicYear: "2025-2026", status: "Pending" },
-  { id: "s9", name: "Arjun Thapa", rollNo: "STU-1050", currentClass: "Class 9", section: "A", academicYear: "2025-2026", status: "Not Promoted" },
-  { id: "s10", name: "Saanvi Bhandari", rollNo: "STU-1051", currentClass: "Class 9", section: "B", academicYear: "2025-2026", status: "Pending" },
-];
-
-const INITIAL_HISTORY: PromotionRecord[] = [
-  { id: "h1", studentId: "s5", studentName: "Vihaan Negi", rollNo: "STU-1046", fromClass: "Class 6", toClass: "Class 7", academicYear: "2024-2025", date: "2025-04-01", status: "Promoted" },
-  { id: "h2", studentId: "s9", studentName: "Arjun Thapa", rollNo: "STU-1050", fromClass: "Class 8", toClass: "Class 9", academicYear: "2024-2025", date: "2025-04-01", status: "Not Promoted" },
-  { id: "h3", studentId: "s3", studentName: "Kabir Singh", rollNo: "STU-1044", fromClass: "Class 5", toClass: "Class 6", academicYear: "2024-2025", date: "2025-04-01", status: "Not Promoted" },
-  { id: "h4", studentId: "s1", studentName: "Aarav Sharma", rollNo: "STU-1042", fromClass: "Class 5", toClass: "Class 6", academicYear: "2024-2025", date: "2025-04-01", status: "Promoted" },
-];
-
-function StatusBadge({ status }: { status: PromotionStatus }) {
-  const styles: Record<PromotionStatus, string> = {
-    Promoted: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    Pending: "bg-amber-50 text-amber-700 ring-amber-200",
-    "Not Promoted": "bg-rose-50 text-rose-700 ring-rose-200",
-  };
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${styles[status]}`}
-    >
-      {status}
-    </span>
-  );
-}
-
-interface PendingItem {
-  student: Student;
-  targetClass: string;
-  decision: PromotionDecision;
-}
-
-function PromotionDialog({
-  items,
-  academicYearFrom,
-  academicYearTo,
-  onChangeDecision,
-  onConfirm,
-  onClose,
-}: {
-  items: PendingItem[];
-  academicYearFrom: string;
-  academicYearTo: string;
-  onChangeDecision: (studentId: string, decision: PromotionDecision) => void;
-  onConfirm: () => void;
-  onClose: () => void;
-}) {
-  const promoteCount = items.filter((i) => i.decision === "Promote").length;
-  const retainCount = items.length - promoteCount;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-4 sm:items-center">
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
-        {/* Header */}
-        <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Confirm Promotion</h2>
-            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-              <CalendarClock className="h-3.5 w-3.5" />
-              Academic year {academicYearFrom}
-              <ArrowRight className="h-3 w-3" />
-              {academicYearTo}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-3">
-          <p className="mb-3 text-xs text-slate-500">
-            {items.length} student{items.length !== 1 ? "s" : ""} selected. Review each
-            student's target class, or mark them as retained.
-          </p>
-
-          <ul className="divide-y divide-slate-100">
-            {items.map(({ student, targetClass, decision }) => (
-              <li key={student.id} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-800">{student.name}</p>
-                  <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
-                    <span>{student.rollNo}</span>
-                    <span>·</span>
-                    <span>{student.currentClass}</span>
-                    {decision === "Promote" && (
-                      <>
-                        <ArrowRight className="h-3 w-3" />
-                        <span className="font-medium text-indigo-600">{targetClass}</span>
-                      </>
-                    )}
-                  </p>
-                </div>
-
-                <div className="flex flex-shrink-0 overflow-hidden rounded-lg border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => onChangeDecision(student.id, "Promote")}
-                    className={`px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                      decision === "Promote"
-                        ? "bg-emerald-600 text-white"
-                        : "bg-white text-slate-500 hover:bg-slate-50"
-                    }`}
-                  >
-                    Promote
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeDecision(student.id, "Retain")}
-                    className={`px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                      decision === "Retain"
-                        ? "bg-rose-600 text-white"
-                        : "bg-white text-slate-500 hover:bg-slate-50"
-                    }`}
-                  >
-                    Retain
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-5 py-4">
-          <p className="text-xs text-slate-500">
-            <span className="font-semibold text-emerald-600">{promoteCount} promote</span>
-            {retainCount > 0 && (
-              <>
-                {" "}
-                · <span className="font-semibold text-rose-600">{retainCount} retain</span>
-              </>
-            )}
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={onConfirm}
-              className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-            >
-              <Check className="h-3.5 w-3.5" />
-              Confirm Promotion
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PromotionHistoryTable({ history }: { history: PromotionRecord[] }) {
-  const [yearFilter, setYearFilter] = useState<string>("All");
-
-  const filtered = useMemo(
-    () => (yearFilter === "All" ? history : history.filter((h) => h.academicYear === yearFilter)),
-    [history, yearFilter]
-  );
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-        <div className="flex items-center gap-2">
-          <History className="h-4 w-4 text-slate-400" />
-          <h2 className="text-sm font-bold text-slate-900">Promotion History</h2>
-        </div>
-        <select
-          value={yearFilter}
-          onChange={(e) => setYearFilter(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-        >
-          <option value="All">All academic years</option>
-          {ACADEMIC_YEARS.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-slate-100 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              <th className="px-5 py-2.5">Student</th>
-              <th className="px-5 py-2.5">From</th>
-              <th className="px-5 py-2.5">To</th>
-              <th className="px-5 py-2.5">Academic Year</th>
-              <th className="px-5 py-2.5">Date</th>
-              <th className="px-5 py-2.5">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-5 py-8 text-center text-xs text-slate-400">
-                  No promotion records for this academic year.
-                </td>
-              </tr>
-            ) : (
-              filtered.map((h) => (
-                <tr key={h.id} className="hover:bg-slate-50">
-                  <td className="px-5 py-3">
-                    <p className="font-semibold text-slate-800">{h.studentName}</p>
-                    <p className="text-xs text-slate-400">{h.rollNo}</p>
-                  </td>
-                  <td className="px-5 py-3 text-slate-600">{h.fromClass}</td>
-                  <td className="px-5 py-3 text-slate-600">{h.toClass}</td>
-                  <td className="px-5 py-3 text-slate-600">{h.academicYear}</td>
-                  <td className="px-5 py-3 text-slate-500">{h.date}</td>
-                  <td className="px-5 py-3">
-                    <StatusBadge status={h.status} />
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-export default function StudentPromotion() {
-  const [students, setStudents] = useState<Student[]>(INITIAL_STUDENTS);
-  const [history, setHistory] = useState<PromotionRecord[]>(INITIAL_HISTORY);
-
-  const [academicYearFrom] = useState<string>("2025-2026");
-  const [academicYearTo, setAcademicYearTo] = useState<string>(nextAcademicYear("2025-2026"));
-
-  const [classFilter, setClassFilter] = useState<string>("All");
-  const [search, setSearch] = useState<string>("");
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [targetOverrides, setTargetOverrides] = useState<Record<string, string>>({});
-  const [decisions, setDecisions] = useState<Record<string, PromotionDecision>>({});
-  const [dialogOpen, setDialogOpen] = useState(false);
-
-  const classOptions = useMemo(
-    () => ["All", ...Array.from(new Set(students.map((s) => s.currentClass)))],
-    [students]
-  );
-
-  const filteredStudents = useMemo(() => {
-    return students.filter((s) => {
-      const matchesClass = classFilter === "All" || s.currentClass === classFilter;
-      const matchesSearch =
-        search.trim() === "" ||
-        s.name.toLowerCase().includes(search.toLowerCase()) ||
-        s.rollNo.toLowerCase().includes(search.toLowerCase());
-      return matchesClass && matchesSearch;
-    });
-  }, [students, classFilter, search]);
-
-  const allVisibleSelected =
-    filteredStudents.length > 0 && filteredStudents.every((s) => selectedIds.has(s.id));
-
-  function toggleSelectAll() {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (allVisibleSelected) {
-        filteredStudents.forEach((s) => next.delete(s.id));
-      } else {
-        filteredStudents.forEach((s) => next.add(s.id));
-      }
-      return next;
-    });
-  }
-
-  function toggleSelect(id: string) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function targetClassFor(student: Student): string {
-    return targetOverrides[student.id] ?? nextClass(student.currentClass);
-  }
-
-  function decisionFor(id: string): PromotionDecision {
-    return decisions[id] ?? "Promote";
-  }
-
-  const pendingItems: PendingItem[] = useMemo(
-    () =>
-      students
-        .filter((s) => selectedIds.has(s.id))
-        .map((student) => ({
-          student,
-          targetClass: targetClassFor(student),
-          decision: decisionFor(student.id),
-        })),
-    [students, selectedIds, targetOverrides, decisions]
-  );
-
-  function handleConfirmPromotion() {
-    const today = new Date().toISOString().slice(0, 10);
-
-    setStudents((prev) =>
-      prev.map((s) => {
-        const item = pendingItems.find((p) => p.student.id === s.id);
-        if (!item) return s;
-        if (item.decision === "Promote") {
-          return { ...s, currentClass: item.targetClass, academicYear: academicYearTo, status: "Promoted" };
-        }
-        return { ...s, academicYear: academicYearTo, status: "Not Promoted" };
+  const savePromotion = async () => {
+    if (!selectedIds.size) { setError('Select at least one student.'); return }
+    const items = Array.from(selectedIds).map((studentId) => ({
+      studentId,
+      decision: decisions[studentId]?.decision ?? 'promote',
+      classId: decisions[studentId]?.classId,
+    }))
+    if (items.some((item) => item.decision === 'promote' && !item.classId)) {
+      setError('Choose a valid next class for every student marked for promotion.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    setMessage('')
+    try {
+      const response = await apiRequest<{ message?: string }>('/students/promote', {
+        method: 'POST',
+        body: JSON.stringify({ academicYearFrom: fromYear, academicYearTo: toYear, items }),
       })
-    );
-
-    setHistory((prev) => [
-      ...pendingItems.map((item, i) => ({
-        id: `h-${Date.now()}-${i}`,
-        studentId: item.student.id,
-        studentName: item.student.name,
-        rollNo: item.student.rollNo,
-        fromClass: item.student.currentClass,
-        toClass: item.decision === "Promote" ? item.targetClass : item.student.currentClass,
-        academicYear: academicYearTo,
-        date: today,
-        status: item.decision === "Promote" ? ("Promoted" as const) : ("Not Promoted" as const),
-      })),
-      ...prev,
-    ]);
-
-    setSelectedIds(new Set());
-    setTargetOverrides({});
-    setDecisions({});
-    setDialogOpen(false);
+      setMessage(response.message ?? 'Promotion decisions saved.')
+      setSelectedIds(new Set())
+      await loadData()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save promotion decisions.')
+    } finally {
+      setSaving(false)
+    }
   }
 
+  const studentName = (value: PromotionHistory['student']) =>
+    typeof value === 'string' ? students.find((student) => student._id === value)?.name ?? value : value.name
+  const rollNumber = (value: PromotionHistory['student']) =>
+    typeof value === 'string' ? students.find((student) => student._id === value)?.rollNumber ?? '—' : value.rollNumber
+
   return (
-    <AppLayout
-      title="Student Promotion"
-      subtitle="Promote students to the next class for a new academic year."
-    >
-      <div className="mx-auto max-w-6xl space-y-6">
-        {/* Academic year selector — page-specific control, title/subtitle now live in AppLayout */}
-        <div className="flex flex-wrap items-center justify-end gap-4">
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
-            <CalendarClock className="h-4 w-4 text-slate-400" />
-            <span className="font-medium text-slate-600">{academicYearFrom}</span>
-            <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-            <div className="relative">
-              <select
-                value={academicYearTo}
-                onChange={(e) => setAcademicYearTo(e.target.value)}
-                className="appearance-none rounded-md bg-transparent pr-5 font-semibold text-indigo-600 focus:outline-none"
-              >
-                {ACADEMIC_YEARS.filter((y) => y !== academicYearFrom).map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-indigo-400" />
-            </div>
-          </div>
+    <AppLayout title="Student Promotion" subtitle="Promote or retain students and persist their class and academic-year history">
+      {error && <div role="alert" style={{ background: '#fef2f2', color: '#b91c1c', borderRadius: 8, padding: 12, marginBottom: 16 }}>{error}</div>}
+      {message && <div role="status" style={{ background: '#ecfdf5', color: '#047857', borderRadius: 8, padding: 12, marginBottom: 16 }}>{message}</div>}
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card-body grid-2">
+          <div className="form-group"><label className="form-label">From session</label><input className="form-control" value={fromYear} onChange={(event) => setFromYear(event.target.value)} /></div>
+          <div className="form-group"><label className="form-label">To session</label><input className="form-control" value={toYear} onChange={(event) => setToYear(event.target.value)} /></div>
         </div>
-
-        {/* Toolbar */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative flex-1 sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or roll no."
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition-colors focus:border-indigo-400 focus:bg-white"
-              />
-            </div>
-
-            <select
-              value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-            >
-              {classOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c === "All" ? "All classes" : c}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            disabled={selectedIds.size === 0}
-            onClick={() => setDialogOpen(true)}
-            className="flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-          >
-            <Users className="h-4 w-4" />
-            Promote Selected {selectedIds.size > 0 ? `(${selectedIds.size})` : ""}
-          </button>
-        </div>
-
-        {/* Student list */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  <th className="w-10 px-5 py-3">
-                    <input
-                      type="checkbox"
-                      checked={allVisibleSelected}
-                      onChange={toggleSelectAll}
-                      aria-label="Select all visible students"
-                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                    />
-                  </th>
-                  <th className="px-5 py-3">Student</th>
-                  <th className="px-5 py-3">Current Class</th>
-                  <th className="px-5 py-3">Target Class</th>
-                  <th className="px-5 py-3">Status</th>
+      </div>
+      <div className="toolbar">
+        <input className="form-control" style={{ maxWidth: 280 }} placeholder="Search name or roll number" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <select className="form-control" style={{ maxWidth: 220 }} value={classFilter} onChange={(event) => setClassFilter(event.target.value)}><option value="">All classes</option>{classOptions.map((item) => <option key={item}>{item}</option>)}</select>
+        <div style={{ flex: 1 }} />
+        <button className="btn btn-primary" onClick={() => void savePromotion()} disabled={saving || loading || !selectedIds.size}>{saving ? 'Saving…' : `Save decisions (${selectedIds.size})`}</button>
+      </div>
+      {loading ? <div className="card card-body" style={{ textAlign: 'center' }}>Loading students…</div> : (
+        <div className="card" style={{ marginBottom: 20 }}>
+          <div className="table-wrap">
+            <table><thead><tr><th><input type="checkbox" checked={visible.length > 0 && visible.every((student) => selectedIds.has(student._id))} onChange={(event) => setSelectedIds((current) => {
+              const next = new Set(current)
+              visible.forEach((student) => event.target.checked ? next.add(student._id) : next.delete(student._id))
+              return next
+            })} /></th><th>Student</th><th>Current class</th><th>Decision</th><th>Destination class</th></tr></thead>
+              <tbody>{visible.length ? visible.map((student) => {
+                const decision = decisions[student._id] ?? { decision: 'promote' as Decision, classId: '' }
+                return <tr key={student._id}>
+                  <td><input type="checkbox" checked={selectedIds.has(student._id)} onChange={() => toggleStudent(student._id)} /></td>
+                  <td>{student.name}<div style={{ fontSize: 12, color: '#64748b' }}>{student.rollNumber}</div></td>
+                  <td>{label(student.class)}</td>
+                  <td><select className="form-control" value={decision.decision} onChange={(event) => setDecisions((current) => ({ ...current, [student._id]: { ...decision, decision: event.target.value as Decision } }))}><option value="promote">Promote</option><option value="retain">Retain</option></select></td>
+                  <td><select className="form-control" value={decision.classId} disabled={decision.decision === 'retain'} onChange={(event) => setDecisions((current) => ({ ...current, [student._id]: { ...decision, classId: event.target.value } }))}><option value="">Select class</option>{classes.map((item) => <option key={item._id} value={item._id}>{label(item)}</option>)}</select></td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredStudents.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-5 py-10 text-center text-xs text-slate-400">
-                      No students match this filter.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredStudents.map((s) => {
-                    const checked = selectedIds.has(s.id);
-                    return (
-                      <tr key={s.id} className={checked ? "bg-indigo-50/40" : "hover:bg-slate-50"}>
-                        <td className="px-5 py-3">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleSelect(s.id)}
-                            aria-label={`Select ${s.name}`}
-                            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                          />
-                        </td>
-                        <td className="px-5 py-3">
-                          <p className="font-semibold text-slate-800">{s.name}</p>
-                          <p className="text-xs text-slate-400">
-                            {s.rollNo} · Section {s.section}
-                          </p>
-                        </td>
-                        <td className="px-5 py-3 text-slate-600">{s.currentClass}</td>
-                        <td className="px-5 py-3">
-                          <div className="flex items-center gap-1.5">
-                            <ArrowRight className="h-3.5 w-3.5 text-slate-300" />
-                            <select
-                              value={targetClassFor(s)}
-                              onChange={(e) =>
-                                setTargetOverrides((prev) => ({ ...prev, [s.id]: e.target.value }))
-                              }
-                              className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                            >
-                              {CLASS_SEQUENCE.map((c) => (
-                                <option key={c} value={c}>
-                                  {c}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </td>
-                        <td className="px-5 py-3">
-                          <StatusBadge status={s.status} />
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
+              }) : <tr><td colSpan={5} style={{ textAlign: 'center', padding: 24 }}>No students match this filter.</td></tr>}</tbody>
             </table>
           </div>
         </div>
-
-        {/* Promotion history */}
-        <PromotionHistoryTable history={history} />
-      </div>
-
-      {/* Confirmation dialog */}
-      {dialogOpen && (
-        <PromotionDialog
-          items={pendingItems}
-          academicYearFrom={academicYearFrom}
-          academicYearTo={academicYearTo}
-          onChangeDecision={(id, decision) =>
-            setDecisions((prev) => ({ ...prev, [id]: decision }))
-          }
-          onConfirm={handleConfirmPromotion}
-          onClose={() => setDialogOpen(false)}
-        />
       )}
+      <div className="card">
+        <div className="card-header"><h3>Promotion History</h3></div>
+        <div className="table-wrap"><table><thead><tr><th>Date</th><th>Student</th><th>From</th><th>To</th><th>Academic session</th><th>Decision</th></tr></thead>
+          <tbody>{history.length ? history.map((record) => <tr key={record._id}><td>{new Date(record.date).toLocaleDateString()}</td><td>{studentName(record.student)} · {rollNumber(record.student)}</td><td>{record.fromClass ? label(record.fromClass) : '—'}</td><td>{record.toClass ? label(record.toClass) : '—'}</td><td>{record.session || '—'}</td><td>{record.decision === 'retain' ? 'Retained' : 'Promoted'}</td></tr>) : <tr><td colSpan={6} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No promotion history recorded.</td></tr>}</tbody>
+        </table></div>
+      </div>
     </AppLayout>
-  );
+  )
 }

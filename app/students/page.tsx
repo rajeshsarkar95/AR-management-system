@@ -488,6 +488,13 @@ export default function StudentsPage(){
   }, [modal, totalPages]);
 
   const openAdd = () => { setForm(initForm); setModal('add')}
+  useEffect(() => {
+    if (window.location.search.includes('register=1')) {
+      setForm(initForm)
+      setModal('add')
+      window.history.replaceState(null, '', '/students')
+    }
+  }, [])
   const openEdit = (s: Student) => { setSelected(s); setForm(toForm(s)); setModal('edit') }
   const openView = (s: Student) => { setSelected(s); setModal('view') }
 
