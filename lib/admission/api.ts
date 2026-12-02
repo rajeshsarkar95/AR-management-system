@@ -26,7 +26,6 @@ export function fileSrc(f?: FileMeta | null) {
     f && "url" in f && typeof f.url === "string"
       ? f.url
       : undefined;
-
   return f
     ? assetUrl(uploadedUrl) ?? f.dataUrl
     : undefined;
@@ -97,16 +96,12 @@ async function request<T>(
       }. Is the backend running?`
     );
   }
-
   const json = await res.json().catch(() => ({}));
-
   if (!res.ok) {
     const first = json.errors?.[0];
-
     const msg = first
       ? `${json.message ?? "Validation failed"}: ${first.field} – ${first.message}`
       : json.message ?? `Request failed (${res.status})`;
-
     throw new ApiError(
       res.status,
       res.status === 401
@@ -115,7 +110,6 @@ async function request<T>(
       json.errors
     );
   }
-
   return json as T;
 }
 const qs = (p: object) => {

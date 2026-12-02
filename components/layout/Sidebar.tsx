@@ -24,6 +24,7 @@ type NavItem = {
   iconBg?: string
   children?: { href: string; label: string; premium?: boolean }[]
 }
+
 const NAV: { label: string; items: NavItem[] }[] = [
   {
     label: 'MAIN', items: [
@@ -32,9 +33,8 @@ const NAV: { label: string; items: NavItem[] }[] = [
       { href: '/admission', icon: GraduationCap, label: 'Admission', newBadge: true, iconBg: '#3b82f6' }
     ]
   },
-
   {
-    label: 'PEOPLE', items: [
+    label: 'PEOPLE', items:[
       {
         href: '/students-menu', icon: Users, label: 'Students', iconBg: '#2563eb',
         children:[
@@ -161,7 +161,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
     ]
   },
   {
-    label: 'INSIGHTS', items: [
+    label: 'INSIGHTS', items:[
       { href: '/analytics', icon: BarChart3, label: 'Advanced Analytics', premium: true, iconBg: '#4f46e5' },
       { href: '/reports-custom', icon: TrendingUp, label: 'Custom Reports', premium: true, iconBg: '#4f46e5' },
     ]
@@ -221,11 +221,9 @@ export default function Sidebar() {
       setOpenSections(prev => ({ ...prev, ...toOpen }))
     }
   }, [path])
-
   const toggleSection = (href: string) => {
     setOpenSections(prev => ({ ...prev, [href]: !prev[href] }))
   }
-
   return (
     <aside className="sidebar-v2">
       <div className="sidebar-v2-logo">
@@ -235,7 +233,6 @@ export default function Sidebar() {
           <span>Public school</span>
         </div>
       </div>
-
       <nav className="sidebar-v2-nav">
         {NAV.map(section => (
           <div key={section.label}>
@@ -248,7 +245,6 @@ export default function Sidebar() {
               )
               const active = path === item.href || childActive
               const isOpen = !!openSections[item.href]
-
               if (hasChildren) {
                 return (
                   <div key={item.href} className="nav-v2-group">

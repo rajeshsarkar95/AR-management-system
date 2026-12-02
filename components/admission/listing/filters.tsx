@@ -13,13 +13,10 @@ export interface Filters {
   from: string;
   to: string;
 }
-
 export const DEFAULT_FILTERS: Filters = { q: "", status: "all", course: "all", session: "all", from: "", to: "" };
 export function activeFilterCount(f: Filters){
   return (["status", "course", "session"] as const).filter((k) => f[k] !== "all").length + (f.from || f.to ? 1 : 0) + (f.q ? 1 : 0);
-
 }
-
 export function FilterBar({ filters, onChange, onClear }: { filters: Filters; onChange: (patch: Partial<Filters>) => void; onClear: () => void }){
   const badRange = Boolean(filters.from && filters.to && filters.from > filters.to);
   const count = activeFilterCount(filters);
@@ -53,9 +50,7 @@ export function FilterBar({ filters, onChange, onClear }: { filters: Filters; on
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
-
             <SelectItem value="all">All statuses</SelectItem>
-
             {STATUSES.map((s)=>(
               <SelectItem key={s} value={s}>
                 {STATUS_META[s].label}

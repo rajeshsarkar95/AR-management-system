@@ -116,7 +116,7 @@ export default function StudentRecordsManager({ type }: { type: StudentRecordTyp
     })
   }, [loadStudents])
 
-  useEffect(() => { void loadRecords() }, [loadRecords])
+  useEffect(() => { void loadRecords()},[loadRecords])
 
   const openNew = () => {
     setEditingId(null)
@@ -189,13 +189,8 @@ export default function StudentRecordsManager({ type }: { type: StudentRecordTyp
       setSaving(false)
     }
   }
-
   const downloadDocument = async (record: StudentRecord) => {
     if (!record.fileUrl) return
-    if (/^https?:\/\//i.test(record.fileUrl)) {
-      window.open(record.fileUrl, '_blank', 'noopener,noreferrer')
-      return
-    }
     try {
       const blob = await apiRequestBlob(record.fileUrl)
       const url = URL.createObjectURL(blob)

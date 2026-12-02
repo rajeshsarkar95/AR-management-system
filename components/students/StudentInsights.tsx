@@ -36,11 +36,9 @@ const TITLES: Record<InsightType, { title: string; subtitle: string }> = {
   academic: { title: 'Academic Records', subtitle: 'Review recorded exam results and grades' },
   performance: { title: 'Performance Tracking', subtitle: 'Track results and subject-level performance' },
 }
-
 function display(value: string | { name?: string; section?: string }) {
   return typeof value === 'string' ? value : [value.name, value.section].filter(Boolean).join('-') || '—'
 }
-
 export default function StudentInsights({ type }: { type: InsightType }) {
   const [students, setStudents] = useState<Student[]>([])
   const [studentId, setStudentId] = useState('')

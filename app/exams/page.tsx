@@ -756,7 +756,7 @@ export default function ExamsPage() {
                 Are you sure you want to delete{' '}
                 <strong>&quot;{deleteTarget.name}&quot;</strong> ({deleteTarget.subject},{' '}
                 {deleteTarget.class})?
-                <br />
+                <br/>
                 <span style={{ color: '#dc2626', fontSize: 13 }}>This action cannot be undone.</span>
               </p>
             </div>
