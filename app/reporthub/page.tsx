@@ -1,7 +1,7 @@
 import React from 'react'
 import ReportHub from '@/components/reporthub'
 
-function page() {
+function page(){
   return (
     <div>
         <ReportHub/>

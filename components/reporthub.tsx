@@ -62,21 +62,14 @@ import {
 } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 
-/* -------------------------------------------------------------------------- */
-/*                                    Types                                   */
-/* -------------------------------------------------------------------------- */
+import {reportApi,describeError} from "../app/reporthub/reportapis";
+
 
 export const REPORT_CATEGORIES = [
-  "Business Reports",
+  "Academic Reports",
+  "Attendance Reports",
   "Financial Reports",
-  "Sales Reports",
-  "Marketing Reports",
   "Performance Reports",
-  "Research Reports",
-  "Technical Reports",
-  "Educational Reports",
-  "Monthly Reports",
-  "Annual Reports",
 ] as const;
 
 export const REPORT_STATUSES = [
@@ -102,16 +95,13 @@ export interface Report {
   name: string;
   category: ReportCategory;
   author: string;
-  /** ISO date, "YYYY-MM-DD" */
   createdAt: string;
-  /** ISO date, "YYYY-MM-DD" */
   updatedAt: string;
   status: ReportStatus;
   views: number;
   downloads: number;
   sizeMb: number;
   description: string;
-  /** Monthly history. Drives the performance chart and the view trends. */
   traffic: TrafficPoint[];
 }
 
@@ -128,23 +118,21 @@ export interface ActivityItem {
   type: ActivityType;
   user: string;
   reportName: string;
-  /** Display timestamp, e.g. "2 hours ago" */
   time: string;
 }
 
 export interface ReportHubProps {
-  /** Your reports. Mock data is used when omitted. Read once, on mount. */
+  /** Optional pre-loaded reports (skips the initial API fetch). Read once, on mount. */
   initialReports?: Report[];
-  /** Your activity feed. Mock data is used when omitted. Read once, on mount. */
+  /** Optional pre-loaded activity feed. Read once, on mount. */
   initialActivities?: ActivityItem[];
-  /** "Today" for all date maths. Pass the real date when using live data. */
+  /** "Today" for all date maths. Defaults to the current date. */
   referenceDate?: string;
+  /** Default author for new reports. */
   currentUser?: string;
   storageQuotaGb?: number;
-  /** Controls the skeleton state. When omitted, a short load is simulated. */
+  /** Overrides the skeleton state. When omitted, it follows the API fetch. */
   loading?: boolean;
-  /** Called after a create, edit, delete, view or download. Persist here. */
-  onReportsChange?: (reports: Report[]) => void;
   className?: string;
 }
 
@@ -185,16 +173,11 @@ type DialogState =
   | { type: "edit"; id: string }
   | { type: "delete"; ids: string[] };
 
-type ReportDraft = Pick<
+export type ReportDraft = Pick<
   Report,
   "name" | "category" | "author" | "status" | "description"
 >;
 
-/* -------------------------------------------------------------------------- */
-/*                                  Constants                                 */
-/* -------------------------------------------------------------------------- */
-
-const DEFAULT_REFERENCE_DATE = "2026-11-29";
 const DAY_MS = 86_400_000;
 
 const STATUS_STYLES: Record<
@@ -229,16 +212,10 @@ const STATUS_STYLES: Record<
 };
 
 const CATEGORY_COLORS: Record<ReportCategory, string> = {
-  "Business Reports": "#6366f1",
+  "Academic Reports": "#6366f1",
+  "Attendance Reports": "#0ea5e9",
   "Financial Reports": "#10b981",
-  "Sales Reports": "#0ea5e9",
-  "Marketing Reports": "#ec4899",
   "Performance Reports": "#f59e0b",
-  "Research Reports": "#8b5cf6",
-  "Technical Reports": "#64748b",
-  "Educational Reports": "#14b8a6",
-  "Monthly Reports": "#f97316",
-  "Annual Reports": "#ef4444",
 };
 
 const ACTIVITY_META: Record<
@@ -329,100 +306,6 @@ function percentChange(current: number, previous: number): number | null {
   return ((current - previous) / previous) * 100;
 }
 
-/* ------------------------------- Mock data -------------------------------- */
-
-const AUTHORS = [
-  "Aarav Sharma",
-  "Priya Nair",
-  "Daniel Kim",
-  "Sofia Martinez",
-  "Liam O'Connor",
-  "Mei Tanaka",
-  "Omar Haddad",
-  "Grace Okafor",
-];
-
-const TOPICS: Record<ReportCategory, string[]> = {
-  "Business Reports": ["Market Expansion Review", "Operations Overview", "Strategic Roadmap Update"],
-  "Financial Reports": ["Cash Flow Analysis", "Budget Variance Summary", "Revenue Forecast"],
-  "Sales Reports": ["Pipeline Health Review", "Regional Sales Breakdown", "Win-Loss Analysis"],
-  "Marketing Reports": ["Campaign ROI Analysis", "SEO Growth Summary", "Brand Awareness Study"],
-  "Performance Reports": ["Team KPI Scorecard", "SLA Compliance Review", "Productivity Benchmark"],
-  "Research Reports": ["Customer Insight Study", "Competitor Landscape", "Pricing Research"],
-  "Technical Reports": ["Infrastructure Audit", "API Reliability Review", "Security Assessment"],
-  "Educational Reports": ["Training Outcomes Summary", "Onboarding Effectiveness", "Skills Gap Study"],
-  "Monthly Reports": ["Monthly Business Digest", "Monthly Support Summary", "Monthly Growth Recap"],
-  "Annual Reports": ["Annual Performance Review", "Annual Sustainability Report", "Annual Shareholder Summary"],
-};
-
-/** Seeded generator: identical output on server and client (no hydration drift). */
-function createRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state * 16807) % 2147483647;
-    return (state - 1) / 2147483646;
-  };
-}
-
-function createMockReports(referenceDate: string, count = 186): Report[] {
-  const random = createRandom(20261129);
-  const pick = <T,>(items: readonly T[]) => items[Math.floor(random() * items.length)];
-
-  return Array.from({ length: count }, () => Math.floor(random() ** 1.5 * 420))
-    .sort((a, b) => b - a) // oldest first, so IDs increase over time
-    .map((age, index) => {
-      const category = pick(REPORT_CATEGORIES);
-      const createdAt = addDays(referenceDate, -age);
-      const updatedAt = addDays(createdAt, Math.floor(random() * Math.min(age + 1, 45)));
-      const roll = random();
-      const status: ReportStatus =
-        roll < 0.56 ? "Published"
-        : roll < 0.71 ? "Pending Review"
-        : roll < 0.85 ? "Draft"
-        : roll < 0.95 ? "Archived"
-        : "Rejected";
-      const isLive = status === "Published" || status === "Archived";
-      const popularity = isLive ? 40 + random() * 420 : random() * 25;
-
-      const traffic: TrafficPoint[] = [];
-      for (let offset = -11; offset <= 0; offset++) {
-        const month = monthKey(referenceDate, offset);
-        if (month < createdAt.slice(0, 7)) continue;
-        const views = Math.round(popularity * (0.35 + random() * 0.9));
-        traffic.push({ month, views, downloads: Math.round(views * (0.12 + random() * 0.28)) });
-      }
-
-      const quarter = Math.floor(new Date(toMs(createdAt)).getUTCMonth() / 3) + 1;
-      return {
-        id: `RPT-${1001 + index}`,
-        name: `${pick(TOPICS[category])} · Q${quarter} ${createdAt.slice(0, 4)}`,
-        category,
-        author: pick(AUTHORS),
-        createdAt,
-        updatedAt,
-        status,
-        views: sum(traffic, (t) => t.views),
-        downloads: sum(traffic, (t) => t.downloads),
-        sizeMb: Math.round((2 + random() * 78) * 10) / 10,
-        description: `Key findings, supporting metrics and recommended actions for the ${category.toLowerCase().replace(" reports", "")} workstream.`,
-        traffic,
-      };
-    });
-}
-
-function createMockActivities(reports: Report[]): ActivityItem[] {
-  const types: ActivityType[] = ["created", "published", "downloaded", "updated", "approved", "deleted", "downloaded"];
-  const times = ["12 minutes ago", "48 minutes ago", "2 hours ago", "5 hours ago", "Yesterday", "Yesterday", "2 days ago"];
-  const recent = [...reports].reverse();
-  return types.slice(0, recent.length).map((type, i) => ({
-    id: `seed-${i}`,
-    type,
-    user: AUTHORS[(i * 3) % AUTHORS.length],
-    reportName: type === "deleted" ? "Legacy Vendor Summary" : recent[i].name,
-    time: times[i],
-  }));
-}
-
 /* --------------------------------- Export --------------------------------- */
 
 const EXPORT_HEADERS = [
@@ -448,7 +331,7 @@ function saveBlob(blob: Blob, filename: string) {
 
 function csvCell(value: string | number) {
   let text = String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`; // blocks spreadsheet formula injection
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`; 
   return `"${text.replace(/"/g, '""')}"`;
 }
 
@@ -755,6 +638,13 @@ function Modal({
 
 function StatusBadge({ status }: { status: ReportStatus }) {
   const style = STATUS_STYLES[status];
+  if (!style) {
+    return (
+      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-500/20">
+        {String(status)}
+      </span>
+    );
+  }
   return (
     <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset", style.badge)}>
       <span className={cx("h-1.5 w-1.5 rounded-full", style.dot)} aria-hidden />
@@ -828,7 +718,7 @@ function DashboardSkeleton() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*                               Metrics & charts                             */
+/*                              Metrics and charts                            */
 /* -------------------------------------------------------------------------- */
 
 interface Metric {
@@ -1431,10 +1321,11 @@ function ReportForm({
   initial: ReportDraft;
   submitLabel: string;
   onCancel: () => void;
-  onSubmit: (draft: ReportDraft) => void;
+  onSubmit: (draft: ReportDraft) => void | Promise<void>;
 }) {
   const [draft, setDraft] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
   const errors = {
     name: draft.name.trim() ? "" : "Enter a report name.",
     author: draft.author.trim() ? "" : "Enter an author.",
@@ -1442,11 +1333,16 @@ function ReportForm({
   const set = <K extends keyof ReportDraft>(key: K, value: ReportDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (errors.name || errors.author) return;
-    onSubmit({ ...draft, name: draft.name.trim(), author: draft.author.trim() });
+    if (errors.name || errors.author || busy) return;
+    setBusy(true);
+    try {
+      await onSubmit({ ...draft, name: draft.name.trim(), author: draft.author.trim() });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const label = "block text-sm font-medium text-slate-700";
@@ -1480,8 +1376,10 @@ function ReportForm({
         <textarea className={cx(INPUT, "mt-1.5 h-24 py-2")} value={draft.description} maxLength={500} onChange={(e) => set("description", e.target.value)} />
       </label>
       <div className="flex justify-end gap-2 pt-1">
-        <Button onClick={onCancel}>Cancel</Button>
-        <Button type="submit" variant="primary">{submitLabel}</Button>
+        <Button onClick={onCancel} disabled={busy}>Cancel</Button>
+        <Button type="submit" variant="primary" disabled={busy}>
+          {busy ? "Saving…" : submitLabel}
+        </Button>
       </div>
     </form>
   );
@@ -1513,23 +1411,17 @@ function Toaster({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: numbe
 export default function ReportHub({
   initialReports,
   initialActivities,
-  referenceDate = DEFAULT_REFERENCE_DATE,
-  currentUser = "Aarav Sharma",
+  referenceDate = new Date().toISOString().slice(0, 10),
+  currentUser = "Admin",
   storageQuotaGb = 10,
   loading,
-  onReportsChange,
   className,
 }: ReportHubProps) {
-  const [reports, setReports] = useState<Report[]>(
-    () => initialReports ?? createMockReports(referenceDate)
-  );
-  const [activities, setActivities] = useState<ActivityItem[]>(
-    () => initialActivities ?? (initialReports ? [] : createMockActivities(reports))
-  );
-  const [recentIds, setRecentIds] = useState<string[]>(() =>
-    initialReports ? [] : reports.slice(-5).reverse().map((r) => r.id)
-  );
-  const [simulatedLoading, setSimulatedLoading] = useState(true);
+  const [reports, setReports] = useState<Report[]>(initialReports ?? []);
+  const [activities, setActivities] = useState<ActivityItem[]>(initialActivities ?? []);
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [fetching, setFetching] = useState(!initialReports);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
   const [range, setRange] = useState<RangeKey>("all");
@@ -1545,16 +1437,30 @@ export default function ReportHub({
   const sequence = useRef(0);
   const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const tableRef = useRef<HTMLElement>(null);
-  const isLoading = loading ?? simulatedLoading;
+  const isLoading = loading ?? fetching;
+
+  const load = useCallback(async () => {
+    setFetching(true);
+    setLoadError(null);
+    try {
+      const [rows, feed] = await Promise.all([
+        reportApi.list(),
+        reportApi.activities().catch(() => [] as ActivityItem[]),
+      ]);
+      setReports(rows);
+      setActivities(feed);
+    } catch (error) {
+      setLoadError(describeError(error));
+    } finally {
+      setFetching(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => setSimulatedLoading(false), 600);
+    if (!initialReports) void load();
     const pending = timers.current;
-    return () => {
-      clearTimeout(timer);
-      pending.forEach(clearTimeout);
-    };
-  }, []);
+    return () => pending.forEach(clearTimeout);
+  }, [load, initialReports]);
 
   /* ------------------------------ Derived data ---------------------------- */
 
@@ -1588,7 +1494,7 @@ export default function ReportHub({
           (filters.status === "all" || r.status === filters.status) &&
           (!updatedFrom || r.updatedAt >= updatedFrom) &&
           (!needle ||
-            [r.id, r.name, r.author, r.category, r.status].some((v) => v.toLowerCase().includes(needle)))
+            [r.id, r.name, r.author, r.category, r.status].some((v) => String(v).toLowerCase().includes(needle)))
       )
       .sort((a, b) => {
         const x = a[sort.key];
@@ -1679,24 +1585,15 @@ export default function ReportHub({
     timers.current.push(setTimeout(() => dismissToast(id), 4000));
   };
 
-  const logActivity = (type: ActivityType, reportName: string) => {
-    const item: ActivityItem = {
-      id: `live-${++sequence.current}`,
-      type, reportName, user: currentUser, time: "Just now",
-    };
-    setActivities((list) => [item, ...list]);
-  };
+  // The backend records activity, so the feed is refetched after each change.
+  const refreshActivities = () =>
+    reportApi.activities().then(setActivities).catch(() => undefined);
 
-  const commit = (next: Report[]) => {
-    setReports(next);
-    onReportsChange?.(next);
-  };
-
-  /** Adds one view or download to both the total and this month's history. */
+  /** Optimistic +1 on views or downloads, including this month's history. */
   const track = (id: string, field: "views" | "downloads") => {
     const month = monthKey(referenceDate);
-    commit(
-      reports.map((r) => {
+    setReports((list) =>
+      list.map((r) => {
         if (r.id !== id) return r;
         const exists = r.traffic.some((t) => t.month === month);
         const traffic = exists ? r.traffic : [...r.traffic, { month, views: 0, downloads: 0 }];
@@ -1709,10 +1606,16 @@ export default function ReportHub({
     );
   };
 
+  /** Replaces the optimistic counters with the server's, when it returns them. */
+  const syncCounters = (id: string, counters: { views?: number; downloads?: number } | null) => {
+    if (counters) setReports((list) => list.map((r) => (r.id === id ? { ...r, ...counters } : r)));
+  };
+
   const viewReport = (id: string) => {
     track(id, "views");
     setRecentIds((ids) => [id, ...ids.filter((x) => x !== id)].slice(0, 5));
     setDialog({ type: "view", id });
+    reportApi.view(id).then((c) => syncCounters(id, c)).catch(() => undefined);
   };
 
   const downloadReport = (id: string) => {
@@ -1720,12 +1623,17 @@ export default function ReportHub({
     if (!report) return;
     try {
       downloadReportFile(report);
-      track(id, "downloads");
-      logActivity("downloaded", report.name);
-      notify(`${report.id} downloaded.`);
     } catch {
       notify("Download failed. Please try again.", "error");
+      return;
     }
+    track(id, "downloads");
+    notify(`${report.id} downloaded.`);
+    reportApi
+      .download(id)
+      .then((c) => syncCounters(id, c))
+      .then(refreshActivities)
+      .catch(() => undefined);
   };
 
   const exportReports = (list: Report[], format: "csv" | "pdf") => {
@@ -1740,52 +1648,56 @@ export default function ReportHub({
     }
   };
 
-  const createReport = (draft: ReportDraft) => {
-    const nextNumber = reports.reduce((max, r) => Math.max(max, Number(r.id.replace(/\D/g, "")) || 0), 1000) + 1;
-    const report: Report = {
-      ...draft,
-      id: `RPT-${nextNumber}`,
-      createdAt: referenceDate,
-      updatedAt: referenceDate,
-      views: 0,
-      downloads: 0,
-      sizeMb: 1,
-      traffic: [],
-    };
-    commit([...reports, report]);
-    logActivity("created", report.name);
-    // Reset filters so the new report is visible at the top of the table.
-    setQuery("");
-    setRange("all");
-    setFilters(DEFAULT_FILTERS);
-    setSort({ key: "createdAt", direction: "desc" });
-    setPage(1);
-    setDialog({ type: "none" });
-    notify(`${report.id} created.`);
+  const createReport = async (draft: ReportDraft) => {
+    try {
+      const report = await reportApi.create(draft);
+      setReports((list) => [...list, report]);
+      // Reset filters so the new report is visible at the top of the table.
+      setQuery("");
+      setRange("all");
+      setFilters(DEFAULT_FILTERS);
+      setSort({ key: "createdAt", direction: "desc" });
+      setPage(1);
+      setDialog({ type: "none" });
+      notify("Report created.");
+      void refreshActivities();
+    } catch (error) {
+      notify(describeError(error), "error");
+    }
   };
 
-  const updateReport = (id: string, draft: ReportDraft) => {
-    const before = reports.find((r) => r.id === id);
-    if (!before) return;
-    commit(reports.map((r) => (r.id === id ? { ...r, ...draft, updatedAt: referenceDate } : r)));
-    const type: ActivityType =
-      draft.status === "Published" && before.status !== "Published"
-        ? before.status === "Pending Review" ? "approved" : "published"
-        : "updated";
-    logActivity(type, draft.name);
-    setDialog({ type: "none" });
-    notify(`${id} saved.`);
+  const updateReport = async (id: string, draft: ReportDraft) => {
+    try {
+      const saved = await reportApi.update(id, draft);
+      setReports((list) =>
+        list.map((r) =>
+          r.id === id
+            ? { ...r, ...draft, updatedAt: saved.updatedAt, traffic: saved.traffic.length ? saved.traffic : r.traffic }
+            : r
+        )
+      );
+      setDialog({ type: "none" });
+      notify("Changes saved.");
+      void refreshActivities();
+    } catch (error) {
+      notify(describeError(error), "error");
+    }
   };
 
-  const deleteReports = (ids: string[]) => {
-    const doomed = new Set(ids);
-    const removed = reports.filter((r) => doomed.has(r.id));
-    commit(reports.filter((r) => !doomed.has(r.id)));
-    logActivity("deleted", removed.length === 1 ? removed[0].name : `${removed.length} reports`);
-    setSelected((current) => new Set([...Array.from(current)].filter((id) => !doomed.has(id))));
-    setRecentIds((list) => list.filter((id) => !doomed.has(id)));
-    setDialog({ type: "none" });
-    notify(`Deleted ${removed.length} report(s).`);
+  const deleteReports = async (ids: string[]) => {
+    try {
+      if (ids.length === 1) await reportApi.remove(ids[0]);
+      else await reportApi.removeMany(ids);
+      const doomed = new Set(ids);
+      setReports((list) => list.filter((r) => !doomed.has(r.id)));
+      setSelected((current) => new Set([...Array.from(current)].filter((id) => !doomed.has(id))));
+      setRecentIds((list) => list.filter((id) => !doomed.has(id)));
+      setDialog({ type: "none" });
+      notify(`Deleted ${ids.length} report(s).`);
+      void refreshActivities();
+    } catch (error) {
+      notify(describeError(error), "error");
+    }
   };
 
   const changeQuery = (value: string) => {
@@ -1883,8 +1795,8 @@ export default function ReportHub({
                 }}
               />
             </div>
-            <ExportMenu label="Export Reports" disabled={isLoading} onExport={(f) => exportReports(filtered, f)} />
-            <Button variant="primary" disabled={isLoading} onClick={() => setDialog({ type: "create" })}>
+            <ExportMenu label="Export Reports" disabled={isLoading || !!loadError} onExport={(f) => exportReports(filtered, f)} />
+            <Button variant="primary" disabled={isLoading || !!loadError} onClick={() => setDialog({ type: "create" })}>
               <Plus className="h-4 w-4" aria-hidden />
               <span className="sm:hidden">New Report</span>
               <span className="hidden sm:inline">Create New Report</span>
@@ -1902,6 +1814,14 @@ export default function ReportHub({
 
         {isLoading ? (
           <DashboardSkeleton />
+        ) : loadError ? (
+          <div className={CARD}>
+            <EmptyState
+              title="Couldn't load reports"
+              description={loadError}
+              action={<Button variant="primary" onClick={() => void load()}>Try again</Button>}
+            />
+          </div>
         ) : (
           <>
             {/* Overview */}
@@ -1999,9 +1919,21 @@ export default function ReportHub({
 
               {filtered.length === 0 ? (
                 <EmptyState
-                  title="No reports found"
-                  description="Try a different search term or clear your filters."
-                  action={<Button onClick={resetFilters}>Clear filters</Button>}
+                  title={reports.length === 0 ? "No reports yet" : "No reports found"}
+                  description={
+                    reports.length === 0
+                      ? "Create your first report to get started."
+                      : "Try a different search term or clear your filters."
+                  }
+                  action={
+                    reports.length === 0 ? (
+                      <Button variant="primary" onClick={() => setDialog({ type: "create" })}>
+                        <Plus className="h-4 w-4" aria-hidden /> Create report
+                      </Button>
+                    ) : (
+                      <Button onClick={resetFilters}>Clear filters</Button>
+                    )
+                  }
                 />
               ) : (
                 <>
@@ -2094,7 +2026,7 @@ export default function ReportHub({
         {dialog.type === "create" && (
           <Modal title="Create New Report" onClose={closeDialog}>
             <ReportForm
-              initial={{ name: "", author: currentUser, category: "Business Reports", status: "Draft", description: "" }}
+              initial={{ name: "", author: currentUser, category: REPORT_CATEGORIES[0], status: "Draft", description: "" }}
               submitLabel="Create report"
               onCancel={closeDialog}
               onSubmit={createReport}
@@ -2129,11 +2061,10 @@ export default function ReportHub({
             </p>
             <div className="mt-6 flex justify-end gap-2">
               <Button onClick={closeDialog} autoFocus>Cancel</Button>
-              <Button variant="danger" onClick={() => deleteReports(dialog.ids)}>Delete</Button>
+              <Button variant="danger" onClick={() => void deleteReports(dialog.ids)}>Delete</Button>
             </div>
           </Modal>
         )}
-
         <Toaster toasts={toasts} onDismiss={dismissToast} />
       </div>
     </AppLayout>
