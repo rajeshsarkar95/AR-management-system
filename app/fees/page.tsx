@@ -8,7 +8,7 @@ const BASE   = 'https://edumanagebackend-1.onrender.com/api/v1'
 const FEES_API     = `${BASE}/fees`
 const STUDENTS_API = `${BASE}/students`
 const CLASSES_API  = `${BASE}/classes`
-type FeeStatus = 'paid' | 'pending' | 'overdue';
+type FeeStatus = 'paid' | 'partial' | 'pending' | 'overdue';
 type ModalMode = 'add' | 'edit' | 'delete' | null;
 interface Student {
   _id:string
@@ -37,7 +37,7 @@ interface FeeRecord {
   balanceDue:number
   dueDate:string
   status:FeeStatus
-  payments:unknown[]
+  payments?:Array<{ amount?:number }>
 }
 
 interface FeeForm {
@@ -54,6 +54,7 @@ interface FeeForm {
 
 const STATUS_COLOR:Record<FeeStatus,string>={
   paid:'success',
+  partial:'warning',
   pending:'warning',
   overdue:'danger',
 }
@@ -93,6 +94,10 @@ function classId(f: FeeRecord):string{
   return (f.class as string) ?? ''
 }
 
+function hasPaymentHistory(f: FeeRecord): boolean {
+  return f.paidAmount > 0 || (f.payments?.length ?? 0) > 0
+}
+
 function recordToForm(f:FeeRecord):FeeForm {
   return {
     student:        studentId(f),
@@ -108,7 +113,17 @@ function recordToForm(f:FeeRecord):FeeForm {
 }
 
 async function apiFetch<T>(url:string,options?:RequestInit):Promise<T>{
-  const res  = await fetch(url,options)
+  const headers = new Headers(options?.headers)
+  if (options?.body && !headers.has('Content-Type')) headers.set('Content-Type','application/json')
+  if (!headers.has('Authorization')) {
+    const tokenKeys = ['token','accessToken','authToken']
+    const token = [window.localStorage,window.sessionStorage]
+      .map((storage) => tokenKeys.map((key) => storage.getItem(key)).find(Boolean))
+      .find(Boolean)
+      ?.replace(/^Bearer\s+/i,'')
+    if (token) headers.set('Authorization',`Bearer ${token}`)
+  }
+  const res  = await fetch(url,{...options,headers})
   const json = await res.json()
   if (!res.ok) throw new Error(json.message || `Request failed: ${res.status}`)
   return json
@@ -318,6 +333,7 @@ export default function FeesPage(){
   const [form, setForm]           = useState<FeeForm>(EMPTY_FORM)
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [payingFeeIds, setPayingFeeIds] = useState<Set<string>>(new Set())
   const [page, setPage]         = useState(1)
   const [pageSize, setPageSize] = useState(10)
 
@@ -450,7 +466,7 @@ export default function FeesPage(){
     setFormError('')
   }
 
-  function buildPayload(): Record<string, unknown> | null {
+  function buildPayload(includePaidAmount = true): Record<string, unknown> | null {
     const { student, class: cls, session, feeType, totalAmount, paidAmount, discountAmount, fineAmount, dueDate } = form
     if (!student || !cls || !session.trim() || !feeType || !totalAmount || !dueDate) {
       setFormError('Please fill in all required fields.'); return null
@@ -459,11 +475,16 @@ export default function FeesPage(){
     const paid = parseFloat(paidAmount     || '0')
     const disc = parseFloat(discountAmount || '0')
     const fine = parseFloat(fineAmount     || '0')
-    if (isNaN(tot) || tot <= 0)     { setFormError('Total amount must be a positive number.'); return null }
-    if (paid < 0 || paid > tot)     { setFormError('Paid amount cannot exceed total amount.'); return null }
-    if (disc < 0)                   { setFormError('Discount cannot be negative.'); return null }
-    if (fine < 0)                   { setFormError('Fine cannot be negative.'); return null }
-    return { student, class: cls, session, feeType, totalAmount: tot, paidAmount: paid, discountAmount: disc, fineAmount: fine, dueDate }
+    if (!Number.isFinite(tot) || tot <= 0) { setFormError('Total amount must be a positive number.'); return null }
+    if (!Number.isFinite(paid) || paid < 0 || paid > tot) { setFormError('Paid amount cannot exceed total amount.'); return null }
+    if (!Number.isFinite(disc) || disc < 0) { setFormError('Discount cannot be negative.'); return null }
+    if (!Number.isFinite(fine) || fine < 0) { setFormError('Fine cannot be negative.'); return null }
+    if (paid > tot - disc + fine) { setFormError('Paid amount cannot exceed the fee after discount and fine.'); return null }
+    return {
+      student, class: cls, session, feeType, totalAmount: tot,
+      ...(includePaidAmount ? { paidAmount: paid } : {}),
+      discountAmount: disc, fineAmount: fine, dueDate,
+    }
   }
 
   const handleAdd = async () => {
@@ -487,7 +508,7 @@ export default function FeesPage(){
   }
   
   const handleEdit = async () => {
-    const payload = buildPayload()
+    const payload = buildPayload(false)
     if (!payload || !selected) return
     setSubmitting(true)
     try {
@@ -521,38 +542,28 @@ export default function FeesPage(){
   }
 
   const markPaid = async (fee:FeeRecord)=>{
+    if (fee.balanceDue <= 0 || payingFeeIds.has(fee._id)) return
+    setPayingFeeIds((ids) => new Set(ids).add(fee._id))
     try {
-      let updated: FeeRecord
-      const markRes = await fetch(`${FEES_API}/${fee._id}/mark-paid`,{
-        method: 'PATCH',
+      const json = await apiFetch<{ data: FeeRecord }>(`${FEES_API}/${fee._id}/pay`, {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json'},
-        body: JSON.stringify({ paidAmount: fee.totalAmount }),
+        body: JSON.stringify({
+          amount: fee.balanceDue,
+          method: 'cash',
+          remarks: 'Full balance payment recorded from fee management.',
+        }),
       })
-      if (markRes.status === 404 || markRes.status === 405) {
-        const json = await apiFetch<{ data: FeeRecord }>(`${FEES_API}/${fee._id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            student:        studentId(fee),
-            class:          classId(fee),
-            session:        fee.session,
-            feeType:        fee.feeType,
-            totalAmount:    fee.totalAmount,
-            paidAmount:     fee.totalAmount,   
-            discountAmount: fee.discountAmount,
-            fineAmount:     fee.fineAmount,
-            dueDate:        fee.dueDate,
-          }),
-        })
-        updated = {...json.data, id: json.data._id}
-      } else {
-        const json = await markRes.json()
-        if (!markRes.ok) throw new Error(json.message || 'Failed to mark as paid.')
-        updated = { ...json.data, id: json.data._id}
-      }
+      const updated = { ...json.data, id: json.data._id }
       setFees((prev) => prev.map((f) => f._id === updated._id ? updated : f))
     } catch (err: unknown) {
       setApiError(err instanceof Error ? err.message : 'Failed to mark as paid.')
+    } finally {
+      setPayingFeeIds((ids) => {
+        const next = new Set(ids)
+        next.delete(fee._id)
+        return next
+      })
     }
   }
   const selectedStudentName = students.find((s) => s._id === form.student)?.name ?? ''
@@ -678,7 +689,13 @@ export default function FeesPage(){
         <div>
           <label style={labelStyle}>Amount Paid (₹)</label>
           <input className="form-control" name="paidAmount" type="number" min="0"
-            placeholder="0" value={form.paidAmount} onChange={handleFormChange} style={{ width: '100%' }} />
+            placeholder="0" value={form.paidAmount} onChange={handleFormChange}
+            disabled={modalMode === 'edit'} style={{ width: '100%' }} />
+          {modalMode === 'edit' && (
+            <span style={{ display: 'block', marginTop: 4, fontSize: 11, color: '#64748b' }}>
+              Payments are recorded separately and cannot be changed here.
+            </span>
+          )}
         </div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -757,6 +774,7 @@ export default function FeesPage(){
         <select className="form-control" style={{ width: 'auto' }} value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option>All</option>
           <option value="paid">Paid</option>
+          <option value="partial">Partially paid</option>
           <option value="pending">Pending</option>
           <option value="overdue">Overdue</option>
         </select>
@@ -804,9 +822,12 @@ export default function FeesPage(){
                     <td><span className={`badge badge-${STATUS_COLOR[f.status]}`}>{f.status}</span></td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        {f.status !== 'paid' ? (
-                          <button className="btn btn-success btn-sm" onClick={() => markPaid(f)} title="Mark as Paid" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <CheckCircle size={12} /> Paid
+                        {f.balanceDue > 0 ? (
+                          <button className="btn btn-success btn-sm" onClick={() => markPaid(f)} disabled={payingFeeIds.has(f._id)} title="Record the remaining balance as paid" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                            {payingFeeIds.has(f._id)
+                              ? <Loader2 size={12} style={{ animation:'spin 1s linear infinite' }} />
+                              : <CheckCircle size={12} />}
+                            {payingFeeIds.has(f._id) ? 'Saving…' : 'Paid'}
                           </button>
                         ) : (
                           <span style={{ color: '#059669', fontSize: 12 }}>✅</span>
@@ -816,8 +837,10 @@ export default function FeesPage(){
                         </button>
                         <button
                           onClick={() => openDelete(f)}
-                          style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', border: '1px solid #fca5a5', borderRadius: 6, background: '#fff5f5', color: '#dc2626', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
-                          onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = '#fee2e2' }}
+                          disabled={hasPaymentHistory(f)}
+                          title={hasPaymentHistory(f) ? 'Fee records with payment history cannot be deleted.' : 'Delete fee record'}
+                          style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', border: '1px solid #fca5a5', borderRadius: 6, background: '#fff5f5', color: '#dc2626', fontSize: 12, fontWeight: 600, cursor: hasPaymentHistory(f) ? 'not-allowed' : 'pointer', opacity: hasPaymentHistory(f) ? 0.5 : 1 }}
+                          onMouseEnter={(e) => { if (!hasPaymentHistory(f)) (e.currentTarget as HTMLButtonElement).style.background = '#fee2e2' }}
                           onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = '#fff5f5' }}
                         >
                           <Trash2 size={12} /> Delete
@@ -863,11 +886,12 @@ export default function FeesPage(){
                 <div style={{ width: 56, height: 56, borderRadius: '50%', background: '#fee2e2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                   <AlertTriangle size={26} color="#dc2626" />
                 </div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', margin: '0 0 8px' }}>Delete Fee Record?</h2>
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', margin: '0 0 8px' }}>Delete Unpaid Fee Record?</h2>
                 <p style={{ fontSize: 13.5, color: '#64748b', margin: 0, lineHeight: 1.6 }}>
                   You are about to permanently delete the fee record for{' '}
                   <strong style={{ color: '#1e293b' }}>{studentName(selected)}</strong>{' '}
                   ({selected.feeType} — {selected.session}). This action cannot be undone.
+                  Fee records with payment history are retained to protect the accounting trail.
                 </p>
               </div>
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 16px', marginBottom: 20 }}>
