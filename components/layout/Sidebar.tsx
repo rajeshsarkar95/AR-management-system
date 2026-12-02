@@ -57,9 +57,9 @@ const NAV: { label: string; items: NavItem[] }[] = [
       {
         href: '/teachers-menu', icon: GraduationCap, label: 'Teachers', iconBg: '#2563eb',
         children: [
+          { href: '/teachers-menu', label: 'Teacher & Staff Overview' },
           { href: '/teachers', label: 'Teacher Profiles'},
           { href: '/teachers/register', label: 'Teacher Registration'},
-          { href: '/teachers', label: 'Teacher Profiles' },
           { href: '/staff', label: 'Staff Management' },
           { href: '/staff/id-cards', label: 'Employee ID Cards' },
           { href: '/departments', label: 'Department Management' },

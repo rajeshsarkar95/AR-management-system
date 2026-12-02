@@ -16,6 +16,7 @@ interface Teacher {
   address:string
   aadharNumber:string
   subject:string
+  department?: string
   classes:string[]
   phone:string
   email:string
@@ -36,6 +37,7 @@ interface TeacherForm {
   address: string
   aadharNumber: string
   subject: string
+  department: string
   classes: string
   phone: string
   email: string
@@ -43,6 +45,7 @@ interface TeacherForm {
   experience: string
   status: string
 }
+interface Department { _id: string; name: string; isActive: boolean }
 const initForm: TeacherForm = {
   name: '',
   fatherName: '',
@@ -53,6 +56,7 @@ const initForm: TeacherForm = {
   address: '',
   aadharNumber: '',
   subject: '',
+  department: '',
   classes: '',
   phone: '',
   email: '',
@@ -276,6 +280,7 @@ const PaginationBar = ({
 
 export default function TeachersPage(){
   const [teachers, setTeachers] = useState<Teacher[]>([])
+  const [departments, setDepartments] = useState<Department[]>([])
   const [search, setSearch] = useState('')
   const [modal, setModal] = useState<'add' | 'edit' | null>(null)
   const [selected, setSelected] = useState<Teacher | null>(null)
@@ -308,6 +313,13 @@ export default function TeachersPage(){
   },[])
 
   useEffect(() => {fetchTeachers()},[fetchTeachers])
+  useEffect(() => {
+    let active = true
+    apiRequest<{ data: Department[] }>('/departments')
+      .then((response) => { if (active) setDepartments(response.data) })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : 'Failed to load departments.') })
+    return () => { active = false }
+  }, [])
   const filtered = teachers.filter(t=>
     t.name.toLowerCase().includes(search.toLowerCase()) ||
     t.subject.toLowerCase().includes(search.toLowerCase())
@@ -350,6 +362,15 @@ export default function TeachersPage(){
     setActiveTab('personal')
     setModal('add')
   }
+  useEffect(() => {
+    if (window.location.search.includes('register=1')) {
+      setForm(initForm)
+      setSelected(null)
+      setActiveTab('personal')
+      setModal('add')
+      window.history.replaceState(null, '', '/teachers')
+    }
+  }, [])
 
   const openEdit = (t:Teacher)=>{
     setSelected(t)
@@ -363,6 +384,7 @@ export default function TeachersPage(){
       address: t.address ?? '',
       aadharNumber: t.aadharNumber ?? '',
       subject: t.subject ?? '',
+      department: t.department ?? '',
       classes: toClassString(t.classes ?? []),
       phone: t.phone ?? '',
       email: t.email ?? '',
@@ -386,6 +408,7 @@ export default function TeachersPage(){
       address: form.address,
       aadharNumber: form.aadharNumber,
       subject: form.subject,
+      department: form.department || undefined,
       classes: toClassArray(form.classes),
       phone: form.phone,
       email: form.email,
@@ -478,7 +501,7 @@ export default function TeachersPage(){
         {[
           { label: 'Total', value: teachers.length, color: '#1e3a5f', bg: '#e0e7ff' },
           { label: 'Active', value: teachers.filter(t => t.status?.toLowerCase() === 'active').length, color: '#059669', bg: '#d1fae5' },
-          { label: 'On Leave', value: teachers.filter(t => t.status?.toLowerCase() === 'on-leave').length, color: '#d97706', bg: '#fef3c7' },
+          { label: 'On Leave', value: teachers.filter(t => t.status?.toLowerCase() === 'on leave').length, color: '#d97706', bg: '#fef3c7' },
         ].map((c, i) => (
           <div key={i} style={{ background: c.bg, borderRadius: 10, padding: '12px 24px', textAlign: 'center' }}>
             <div style={{ fontSize: 24, fontWeight: 800, color: c.color, fontFamily: 'Syne, sans-serif' }}>{c.value}</div>
@@ -637,10 +660,17 @@ export default function TeachersPage(){
                 <div className="grid-2">
                   {renderFields(ACADEMIC_FIELDS)}
                   <div className="form-group">
+                    <label className="form-label">Department</label>
+                    <select className="form-control" value={form.department} onChange={e => setF('department', e.target.value)}>
+                      <option value="">Select department</option>
+                      {departments.filter(department => department.isActive || department.name === form.department).map(department => <option key={department._id} value={department.name}>{department.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="form-group">
                     <label className="form-label">Status</label>
                     <select className="form-control" value={form.status} onChange={e => setF('status', e.target.value)}>
                       <option value="Active">Active</option>
-                      <option value="on-leave">On Leave</option>
+                      <option value="On Leave">On Leave</option>
                       <option value="Inactive">Inactive</option>
                     </select>
                   </div>
