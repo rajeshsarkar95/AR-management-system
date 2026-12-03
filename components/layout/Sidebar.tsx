@@ -102,7 +102,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
       {
         href: '/fees', icon: CreditCard, label: 'Fee Management', iconBg: '#16a34a',
         children: [
-          { href: '/fees/', label: 'Fees' },
+          { href: '/fees', label: 'Fees' },
           { href: '/fees/structure', label: 'Fee Structure' },
           { href: '/fees/collect', label: 'Collect Fee' },
           { href: '/fees/advance', label: 'Advance Fee' },
