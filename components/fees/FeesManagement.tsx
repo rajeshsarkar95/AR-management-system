@@ -1,13 +1,15 @@
 'use client'
-import {useState,useEffect,useCallback} from 'react';
+import {Fragment,useState,useEffect,useCallback} from 'react';
 import AppLayout from '@/components/layout/AppLayout';
-import { apiRequest, ApiError, getStoredRole } from '@/lib/api';
+import { apiRequest } from '@/lib/api';
 import Link from 'next/link';
-import {Search,CheckCircle,X,Plus,Pencil,Trash2,AlertTriangle,Loader2,ChevronLeft,ChevronRight,Download,HandCoins} from 'lucide-react';
+import {Search,CheckCircle,X,Plus,Pencil,Trash2,AlertTriangle,Loader2,ChevronLeft,ChevronRight,Download,HandCoins,Receipt,Bell,Save} from 'lucide-react';
 
 type FeeStatus = 'paid' | 'partial' | 'pending' | 'overdue';
-type FeeView = 'records' | 'structure' | 'collect' | 'advance' | 'dues' | 'reports';
+type FeeView = 'records' | 'structure' | 'collect' | 'advance' | 'dues' | 'reports' | 'history' | 'finance';
 type ModalMode = 'add' | 'edit' | 'delete' | 'payment' | null;
+type FeeFrequency = 'monthly' | 'annual' | 'one-time';
+type FinanceType = 'income' | 'expense';
 
 interface Student {
   _id:string
@@ -37,7 +39,20 @@ interface FeeRecord {
   balanceDue:number
   dueDate:string
   status:FeeStatus
-  payments?:Array<{ amount?:number }>
+  payments?:Array<PaymentRecord>
+}
+interface PaymentRecord {
+  _id?:string
+  amount:number
+  paidOn:string
+  method:string
+  receiptNo?:string
+  remarks?:string
+  feeId?:string
+  feeType?:string
+  session?:string
+  student?:{_id?:string;name?:string;rollNumber?:string}
+  class?:{_id?:string;name?:string;section?:string}
 }
 
 type FeeRecordResponse = Omit<FeeRecord, 'id' | '_id'> & {
@@ -63,21 +78,55 @@ interface PaymentForm {
   remarks:string
 }
 
-interface TeacherFeeSummary {
-  totalAmount:number
-  paidAmount:number
-  pendingCount:number
-  collectionPct:number
-  topDefaulters:Array<{name:string;class:string;amountDue:number}>
+interface FeeStructure {
+  _id:string
+  class:string | {_id:string;name:string;section?:string} | null
+  session:string
+  feeType:string
+  amount:number
+  frequency:FeeFrequency
+  dueDay:number
+  description?:string
+}
+
+interface FeeCategory {
+  id:string
+  name:string
+  isDefault:boolean
+}
+
+interface FinanceTransaction {
+  _id:string
+  type:FinanceType
+  description:string
+  category:string
+  amount:number
+  date:string
+  method:string
+  reference?:string
+  notes?:string
+}
+
+interface FinanceForm {
+  type:FinanceType
+  description:string
+  category:string
+  amount:string
+  date:string
+  method:string
+  reference:string
+  notes:string
 }
 
 const FEE_VIEWS: Array<{id:FeeView;label:string;href:string}> = [
-  {id:'records',label:'Fee Records',href:'/fees'},
+  {id:'records',label:'Monthly & Fee Records',href:'/fees'},
   {id:'structure',label:'Fee Structure',href:'/fees/structure'},
   {id:'collect',label:'Collect Fee',href:'/fees/collect'},
   {id:'advance',label:'Advance Fee',href:'/fees/advance'},
-  {id:'dues',label:'Due & Defaulters',href:'/fees/dues'},
-  {id:'reports',label:'Fee Reports',href:'/fees/reports'},
+  {id:'dues',label:'Dues & Reminders',href:'/fees/dues'},
+  {id:'history',label:'Payment History & Receipts',href:'/fees/history'},
+  {id:'finance',label:'Income & Expenses',href:'/fees/finance'},
+  {id:'reports',label:'Financial Reports',href:'/fees/reports'},
 ]
 
 const STATUS_COLOR:Record<FeeStatus,string>={
@@ -102,82 +151,19 @@ const EMPTY_PAYMENT:PaymentForm = {
   method:'cash',
   remarks:'',
 }
-
-const FEE_TYPES = ['tuition','exam','transport','hostel','library','sports','other']
-const PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
-
-function FeeReadOnlyOverview({
-  view,
-  loading,
-  error,
-  summary,
-  onRetry,
-}:{
-  view:FeeView
-  loading:boolean
-  error:string
-  summary:TeacherFeeSummary | null
-  onRetry:()=>void
-}) {
-  const readOnlyViews = FEE_VIEWS.filter((item) => ['records','dues','reports'].includes(item.id))
-  const title = view === 'dues' ? 'Fee Dues' : view === 'reports' ? 'Fee Reports' : 'Fee Overview'
-  return (
-    <div className="fees-page">
-      <nav className="fee-section-nav" aria-label="Fee management sections">
-        {readOnlyViews.map((item) => (
-          <Link key={item.id} href={item.href} className={view === item.id ? 'active' : ''} aria-current={view === item.id ? 'page' : undefined}>
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="fee-info-banner" role="status">
-        This account has read-only fee access. Fee changes and payment collection are restricted to authorized staff.
-      </div>
-      {error && (
-        <div className="fee-access-error" role="alert">
-          <span>{error}</span>
-          <button className="btn btn-outline btn-sm" onClick={onRetry} disabled={loading}>Retry</button>
-        </div>
-      )}
-      {loading ? (
-        <div className="card fee-readonly-loading"><Loader2 size={20} className="fee-spinner"/> Loading fee summary…</div>
-      ) : summary ? (
-        <>
-          <div className="fee-stats-grid">
-            {[
-              {label:'Total Fees',value:`₹${summary.totalAmount.toLocaleString('en-IN')}`},
-              {label:'Collected',value:`₹${summary.paidAmount.toLocaleString('en-IN')}`},
-              {label:'Pending Students',value:String(summary.pendingCount)},
-              {label:'Collection Rate',value:`${summary.collectionPct}%`},
-            ].map((item) => (
-              <div key={item.label} className="fee-readonly-stat">
-                <span>{item.label}</span><strong>{item.value}</strong>
-              </div>
-            ))}
-          </div>
-          <div className="card fee-report-card">
-            <div className="fee-card-heading"><h2>{title}: students with outstanding fees</h2></div>
-            <div className="table-wrap">
-              <table>
-                <thead><tr><th>Student</th><th>Class</th><th>Amount due</th></tr></thead>
-                <tbody>
-                  {summary.topDefaulters.length ? summary.topDefaulters.map((student,index) => (
-                    <tr key={`${student.name}-${student.class}-${index}`}>
-                      <td>{student.name || '—'}</td><td>{student.class || '—'}</td><td>₹{student.amountDue.toLocaleString('en-IN')}</td>
-                    </tr>
-                  )) : <tr><td colSpan={3} className="fee-empty-cell">No outstanding students were included in the summary.</td></tr>}
-                </tbody>
-              </table>
-            </div>
-            <p className="fee-note">This read-only view uses the dashboard summary. Contact an administrator for complete fee records or changes.</p>
-          </div>
-        </>
-      ) : !error ? (
-        <div className="card fee-readonly-loading">Fee summary is unavailable for this account.</div>
-      ) : null}
-    </div>
-  )
+const EMPTY_FINANCE_FORM:FinanceForm = {
+  type:'expense',
+  description:'',
+  category:'',
+  amount:'',
+  date:new Date().toISOString().slice(0,10),
+  method:'cash',
+  reference:'',
+  notes:'',
 }
+
+const FEE_TYPES = ['tuition','admission','exam','transport','hostel','library','sports','annual','other']
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
 
 function studentName(f:FeeRecord):string{
   if (typeof f.student === 'object' && f.student !== null) return f.student.name ?? ''
@@ -264,6 +250,35 @@ function getPageNumbers(current: number, total: number): (number | '…')[] {
     prev = p
   }
   return out
+}
+
+function printPaymentReceipt(payment:PaymentRecord) {
+  const receiptWindow = window.open('', '_blank', 'width=800,height=700')
+  if (!receiptWindow) {
+    window.alert('Allow pop-ups to print the payment receipt.')
+    return
+  }
+  const escapeHtml = (value:string) => value.replace(/[&<>"']/g, (character) => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
+  }[character] ?? character))
+  const student = payment.student?.name ?? 'Student'
+  const issuedOn = payment.paidOn ? new Date(payment.paidOn).toLocaleDateString('en-IN') : '—'
+  receiptWindow.onload = () => receiptWindow.print()
+  receiptWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Payment Receipt</title><style>
+    body{font-family:Arial,sans-serif;color:#172033;padding:36px}.receipt{max-width:680px;margin:auto;border:2px solid #1e3a5f;border-radius:12px;padding:32px}
+    h1{margin:0;color:#1e3a5f;font-size:24px}.muted{color:#64748b}.top{display:flex;justify-content:space-between;gap:24px;border-bottom:1px solid #dbe3ee;padding-bottom:20px}
+    .amount{font-size:24px;font-weight:700;color:#047857}.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #e2e8f0}
+    .label{color:#64748b}.thanks{text-align:center;margin-top:28px;color:#64748b;font-size:13px}@media print{body{padding:0}.receipt{border-radius:0}}
+  </style></head><body><main class="receipt"><header class="top"><div><h1>Payment Receipt</h1><p class="muted">School fee payment confirmation</p></div><div><strong>Receipt No.</strong><br>${escapeHtml(payment.receiptNo || 'Not assigned')}<br><span class="muted">${escapeHtml(issuedOn)}</span></div></header>
+  <div class="row"><span class="label">Received from</span><strong>${escapeHtml(student)}</strong></div>
+  <div class="row"><span class="label">Student / Class</span><strong>${escapeHtml(payment.student?.rollNumber || '—')} / ${escapeHtml(payment.class?.name || '—')}</strong></div>
+  <div class="row"><span class="label">Fee category</span><strong>${escapeHtml(payment.feeType || 'Fee')}</strong></div>
+  <div class="row"><span class="label">Academic session</span><strong>${escapeHtml(payment.session || '—')}</strong></div>
+  <div class="row"><span class="label">Payment method</span><strong>${escapeHtml(payment.method || '—')}</strong></div>
+  <div class="row"><span class="label">Amount received</span><strong class="amount">₹${Number(payment.amount || 0).toLocaleString('en-IN')}</strong></div>
+  ${payment.remarks ? `<div class="row"><span class="label">Remarks</span><strong>${escapeHtml(payment.remarks)}</strong></div>` : ''}
+  <p class="thanks">Thank you. Please retain this receipt for your records.</p></main></body></html>`)
+  receiptWindow.document.close()
 }
 
 const labelStyle: React.CSSProperties = {
@@ -441,11 +456,16 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
   const [fees, setFees]         = useState<FeeRecord[]>([])
   const [students, setStudents] = useState<Student[]>([])
   const [classes, setClasses]   = useState<Class[]>([])
+  const [structures, setStructures] = useState<FeeStructure[]>([])
+  const [categories, setCategories] = useState<FeeCategory[]>([])
+  const [paymentHistory, setPaymentHistory] = useState<PaymentRecord[]>([])
+  const [financeRows, setFinanceRows] = useState<FinanceTransaction[]>([])
   const [loading, setLoading]   = useState(true)
   const [dropdownLoading, setDropdownLoading] = useState(false)
   const [apiError, setApiError] = useState('')
   const [search, setSearch]     = useState('')
   const [filter, setFilter]     = useState('All')
+  const [feeMonth, setFeeMonth] = useState('')
   const [modalMode, setModalMode] = useState<ModalMode>(null)
   const [selected, setSelected]   = useState<FeeRecord | null>(null)
   const [form, setForm]           = useState<FeeForm>(EMPTY_FORM)
@@ -453,50 +473,18 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [payingFeeIds, setPayingFeeIds] = useState<Set<string>>(new Set())
-  const [accessMode,setAccessMode] = useState<'checking'|'manage'|'readOnly'>('checking')
-  const [teacherSummary,setTeacherSummary] = useState<TeacherFeeSummary | null>(null)
+  const [structureForm, setStructureForm] = useState({ class:'', session:new Date().getFullYear().toString(), feeType:'tuition', amount:'', frequency:'monthly' as FeeFrequency, dueDay:'10', description:'' })
+  const [editingStructureId, setEditingStructureId] = useState('')
+  const [billingPeriod, setBillingPeriod] = useState(new Date().toISOString().slice(0,7))
+  const [categoryName, setCategoryName] = useState('')
+  const [categoryError, setCategoryError] = useState('')
+  const [financeForm, setFinanceForm] = useState<FinanceForm>(EMPTY_FINANCE_FORM)
+  const [editingFinanceId, setEditingFinanceId] = useState('')
+  const [sendingReminders, setSendingReminders] = useState(false)
+  const [actionMessage, setActionMessage] = useState('')
+  const [expandedFeeId, setExpandedFeeId] = useState('')
   const [page, setPage]         = useState(1)
   const [pageSize, setPageSize] = useState(10)
-
-  const fetchTeacherFeeSummary = useCallback(async ()=>{
-    setLoading(true)
-    setApiError('')
-    setTeacherSummary(null)
-    try {
-      const response = await apiRequest<{data?:{
-        fees?:{totalAmount?:number;paidAmount?:number;pendingCount?:number;collectionPct?:number}
-        topDefaulters?:Array<{name?:string;class?:string;amountDue?:number}>
-      }}>('/dashboard')
-      const fees = response.data?.fees
-      if (!fees) throw new Error('The server did not return a fee summary.')
-      const totalAmount = Number(fees.totalAmount)
-      const paidAmount = Number(fees.paidAmount)
-      const pendingCount = Number(fees.pendingCount)
-      const collectionPct = Number(fees.collectionPct)
-      if (![totalAmount,paidAmount,pendingCount,collectionPct].every(Number.isFinite)) {
-        throw new Error('The server returned an invalid fee summary.')
-      }
-      setTeacherSummary({
-        totalAmount,
-        paidAmount,
-        pendingCount,
-        collectionPct,
-        topDefaulters:(Array.isArray(response.data?.topDefaulters) ? response.data.topDefaulters : []).map((student) => ({
-          name:student.name ?? '',
-          class:student.class ?? '',
-          amountDue:Number.isFinite(Number(student.amountDue)) ? Number(student.amountDue) : 0,
-        })),
-      })
-    } catch (err:unknown) {
-      const message = err instanceof ApiError && err.status === 403
-        ? 'The server also restricts fee summaries for this account. Ask an administrator to enable read-only fee-summary access.'
-        : err instanceof Error ? err.message : 'Failed to load the fee summary.'
-      setTeacherSummary(null)
-      setApiError(message)
-    } finally {
-      setLoading(false)
-    }
-  },[])
 
   const fetchFees = useCallback(async ()=>{
     setLoading(true)
@@ -517,26 +505,23 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       }
       setFees([...firstPage.data,...pages.flatMap((page) => page.data ?? [])].map(normalizeFeeRecord))
     } catch (err: unknown){
-      if (err instanceof ApiError && err.status === 403) {
-        setAccessMode('readOnly')
-        await fetchTeacherFeeSummary()
-      } else {
-        setApiError(err instanceof Error ? err.message : 'Failed to load fee records.')
-      }
+      setApiError(err instanceof Error ? err.message : 'Failed to load fee records.')
     } finally {
       setLoading(false)
     }
-  }, [fetchTeacherFeeSummary])
+  }, [])
   const fetchDropdownData = useCallback(async ()=>{
     setDropdownLoading(true)
     try {
-      const [firstPage, classResponse] = await Promise.all([
+      const [firstPage, classResponse, categoryResponse] = await Promise.all([
         apiRequest<{ data?: Student[]; pages?: number }>('/students?page=1&limit=100'),
         apiRequest<{ data?: Class[] }>('/classes'),
+        apiRequest<{data?:FeeCategory[]}>('/fee-management/categories'),
       ])
-      if (!Array.isArray(firstPage.data) || !Array.isArray(classResponse.data)) {
-        throw new Error('The server returned invalid student or class data.')
+      if (!Array.isArray(firstPage.data) || !Array.isArray(classResponse.data) || !Array.isArray(categoryResponse.data)) {
+        throw new Error('The server returned invalid student, class, or category data.')
       }
+      setCategories(categoryResponse.data)
       const additionalPageCount = typeof firstPage.pages === 'number' && Number.isFinite(firstPage.pages)
         ? Math.max(0, Math.floor(firstPage.pages) - 1)
         : 0
@@ -557,20 +542,55 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
     }
   }, [])
 
-  useEffect(() => {
-    if (getStoredRole() === 'teacher') {
-      setAccessMode('readOnly')
-      fetchTeacherFeeSummary()
-    } else {
-      setAccessMode('manage')
-      fetchFees()
+  useEffect(() => { fetchFees() },[fetchFees])
+
+  const fetchStructures = useCallback(async () => {
+    try {
+      const [structureResponse, categoryResponse] = await Promise.all([
+        apiRequest<{data?:FeeStructure[]}>('/fee-management/structures'),
+        apiRequest<{data?:FeeCategory[]}>('/fee-management/categories'),
+      ])
+      if (!Array.isArray(structureResponse.data) || !Array.isArray(categoryResponse.data)) throw new Error('The server returned invalid fee setup data.')
+      setStructures(structureResponse.data)
+      setCategories(categoryResponse.data)
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Failed to load fee structures and categories.')
     }
-  },[fetchFees,fetchTeacherFeeSummary])
+  },[])
+
+  const fetchPaymentHistory = useCallback(async () => {
+    try {
+      const response = await apiRequest<{data?:PaymentRecord[]}>('/fees/history')
+      if (!Array.isArray(response.data)) throw new Error('The server returned invalid payment history.')
+      setPaymentHistory(response.data)
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Failed to load payment history.')
+    }
+  },[])
+
+  const fetchFinanceRows = useCallback(async () => {
+    try {
+      const response = await apiRequest<{data?:FinanceTransaction[]}>('/finance')
+      if (!Array.isArray(response.data)) throw new Error('The server returned invalid financial entries.')
+      setFinanceRows(response.data)
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Failed to load income and expense entries.')
+    }
+  },[])
+
+  useEffect(() => {
+    if (view === 'structure') {
+      fetchStructures()
+      fetchDropdownData()
+    }
+    if (view === 'history') fetchPaymentHistory()
+    if (view === 'finance' || view === 'reports') fetchFinanceRows()
+  },[view,fetchStructures,fetchPaymentHistory,fetchFinanceRows])
 
   // Any change to the search term or status filter invalidates the
   // current page — jump back to page 1 so the user isn't stranded on
   // an out-of-range page with zero visible rows.
-  useEffect(() => { setPage(1) }, [search, filter])
+  useEffect(() => { setPage(1) }, [search, filter, feeMonth])
 
   const total     = fees.reduce((a, f) => a + f.totalAmount, 0)
   const collected = fees.reduce((a, f) => a + f.paidAmount,  0)
@@ -582,8 +602,9 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
     const matchSearch = !query || [studentName(f),className(f),f.feeType,f.session]
       .some((value) => value.toLowerCase().includes(query))
     const matchFilter = filter === 'All' || f.status === filter
+    const matchMonth = !feeMonth || f.dueDate.slice(0,7) === feeMonth
     const matchView = view !== 'dues' && view !== 'collect' || f.balanceDue > 0
-    return matchSearch && matchFilter && matchView
+    return matchSearch && matchFilter && matchMonth && matchView
   })
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
@@ -623,14 +644,6 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
     setForm(EMPTY_FORM)
     setPaymentForm(EMPTY_PAYMENT)
     setFormError('')
-  }
-
-  const switchToReadOnlyIfForbidden = (err:unknown):boolean => {
-    if (!(err instanceof ApiError) || err.status !== 403) return false
-    setAccessMode('readOnly')
-    closeModal()
-    fetchTeacherFeeSummary()
-    return true
   }
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -686,9 +699,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       setPage(1)
       closeModal()
     } catch (err: unknown) {
-      if (!switchToReadOnlyIfForbidden(err)) {
-        setFormError(err instanceof Error ? err.message : 'Failed to create fee record.')
-      }
+      setFormError(err instanceof Error ? err.message : 'Failed to create fee record.')
     } finally {
       setSubmitting(false)
     }
@@ -709,9 +720,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       setFees((prev) => prev.map((f) => f._id === updated._id ? updated : f))
       closeModal()
     } catch (err: unknown) {
-      if (!switchToReadOnlyIfForbidden(err)) {
-        setFormError(err instanceof Error ? err.message : 'Failed to update fee record.')
-      }
+      setFormError(err instanceof Error ? err.message : 'Failed to update fee record.')
     } finally {
       setSubmitting(false)
     }
@@ -719,15 +728,17 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
 
   const handleDelete = async ()=>{
     if (!selected) return
+    if (hasPaymentHistory(selected)) {
+      setFormError('This fee has payment history and cannot be deleted. Keep it to preserve the accounting trail.')
+      return
+    }
     setSubmitting(true)
     try {
       await apiRequest(`/fees/${encodeURIComponent(selected._id)}`, { method: 'DELETE' })
       setFees((prev) => prev.filter((f) => f._id !== selected._id))
       closeModal()
     } catch (err: unknown){
-      if (!switchToReadOnlyIfForbidden(err)) {
-        setFormError(err instanceof Error ? err.message : 'Failed to delete fee record.')
-      }
+      setFormError(err instanceof Error ? err.message : 'Failed to delete fee record.')
     } finally {
       setSubmitting(false)
     }
@@ -765,9 +776,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       setFees((prev) => prev.map((f) => f._id === updated._id ? updated : f))
       closeModal()
     } catch (err: unknown) {
-      if (!switchToReadOnlyIfForbidden(err)) {
-        setFormError(err instanceof Error ? err.message : 'Failed to record payment.')
-      }
+      setFormError(err instanceof Error ? err.message : 'Failed to record payment.')
     } finally {
       setPayingFeeIds((ids) => {
         const next = new Set(ids)
@@ -776,24 +785,178 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       })
     }
   }
-  const structureSummary = Array.from(fees.reduce((groups,f) => {
-    const key = `${className(f)}|${f.session}|${f.feeType}`
-    const group = groups.get(key) ?? {
-      className:className(f),
-      session:f.session,
-      feeType:f.feeType,
-      records:0,
-      billed:0,
-      collected:0,
-      due:0,
+
+  const saveStructure = async () => {
+    const amount = Number(structureForm.amount)
+    if (!structureForm.class || !structureForm.session.trim() || !structureForm.feeType.trim() || !Number.isFinite(amount) || amount <= 0) {
+      setFormError('Choose a class and category, enter a session and a positive amount.')
+      return
     }
-    group.records += 1
-    group.billed += f.totalAmount
-    group.collected += f.paidAmount
-    group.due += f.balanceDue
-    groups.set(key,group)
-    return groups
-  },new Map<string,{className:string;session:string;feeType:string;records:number;billed:number;collected:number;due:number}>()).values())
+    setSubmitting(true)
+    setFormError('')
+    try {
+      const path = editingStructureId
+        ? `/fee-management/structures/${encodeURIComponent(editingStructureId)}`
+        : '/fee-management/structures'
+      const response = await apiRequest<{data?:FeeStructure}>(path, {
+        method:editingStructureId ? 'PUT' : 'POST',
+        body:JSON.stringify({...structureForm,amount,dueDay:Number(structureForm.dueDay)}),
+      })
+      if (!response.data) throw new Error('The server did not return the saved fee structure.')
+      setStructures((prev) => editingStructureId
+        ? prev.map((item) => item._id === response.data?._id ? response.data! : item)
+        : [response.data!, ...prev])
+      setStructureForm({class:'',session:new Date().getFullYear().toString(),feeType:'tuition',amount:'',frequency:'monthly',dueDay:'10',description:''})
+      setEditingStructureId('')
+      setActionMessage('Fee structure saved.')
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to save fee structure.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const removeStructure = async (structure:FeeStructure) => {
+    if (!window.confirm(`Delete the ${structure.feeType} structure? Existing fee records are not affected.`)) return
+    try {
+      await apiRequest(`/fee-management/structures/${encodeURIComponent(structure._id)}`,{method:'DELETE'})
+      setStructures((prev) => prev.filter((item) => item._id !== structure._id))
+      setActionMessage('Fee structure deleted.')
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Failed to delete fee structure.')
+    }
+  }
+
+  const generateFromStructure = async (structure:FeeStructure) => {
+    if (!window.confirm(`Generate ${billingPeriod} ${structure.feeType} bills for all students in this class? Existing bills for the same period will be skipped.`)) return
+    setSubmitting(true)
+    setApiError('')
+    try {
+      const result = await apiRequest<{message?:string}>(`/fee-management/structures/${encodeURIComponent(structure._id)}/generate`,{
+        method:'POST',
+        body:JSON.stringify({billingPeriod}),
+      })
+      setActionMessage(result.message ?? 'Fee records generated.')
+      await fetchFees()
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Failed to generate monthly fees.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const addCategory = async () => {
+    if (!categoryName.trim()) return
+    setCategoryError('')
+    try {
+      const response = await apiRequest<{data?:{_id:string;name:string}}>('/fee-management/categories',{
+        method:'POST',
+        body:JSON.stringify({name:categoryName.trim()}),
+      })
+      if (!response.data) throw new Error('The server did not return the new category.')
+      const savedCategory = response.data
+      setCategories((prev) => [...prev.filter((item) => item.name.toLowerCase() !== savedCategory.name.toLowerCase()),{
+        id:savedCategory._id,name:savedCategory.name,isDefault:false,
+      }])
+      setCategoryName('')
+      setActionMessage('Custom fee category added.')
+    } catch (err) {
+      setCategoryError(err instanceof Error ? err.message : 'Failed to add fee category.')
+    }
+  }
+
+  const deleteCategory = async (category:FeeCategory) => {
+    if (category.isDefault || !window.confirm(`Delete custom category "${category.name}"?`)) return
+    try {
+      await apiRequest(`/fee-management/categories/${encodeURIComponent(category.id)}`,{method:'DELETE'})
+      setCategories((prev) => prev.filter((item) => item.id !== category.id))
+      setActionMessage('Custom fee category deleted.')
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Failed to delete fee category.')
+    }
+  }
+
+  const saveFinanceEntry = async () => {
+    const amount = Number(financeForm.amount)
+    if (!financeForm.description.trim() || !financeForm.category.trim() || !Number.isFinite(amount) || amount <= 0 || !financeForm.date) {
+      setFormError('Enter a description, category, valid date, and positive amount.')
+      return
+    }
+    setSubmitting(true)
+    setFormError('')
+    try {
+      const path = editingFinanceId ? `/finance/${encodeURIComponent(editingFinanceId)}` : '/finance'
+      const response = await apiRequest<{data?:FinanceTransaction}>(path,{
+        method:editingFinanceId ? 'PUT' : 'POST',
+        body:JSON.stringify({...financeForm,amount}),
+      })
+      if (!response.data) throw new Error('The server did not return the saved finance entry.')
+      setFinanceRows((prev) => editingFinanceId
+        ? prev.map((row) => row._id === response.data?._id ? response.data! : row)
+        : [response.data!,...prev])
+      setFinanceForm(EMPTY_FINANCE_FORM)
+      setEditingFinanceId('')
+      setActionMessage('Financial entry saved.')
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to save financial entry.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const deleteFinanceEntry = async (entry:FinanceTransaction) => {
+    if (!window.confirm(`Delete ${entry.type} entry "${entry.description}"?`)) return
+    try {
+      await apiRequest(`/finance/${encodeURIComponent(entry._id)}`,{method:'DELETE'})
+      setFinanceRows((prev) => prev.filter((row) => row._id !== entry._id))
+      setActionMessage('Financial entry deleted.')
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Failed to delete financial entry.')
+    }
+  }
+
+  const sendFeeReminders = async () => {
+    setSendingReminders(true)
+    setApiError('')
+    setActionMessage('')
+    try {
+      const response = await apiRequest<{message?:string}>('/fees/send-reminders',{method:'POST'})
+      setActionMessage(response.message ?? 'Fee reminders sent.')
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Failed to send fee reminders.')
+    } finally {
+      setSendingReminders(false)
+    }
+  }
+
+  const startEditingStructure = (structure:FeeStructure) => {
+    setEditingStructureId(structure._id)
+    setStructureForm({
+      class:typeof structure.class === 'string' ? structure.class : structure.class?._id ?? '',
+      session:structure.session,
+      feeType:structure.feeType,
+      amount:String(structure.amount),
+      frequency:structure.frequency,
+      dueDay:String(structure.dueDay),
+      description:structure.description ?? '',
+    })
+  }
+
+  const startEditingFinance = (entry:FinanceTransaction) => {
+    setEditingFinanceId(entry._id)
+    setFinanceForm({
+      type:entry.type,
+      description:entry.description,
+      category:entry.category,
+      amount:String(entry.amount),
+      date:entry.date.slice(0,10),
+      method:entry.method,
+      reference:entry.reference ?? '',
+      notes:entry.notes ?? '',
+    })
+    window.scrollTo({top:0,behavior:'smooth'})
+  }
+
   const pageTitle:Record<FeeView,string> = {
     records:'Fee Management',
     structure:'Fee Structure',
@@ -801,6 +964,8 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
     advance:'Advance Fee',
     dues:'Due & Defaulters',
     reports:'Fee Reports',
+    history:'Payment History & Receipts',
+    finance:'Income & Expense Management',
   }
   const pageSubtitle:Record<FeeView,string> = {
     records:'Manage fee records, payments, and balances.',
@@ -809,11 +974,14 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
     advance:'Create a fee record with an upfront payment.',
     dues:'Review outstanding balances and overdue fee records.',
     reports:'Review collection totals and export a fee report.',
+    history:'Search recorded payments and print receipts for each transaction.',
+    finance:'Record school income and expenses and review the current cash flow.',
   }
   const downloadCsv = () => {
     const rows = [
-      ['Student','Class','Session','Fee type','Total','Paid','Balance due','Status','Due date'],
-      ...filtered.map((f) => [studentName(f),className(f),f.session,f.feeType,f.totalAmount,f.paidAmount,f.balanceDue,f.status,f.dueDate]),
+      ['Entry type','Student / description','Class / category','Session','Fee type','Total / amount','Paid','Balance due','Status / transaction type','Date'],
+      ...filtered.map((f) => ['Fee',studentName(f),className(f),f.session,f.feeType,f.totalAmount,f.paidAmount,f.balanceDue,f.status,f.dueDate]),
+      ...financeRows.map((entry) => [entry.type,entry.description,entry.category,'','',entry.amount,'','','',entry.date]),
     ]
     const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g,'""')}"`).join(',')).join('\r\n')
     const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
@@ -825,6 +993,10 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
   }
   const selectedStudentName = students.find((s) => s._id === form.student)?.name ?? ''
   const selectedClassName   = classes.find((c) => c._id === form.class)?.name ?? ''
+  const availableFeeTypes = FEE_TYPES.concat(
+    categories.map((category) => category.name.toLowerCase())
+      .filter((category,index,all) => all.indexOf(category) === index && !FEE_TYPES.includes(category))
+  )
 
   const renderForm = () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -931,7 +1103,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
         <div>
           <label style={labelStyle}>Fee Type <span style={{ color: '#dc2626' }}>*</span></label>
           <select className="form-control" name="feeType" value={form.feeType} onChange={handleFormChange} style={{ width: '100%' }}>
-            {FEE_TYPES.map((t) => (
+            {availableFeeTypes.map((t) => (
               <option key={t} value={t} style={{ textTransform: 'capitalize' }}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
             ))}
           </select>
@@ -993,17 +1165,6 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
   )
   return (
     <AppLayout title={pageTitle[view]} subtitle={pageSubtitle[view]}>
-      {accessMode === 'checking' ? (
-        <div className="card fee-readonly-loading" role="status"><Loader2 size={20} className="fee-spinner"/> Checking fee access…</div>
-      ) : accessMode === 'readOnly' ? (
-        <FeeReadOnlyOverview
-          view={view}
-          loading={loading}
-          error={apiError}
-          summary={teacherSummary}
-          onRetry={fetchTeacherFeeSummary}
-        />
-      ) : (
       <div className="fees-page">
       <nav className="fee-section-nav" aria-label="Fee management sections">
         {FEE_VIEWS.map((item) => (
@@ -1024,6 +1185,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
           <button onClick={() => setApiError('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626', fontWeight: 700, fontSize: 16 }}>×</button>
         </div>
       )}
+      {actionMessage && <div className="fee-info-banner" role="status">{actionMessage}<button className="btn btn-outline btn-sm" onClick={() => setActionMessage('')}>Dismiss</button></div>}
       <div className="fee-stats-grid">
         {[
           { label: 'Total Fees',   value: `₹${total.toLocaleString()}`,     color: '#1e3a5f', bg: '#e0e7ff', icon: '💼' },
@@ -1039,22 +1201,103 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
         ))}
       </div>
       {view === 'structure' && (
-        <div className="card fee-report-card">
-          <div className="fee-card-heading"><h2>Assigned fees by class</h2><span>{structureSummary.length} fee groups</span></div>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Class</th><th>Session</th><th>Fee type</th><th>Students</th><th>Billed</th><th>Collected</th><th>Balance</th></tr></thead>
-              <tbody>
-                {structureSummary.length === 0 ? <tr><td colSpan={7} className="fee-empty-cell">No fee records to summarize.</td></tr> : structureSummary.map((group) => (
-                  <tr key={`${group.className}-${group.session}-${group.feeType}`}>
-                    <td>{group.className || '—'}</td><td>{group.session || '—'}</td><td style={{textTransform:'capitalize'}}>{group.feeType}</td>
-                    <td>{group.records}</td><td>₹{group.billed.toLocaleString('en-IN')}</td><td>₹{group.collected.toLocaleString('en-IN')}</td><td>₹{group.due.toLocaleString('en-IN')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="fee-note">These are summaries of assigned student fee records. Reusable fee templates require a fee-structure API.</p>
+        <div className="space-y-4">
+          <section className="card fee-report-card">
+            <div className="fee-card-heading"><h2>{editingStructureId ? 'Edit fee structure' : 'Create fee structure'}</h2><span>Reusable charges for a class and academic session</span></div>
+            <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="fee-form-label">Class
+                <select className="form-control" value={structureForm.class} onChange={(e) => setStructureForm((prev) => ({...prev,class:e.target.value}))}>
+                  <option value="">Select class</option>{classes.map((cls) => <option key={cls._id} value={cls._id}>{cls.name}{cls.section ? ` — ${cls.section}` : ''}</option>)}
+                </select>
+              </label>
+              <label className="fee-form-label">Academic session
+                <input className="form-control" value={structureForm.session} onChange={(e) => setStructureForm((prev) => ({...prev,session:e.target.value}))} placeholder="e.g. 2026-27"/>
+              </label>
+              <label className="fee-form-label">Fee category
+                <select className="form-control" value={structureForm.feeType} onChange={(e) => setStructureForm((prev) => ({...prev,feeType:e.target.value}))}>
+                  {availableFeeTypes.map((category) => <option key={category} value={category}>{category.replace(/(^\w|\s\w)/g,(letter:string) => letter.toUpperCase())}</option>)}
+                </select>
+              </label>
+              <label className="fee-form-label">Amount (₹)
+                <input className="form-control" type="number" min="0.01" step="0.01" value={structureForm.amount} onChange={(e) => setStructureForm((prev) => ({...prev,amount:e.target.value}))} placeholder="0.00"/>
+              </label>
+              <label className="fee-form-label">Billing frequency
+                <select className="form-control" value={structureForm.frequency} onChange={(e) => setStructureForm((prev) => ({...prev,frequency:e.target.value as FeeFrequency}))}>
+                  <option value="monthly">Monthly</option><option value="annual">Annual</option><option value="one-time">One-time</option>
+                </select>
+              </label>
+              <label className="fee-form-label">Due day (1–28)
+                <input className="form-control" type="number" min="1" max="28" value={structureForm.dueDay} onChange={(e) => setStructureForm((prev) => ({...prev,dueDay:e.target.value}))}/>
+              </label>
+              <label className="fee-form-label sm:col-span-2">Description
+                <input className="form-control" maxLength={300} value={structureForm.description} onChange={(e) => setStructureForm((prev) => ({...prev,description:e.target.value}))} placeholder="Optional details for this charge"/>
+              </label>
+            </div>
+            {formError && <p className="mx-4 mb-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">{formError}</p>}
+            <div className="flex flex-wrap gap-2 px-4 pb-4">
+              <button className="btn btn-primary" onClick={saveStructure} disabled={submitting}><Save size={15}/>{submitting ? 'Saving…' : editingStructureId ? 'Save changes' : 'Save structure'}</button>
+              {editingStructureId && <button className="btn btn-outline" onClick={() => {setEditingStructureId('');setStructureForm({class:'',session:new Date().getFullYear().toString(),feeType:'tuition',amount:'',frequency:'monthly',dueDay:'10',description:''});setFormError('')}}>Cancel edit</button>}
+            </div>
+          </section>
+          <section className="card fee-report-card">
+            <div className="fee-card-heading"><div><h2>Custom fee categories</h2><span>Create additional fee labels such as activity or lab fees</span></div></div>
+            <div className="flex flex-col gap-3 p-4 sm:flex-row">
+              <input className="form-control sm:max-w-sm" value={categoryName} onChange={(e) => setCategoryName(e.target.value)} maxLength={80} placeholder="New category name" aria-label="New fee category"/>
+              <button className="btn btn-outline" onClick={addCategory} disabled={!categoryName.trim()}><Plus size={15}/> Add category</button>
+            </div>
+            {categoryError && <p className="mx-4 mb-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">{categoryError}</p>}
+            <div className="flex flex-wrap gap-2 px-4 pb-4">{categories.map((category) => <span key={category.id} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm capitalize text-slate-700">{category.name}{!category.isDefault && <button onClick={() => deleteCategory(category)} aria-label={`Delete ${category.name} category`} className="text-rose-600 hover:text-rose-800"><X size={14}/></button>}</span>)}</div>
+          </section>
+          <section className="card fee-report-card">
+            <div className="fee-card-heading flex-col items-start sm:flex-row sm:items-center"><div><h2>Fee structures</h2><span>{structures.length} configured charges</span></div><label className="fee-form-label flex items-center gap-2">Billing month<input className="form-control" type="month" value={billingPeriod} onChange={(e) => setBillingPeriod(e.target.value)}/></label></div>
+            <div className="table-wrap"><table>
+              <thead><tr><th>Class</th><th>Session</th><th>Category</th><th>Frequency</th><th>Amount</th><th>Due day</th><th>Actions</th></tr></thead>
+              <tbody>{structures.length ? structures.map((structure) => <tr key={structure._id}>
+                <td>{typeof structure.class === 'string' ? 'Class' : structure.class?.name ?? '—'}</td><td>{structure.session}</td><td className="capitalize">{structure.feeType}</td><td className="capitalize">{structure.frequency}</td><td>₹{structure.amount.toLocaleString('en-IN')}</td><td>{structure.dueDay}</td>
+                <td><div className="flex flex-wrap gap-2"><button className="btn btn-sm btn-outline" onClick={() => generateFromStructure(structure)} disabled={submitting}><Plus size={13}/> Generate bills</button><button className="btn btn-sm btn-outline" onClick={() => startEditingStructure(structure)}><Pencil size={13}/> Edit</button><button className="btn btn-sm btn-outline text-rose-700" onClick={() => removeStructure(structure)}><Trash2 size={13}/> Delete</button></div></td>
+              </tr>) : <tr><td colSpan={7} className="fee-empty-cell">No structures created yet. Create one above to set class-level monthly, annual, or one-time fees.</td></tr>}</tbody>
+            </table></div>
+          </section>
+        </div>
+      )}
+      {view === 'history' && (
+        <section className="card fee-report-card">
+          <div className="fee-card-heading"><h2>Payment transactions</h2><span>{paymentHistory.length} payments</span></div>
+          <div className="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Receipt</th><th>Student</th><th>Class</th><th>Category</th><th>Method</th><th>Remarks</th><th>Amount</th><th>Receipt action</th></tr></thead>
+            <tbody>{paymentHistory.length ? paymentHistory.map((payment,index) => <tr key={payment._id ?? `${payment.feeId}-${payment.paidOn}-${index}`}>
+              <td>{payment.paidOn ? new Date(payment.paidOn).toLocaleDateString('en-IN') : '—'}</td><td>{payment.receiptNo || '—'}</td><td>{payment.student?.name || '—'}</td><td>{payment.class?.name || '—'}</td><td className="capitalize">{payment.feeType || '—'}</td><td className="capitalize">{payment.method || '—'}</td><td>{payment.remarks || '—'}</td><td className="font-semibold text-emerald-700">₹{Number(payment.amount || 0).toLocaleString('en-IN')}</td><td><button className="btn btn-sm btn-outline" onClick={() => printPaymentReceipt(payment)}><Receipt size={14}/> Print receipt</button></td>
+            </tr>) : <tr><td colSpan={9} className="fee-empty-cell">No payment history is available.</td></tr>}</tbody>
+          </table></div>
+        </section>
+      )}
+      {view === 'finance' && (
+        <div className="space-y-4">
+          <section className="card fee-report-card">
+            <div className="fee-card-heading"><h2>{editingFinanceId ? 'Edit finance entry' : 'Record income or expense'}</h2></div>
+            <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="fee-form-label">Entry type<select className="form-control" value={financeForm.type} onChange={(e) => setFinanceForm((prev) => ({...prev,type:e.target.value as FinanceType}))}><option value="income">Income</option><option value="expense">Expense</option></select></label>
+              <label className="fee-form-label">Description<input className="form-control" value={financeForm.description} onChange={(e) => setFinanceForm((prev) => ({...prev,description:e.target.value}))} maxLength={160} placeholder="e.g. Stationery purchase"/></label>
+              <label className="fee-form-label">Category<input className="form-control" value={financeForm.category} onChange={(e) => setFinanceForm((prev) => ({...prev,category:e.target.value}))} maxLength={80} placeholder="e.g. Supplies"/></label>
+              <label className="fee-form-label">Amount (₹)<input className="form-control" type="number" min="0.01" step="0.01" value={financeForm.amount} onChange={(e) => setFinanceForm((prev) => ({...prev,amount:e.target.value}))}/></label>
+              <label className="fee-form-label">Date<input className="form-control" type="date" value={financeForm.date} onChange={(e) => setFinanceForm((prev) => ({...prev,date:e.target.value}))}/></label>
+              <label className="fee-form-label">Payment method<select className="form-control" value={financeForm.method} onChange={(e) => setFinanceForm((prev) => ({...prev,method:e.target.value}))}><option value="cash">Cash</option><option value="online">Online / UPI (record only)</option><option value="cheque">Cheque</option><option value="dd">Demand draft</option><option value="bank-transfer">Bank transfer</option></select></label>
+              <label className="fee-form-label">Reference<input className="form-control" value={financeForm.reference} onChange={(e) => setFinanceForm((prev) => ({...prev,reference:e.target.value}))} maxLength={100} placeholder="Optional reference"/></label>
+              <label className="fee-form-label">Notes<input className="form-control" value={financeForm.notes} onChange={(e) => setFinanceForm((prev) => ({...prev,notes:e.target.value}))} maxLength={500} placeholder="Optional notes"/></label>
+            </div>
+            {formError && <p className="mx-4 mb-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700" role="alert">{formError}</p>}
+            <div className="flex gap-2 px-4 pb-4"><button className="btn btn-primary" onClick={saveFinanceEntry} disabled={submitting}><Plus size={15}/>{submitting ? 'Saving…' : editingFinanceId ? 'Save changes' : 'Add entry'}</button>{editingFinanceId && <button className="btn btn-outline" onClick={() => {setEditingFinanceId('');setFinanceForm(EMPTY_FINANCE_FORM)}}>Cancel edit</button>}</div>
+          </section>
+          <section className="card fee-report-card">
+            <div className="fee-stats-grid p-4">
+              <div className="fee-readonly-stat"><span>Income</span><strong>₹{financeRows.filter((row) => row.type === 'income').reduce((sum,row) => sum + row.amount,0).toLocaleString('en-IN')}</strong></div>
+              <div className="fee-readonly-stat"><span>Expenses</span><strong>₹{financeRows.filter((row) => row.type === 'expense').reduce((sum,row) => sum + row.amount,0).toLocaleString('en-IN')}</strong></div>
+              <div className="fee-readonly-stat"><span>Net balance</span><strong>₹{(financeRows.filter((row) => row.type === 'income').reduce((sum,row) => sum + row.amount,0)-financeRows.filter((row) => row.type === 'expense').reduce((sum,row) => sum + row.amount,0)).toLocaleString('en-IN')}</strong></div>
+            </div>
+            <div className="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Category</th><th>Method</th><th>Reference</th><th>Amount</th><th>Actions</th></tr></thead>
+              <tbody>{financeRows.length ? financeRows.map((entry) => <tr key={entry._id}><td>{new Date(entry.date).toLocaleDateString('en-IN')}</td><td className="capitalize">{entry.type}</td><td>{entry.description}</td><td>{entry.category}</td><td className="capitalize">{entry.method}</td><td>{entry.reference || '—'}</td><td className={entry.type === 'income' ? 'font-semibold text-emerald-700' : 'font-semibold text-rose-700'}>{entry.type === 'income' ? '+' : '−'}₹{entry.amount.toLocaleString('en-IN')}</td><td><div className="flex gap-2"><button className="btn btn-sm btn-outline" onClick={() => startEditingFinance(entry)}><Pencil size={13}/> Edit</button><button className="btn btn-sm btn-outline text-rose-700" onClick={() => deleteFinanceEntry(entry)}><Trash2 size={13}/> Delete</button></div></td></tr>) : <tr><td colSpan={8} className="fee-empty-cell">No income or expense records. Add the first entry above.</td></tr>}</tbody>
+            </table></div>
+          </section>
         </div>
       )}
       {view === 'reports' && (
@@ -1066,9 +1309,16 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
               return <div key={status} className="fee-report-stat"><span className={`badge badge-${STATUS_COLOR[status]}`}>{status}</span><strong>{rows.length}</strong><small>₹{rows.reduce((sum,fee) => sum + fee.balanceDue,0).toLocaleString('en-IN')} outstanding</small></div>
             })}
           </div>
+          <div className="fee-report-grid">
+            {[
+              {label:'Other income',value:financeRows.filter((row) => row.type === 'income').reduce((sum,row) => sum + row.amount,0)},
+              {label:'Expenses',value:financeRows.filter((row) => row.type === 'expense').reduce((sum,row) => sum + row.amount,0)},
+            ].map((item) => <div key={item.label} className="fee-report-stat"><span>{item.label}</span><strong>₹{item.value.toLocaleString('en-IN')}</strong><small>Recorded finance entries</small></div>)}
+          </div>
           <div className="fee-report-footnote">Amounts are calculated from the fee records currently returned by the fee API.</div>
         </div>
       )}
+      {(['records','collect','advance','dues','reports'] as FeeView[]).includes(view) && <>
       <div className="card" style={{ marginBottom: 20 }}>
         <div className="card-body">
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: '#64748b', marginBottom: 8 }}>
@@ -1091,9 +1341,11 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
           <option value="pending">Pending</option>
           <option value="overdue">Overdue</option>
         </select>
+        {(['records','collect','dues'] as FeeView[]).includes(view) && <label className="fee-month-filter">Due month<input className="form-control" type="month" value={feeMonth} onChange={(e) => setFeeMonth(e.target.value)}/></label>}
         <button className="btn btn-outline btn-sm" onClick={fetchFees} disabled={loading} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           🔄 Refresh
         </button>
+        {view === 'dues' && <button className="btn btn-outline btn-sm" onClick={sendFeeReminders} disabled={sendingReminders}><Bell size={14}/>{sendingReminders ? 'Sending reminders…' : 'Send due reminders'}</button>}
         {view === 'reports' && <button className="btn btn-outline btn-sm fee-export-button" onClick={downloadCsv}><Download size={14}/> Export CSV</button>}
         <button className="btn btn-primary fee-add-button" onClick={openAdd}>
           <Plus size={15} /> {view === 'advance' ? 'Add advance payment' : 'Add Fee Record'}
@@ -1122,7 +1374,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
                     <td colSpan={12} style={{ textAlign: 'center', padding: 32, color: '#94a3b8' }}>No records found.</td>
                   </tr>
                 ) : paginated.map((f, i) => (
-                  <tr key={f._id}>
+                  <Fragment key={f._id}><tr>
                     <td style={{ color: '#94a3b8' }}>{(safePage - 1) * pageSize + i + 1}</td>
                     <td style={{ fontWeight: 600 }}>{studentName(f)}</td>
                     <td><span className="badge badge-info">{className(f)}</span></td>
@@ -1149,14 +1401,20 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
                         <button
                           className="btn btn-sm fee-action fee-action-delete"
                           onClick={() => openDelete(f)}
-                          disabled={hasPaymentHistory(f)}
                           title={hasPaymentHistory(f) ? 'Fee records with payment history cannot be deleted.' : 'Delete fee record'}
                         >
                           <Trash2 size={12} /> Delete
                         </button>
+                        {f.payments?.length ? <button className="btn btn-sm fee-action fee-action-edit" onClick={() => setExpandedFeeId((current) => current === f._id ? '' : f._id)} title="View payment history"><Receipt size={12}/> Payments</button> : null}
                       </div>
                     </td>
                   </tr>
+                  {expandedFeeId === f._id && <tr><td colSpan={12} className="bg-slate-50 p-4">
+                    <div className="space-y-2">{(f.payments ?? []).map((payment,index) => <div key={payment._id ?? `${payment.paidOn}-${index}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                      <span>{payment.paidOn ? new Date(payment.paidOn).toLocaleDateString('en-IN') : '—'} · {payment.method || '—'} · Receipt {payment.receiptNo || '—'}</span><strong className="text-emerald-700">₹{Number(payment.amount || 0).toLocaleString('en-IN')}</strong>
+                      <button className="btn btn-sm btn-outline" onClick={() => printPaymentReceipt({...payment,feeType:f.feeType,session:f.session,student:typeof f.student === 'object' ? f.student : {name:studentName(f)},class:typeof f.class === 'object' ? f.class : {name:className(f)}})}><Receipt size={13}/> Print receipt</button>
+                    </div>)}</div>
+                  </td></tr>}</Fragment>
                 ))}
               </tbody>
             </table>
@@ -1172,6 +1430,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
           />
         )}
       </div>
+      </>}
       {modalMode && (
         <>
           <div onClick={closeModal} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)', zIndex: 1000 }} />
@@ -1202,7 +1461,9 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
                 </div>
                 <div>
                   <label style={labelStyle}>Payment method</label>
-                  <div className="form-control fee-payment-method">Cash</div>
+                  <select className="form-control fee-payment-method" value={paymentForm.method} onChange={(e) => setPaymentForm((prev) => ({...prev,method:e.target.value}))}>
+                    <option value="cash">Cash</option><option value="online">Online / UPI (record only)</option><option value="cheque">Cheque</option><option value="dd">Demand draft</option>
+                  </select>
                 </div>
                 <div>
                   <label style={labelStyle}>Remarks</label>
@@ -1219,12 +1480,11 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
                 <div style={{ width: 56, height: 56, borderRadius: '50%', background: '#fee2e2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                   <AlertTriangle size={26} color="#dc2626" />
                 </div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', margin: '0 0 8px' }}>Delete Unpaid Fee Record?</h2>
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', margin: '0 0 8px' }}>{hasPaymentHistory(selected) ? 'Fee Record Has Payment History' : 'Delete Unpaid Fee Record?'}</h2>
                 <p style={{ fontSize: 13.5, color: '#64748b', margin: 0, lineHeight: 1.6 }}>
-                  You are about to permanently delete the fee record for{' '}
+                  {hasPaymentHistory(selected) ? 'This fee record cannot be deleted because it has payment history. Keeping it preserves the accounting trail for ' : 'You are about to permanently delete the fee record for '}
                   <strong style={{ color: '#1e293b' }}>{studentName(selected)}</strong>{' '}
-                  ({selected.feeType} — {selected.session}). This action cannot be undone.
-                  Fee records with payment history are retained to protect the accounting trail.
+                  ({selected.feeType} — {selected.session}).{hasPaymentHistory(selected) ? '' : ' This action cannot be undone.'}
                 </p>
               </div>
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 16px', marginBottom: 20 }}>
@@ -1250,13 +1510,17 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
               )}
               <div style={{ display: 'flex', gap: 10 }}>
                 <button className="btn btn-outline" style={{ flex: 1 }} onClick={closeModal} disabled={submitting}>Cancel</button>
-                <button
-                  onClick={handleDelete} disabled={submitting}
-                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 16px', borderRadius: 8, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: 13.5, cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
-                >
-                  {submitting ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Trash2 size={14} />}
-                  {submitting ? 'Deleting…' : 'Yes, Delete'}
-                </button>
+                {hasPaymentHistory(selected) ? (
+                  <button className="btn btn-primary" style={{ flex: 1 }} onClick={closeModal}><CheckCircle size={14}/> Keep record</button>
+                ) : (
+                  <button
+                    onClick={handleDelete} disabled={submitting}
+                    style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 16px', borderRadius: 8, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: 13.5, cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
+                  >
+                    {submitting ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Trash2 size={14} />}
+                    {submitting ? 'Deleting…' : 'Yes, Delete'}
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -1264,7 +1528,6 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       )}
       <style>{`@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }`}</style>
       </div>
-      )}
     </AppLayout>
   )
 }

@@ -665,6 +665,16 @@ select.form-control { cursor: pointer; }
 .fee-info-banner .btn { flex: 0 0 auto; }
 
 .fee-report-card { margin-bottom: 18px; }
+.fee-form-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fee-form-label .form-control { width: 100%; }
 
 .fee-card-heading {
   display: flex;
@@ -757,6 +767,8 @@ select.form-control { cursor: pointer; }
 .fees-page .fee-toolbar .search-bar { min-width: 220px; }
 .fees-page .fee-add-button { margin-left: auto; }
 .fees-page .fee-export-button { display: inline-flex; align-items: center; gap: 6px; }
+.fees-page .fee-month-filter { display: flex; align-items: center; gap: 8px; color: #475569; font-size: 12px; font-weight: 600; }
+.fees-page .fee-month-filter input { min-width: 145px; }
 
 .fees-page .fee-records-table { min-width: 1120px; }
 .fees-page .fee-records-table th:last-child {

@@ -7,6 +7,8 @@ const SECTION_VIEWS = {
   advance: 'advance',
   dues: 'dues',
   reports: 'reports',
+  history: 'history',
+  finance: 'finance',
 } as const
 
 export default function FeeSectionPage({ params }: { params: { section: string } }) {
