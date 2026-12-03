@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import AppLayout from "@/components/layout/AppLayout";
+import StudentWorkspace from "@/components/students/StudentWorkspace";
 import { RosterList } from "@/components/id-card/RosterList";
 import { StudentForm } from "@/components/id-card/StudentForm";
 import { SchoolInfoForm } from "@/components/id-card/SchoolInfoForm";
@@ -80,7 +81,7 @@ export default function IdCardsPage() {
       title="Student ID Card Studio"
       subtitle="Design, generate, and print ID cards — one at a time or in bulk."
     >
-      <div className="mx-auto max-w-7xl">
+      <StudentWorkspace>
         {/* Mode toggle — page-specific action, not part of AppLayout's topbar */}
         <div className="no-print mb-4 flex items-center justify-end">
           <div className="flex items-center gap-1.5 rounded-lg bg-ink-100 p-1">
@@ -88,6 +89,7 @@ export default function IdCardsPage() {
               <button
                 key={m}
                 onClick={() => setMode(m)}
+                aria-pressed={mode === m}
                 className={clsx(
                   "rounded-md px-3.5 py-1.5 text-xs font-medium capitalize transition",
                   mode === m ? "bg-white text-ink-900 shadow-sm" : "text-ink-500 hover:text-ink-700"
@@ -114,8 +116,8 @@ export default function IdCardsPage() {
         </div>
 
         {mode === "single" ? (
-          <div className="grid grid-cols-12 gap-5">
-            <aside className="no-print col-span-3 rounded-xl border border-ink-100 bg-white p-3 shadow-card">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
+            <aside className="no-print col-span-12 rounded-xl border border-ink-100 bg-white p-3 shadow-card md:col-span-3">
               <RosterList
                 students={students}
                 selectedId={selectedId}
@@ -125,7 +127,7 @@ export default function IdCardsPage() {
               />
             </aside>
 
-            <section className="no-print col-span-5 space-y-5">
+            <section className="no-print col-span-12 space-y-5 md:col-span-5">
               {selected ? (
                 <div className="rounded-xl border border-ink-100 bg-white p-4 shadow-card">
                   <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-400">
@@ -149,8 +151,8 @@ export default function IdCardsPage() {
               <BulkImport onImport={handleImport} />
             </section>
 
-            <section className="col-span-4">
-              <div className="sticky top-6 flex flex-col items-center gap-4 rounded-xl border border-ink-100 bg-white p-6 shadow-card">
+            <section className="col-span-12 md:col-span-4">
+              <div className="flex flex-col items-center gap-4 rounded-xl border border-ink-100 bg-white p-6 shadow-card md:sticky md:top-6">
                 <p className="no-print self-start text-xs font-semibold uppercase tracking-wide text-ink-400">
                   Live preview
                 </p>
@@ -211,7 +213,7 @@ export default function IdCardsPage() {
             </div>
           </div>
         )}
-      </div>
+      </StudentWorkspace>
     </AppLayout>
   );
 }

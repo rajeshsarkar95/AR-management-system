@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
+import StudentWorkspace from '@/components/students/StudentWorkspace'
 import { apiRequest } from '@/lib/api'
 
 interface Student {
@@ -99,8 +100,16 @@ export default function StudentTransferPage() {
 
   return (
     <AppLayout title="Student Transfers" subtitle="Move a student to another class and retain a transfer history">
-      {error && <div role="alert" style={{ background: '#fef2f2', color: '#b91c1c', borderRadius: 8, padding: 12, marginBottom: 16 }}>{error}</div>}
-      <div className="card" style={{ marginBottom: 16 }}>
+      <StudentWorkspace>
+      {error && <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {loading ? (
+        <div role="status" aria-label="Loading student and class options" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="h-5 w-48 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[1, 2, 3, 4].map((item) => <div key={item} className="h-11 animate-pulse rounded-xl bg-slate-50 motion-reduce:animate-none" />)}
+          </div>
+        </div>
+      ) : <div className="card" style={{ marginBottom: 16 }}>
         <div className="card-header"><h3>Transfer Student</h3></div>
         <div className="card-body">
           <div className="grid-2">
@@ -113,13 +122,14 @@ export default function StudentTransferPage() {
           </div>
           <button className="btn btn-primary" onClick={() => void transfer()} disabled={saving || loading || !studentId || !classId}>{saving ? 'Transferring…' : 'Confirm Transfer'}</button>
         </div>
-      </div>
+      </div>}
       <div className="card">
         <div className="card-header"><h3>Transfer History</h3></div>
         <div className="table-wrap"><table><thead><tr><th>Date</th><th>From</th><th>To</th><th>Session</th><th>Notes</th></tr></thead>
           <tbody>{history.length ? history.map((record) => <tr key={record._id}><td>{new Date(record.date).toLocaleDateString()}</td><td>{label(record.fromClass)}</td><td>{label(record.toClass)}</td><td>{record.session || '—'}</td><td>{record.description || '—'}</td></tr>) : <tr><td colSpan={5} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No transfer history for this student.</td></tr>}</tbody>
         </table></div>
       </div>
+      </StudentWorkspace>
     </AppLayout>
   )
 }

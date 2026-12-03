@@ -366,6 +366,42 @@ h1, h2, h3, h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
 
 .table-wrap { overflow-x: auto; }
 
+.student-workspace .card {
+  border-color: #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.035);
+}
+
+.student-workspace .card-header {
+  padding: 18px 22px;
+  background: linear-gradient(180deg, #fff, #fbfdff);
+}
+
+.student-workspace .card-body { padding: 22px; }
+
+.student-workspace .toolbar {
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.035);
+}
+
+.student-workspace .form-control { border-radius: 10px; }
+
+.student-workspace thead th {
+  background: #f8fafc;
+  white-space: nowrap;
+}
+
+.student-workspace .modal {
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.2);
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

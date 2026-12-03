@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
+import StudentWorkspace from '@/components/students/StudentWorkspace'
 import { apiRequest, apiRequestBlob } from '@/lib/api'
-import { Plus, Trash2, Pencil, ExternalLink, Printer } from 'lucide-react'
+import { Plus, Trash2, Pencil, ExternalLink, Printer, FileText, Users } from 'lucide-react'
 
 export type StudentRecordType = 'document' | 'disciplinary' | 'leaving-certificate'
 
@@ -229,55 +230,73 @@ export default function StudentRecordsManager({ type }: { type: StudentRecordTyp
 
   return (
     <AppLayout title={config.title} subtitle={config.subtitle}>
-      {error && <div role="alert" style={{ background: '#fef2f2', color: '#b91c1c', borderRadius: 8, padding: 12, marginBottom: 16 }}>{error}</div>}
-      <div className="toolbar">
-        <div className="form-group" style={{ minWidth: 260, margin: 0 }}>
-          <label className="form-label">Student</label>
-          <select className="form-control" value={studentId} onChange={(event) => setStudentId(event.target.value)}>
-            <option value="">Select student</option>
-            {students.map((student) => <option key={student._id} value={student._id}>{student.name} · {student.rollNumber}</option>)}
-          </select>
-        </div>
-        <div style={{ flex: 1 }} />
-        <button className="btn btn-primary" onClick={openNew} disabled={!studentId}><Plus size={16} /> {config.createLabel}</button>
-      </div>
-      <div className="card">
-        {loading ? (
-          <div className="card-body" style={{ textAlign: 'center', color: '#64748b' }}>Loading records…</div>
-        ) : !studentId ? (
-          <div className="card-body" style={{ textAlign: 'center', color: '#64748b' }}>Create or select a student to continue.</div>
-        ) : records.length === 0 ? (
-          <div className="card-body" style={{ textAlign: 'center', color: '#64748b' }}>{config.empty}</div>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Date</th><th>Title</th><th>Details</th><th>Status</th>{type === 'document' && <th>File</th>}<th>Actions</th></tr></thead>
-              <tbody>
-                {records.map((record) => (
-                  <tr key={record._id}>
-                    <td>{new Date(record.date).toLocaleDateString()}</td>
-                    <td style={{ fontWeight: 600 }}>{record.title}</td>
-                    <td>{record.description || '—'}</td>
-                    <td><span className="badge badge-info">{record.status}</span></td>
-                    {type === 'document' && <td>{record.fileUrl ? <button className="btn btn-outline btn-sm" onClick={() => void downloadDocument(record)}><ExternalLink size={12} /> {record.fileName || 'Download'}</button> : '—'}</td>}
-                    <td>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        {type === 'leaving-certificate' && record.status === 'issued' && <button className="btn btn-outline btn-sm btn-icon" title="Print certificate" onClick={() => printCertificate(record)}><Printer size={14} /></button>}
-                        <button className="btn btn-outline btn-sm btn-icon" title="Edit" onClick={() => openEdit(record)}><Pencil size={14} /></button>
-                        <button className="btn btn-outline btn-sm btn-icon" title="Delete" onClick={() => void deleteRecord(record)}><Trash2 size={14} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <StudentWorkspace>
+        {error && (
+          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <span className="font-semibold">Something needs your attention. </span>{error}
           </div>
         )}
-      </div>
+        <div className="toolbar">
+          <div className="form-group min-w-0 flex-1 sm:min-w-[260px]" style={{ margin: 0 }}>
+            <label className="form-label" htmlFor="record-student">Student</label>
+            <select id="record-student" className="form-control" value={studentId} onChange={(event) => setStudentId(event.target.value)}>
+              <option value="">Select student</option>
+              {students.map((student) => <option key={student._id} value={student._id}>{student.name} · {student.rollNumber}</option>)}
+            </select>
+          </div>
+          <button className="btn btn-primary" onClick={openNew} disabled={!studentId}><Plus size={16} aria-hidden="true" /> {config.createLabel}</button>
+        </div>
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          {loading ? (
+            <div role="status" aria-label="Loading student records" className="space-y-3 p-5">
+              <div className="h-5 w-48 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" />
+              {[1, 2, 3].map((row) => <div key={row} className="h-12 animate-pulse rounded-lg bg-slate-50 motion-reduce:animate-none" />)}
+            </div>
+          ) : !studentId ? (
+            <div className="px-6 py-12 text-center">
+              <Users size={24} aria-hidden="true" className="mx-auto text-slate-400" />
+              <h2 className="mt-3 font-sans text-sm font-semibold text-slate-900">Select a student</h2>
+              <p className="mt-1 text-sm text-slate-500">Choose a student profile above to view or manage records.</p>
+            </div>
+          ) : records.length === 0 ? (
+            <div className="px-6 py-12 text-center">
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-700">
+                <FileText size={21} aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 font-sans text-sm font-semibold text-slate-900">Nothing here yet</h2>
+              <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{config.empty}</p>
+              <button type="button" className="btn btn-primary mt-4" onClick={openNew}><Plus size={15} aria-hidden="true" /> {config.createLabel}</button>
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Title</th><th>Details</th><th>Status</th>{type === 'document' && <th>File</th>}<th>Actions</th></tr></thead>
+                <tbody>
+                  {records.map((record) => (
+                    <tr key={record._id}>
+                      <td>{new Date(record.date).toLocaleDateString()}</td>
+                      <td style={{ fontWeight: 600 }}>{record.title}</td>
+                      <td>{record.description || '—'}</td>
+                      <td><span className={`badge ${record.status === 'issued' || record.status === 'active' ? 'badge-success' : record.status === 'cancelled' ? 'badge-danger' : 'badge-warning'}`}>{record.status}</span></td>
+                      {type === 'document' && <td>{record.fileUrl ? <button className="btn btn-outline btn-sm" onClick={() => void downloadDocument(record)}><ExternalLink size={12} aria-hidden="true" /> {record.fileName || 'Download'}</button> : '—'}</td>}
+                      <td>
+                        <div className="flex items-center gap-1.5">
+                          {type === 'leaving-certificate' && record.status === 'issued' && <button className="btn btn-outline btn-sm btn-icon" aria-label={`Print ${record.title}`} title="Print certificate" onClick={() => printCertificate(record)}><Printer size={14} /></button>}
+                          <button className="btn btn-outline btn-sm btn-icon" aria-label={`Edit ${record.title}`} title="Edit" onClick={() => openEdit(record)}><Pencil size={14} /></button>
+                          <button className="btn btn-outline btn-sm btn-icon" aria-label={`Delete ${record.title}`} title="Delete" onClick={() => void deleteRecord(record)}><Trash2 size={14} /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       {modal && (
         <div className="modal-overlay" onClick={(event) => event.target === event.currentTarget && !saving && setModal(false)}>
-          <div className="modal">
-            <div className="modal-header"><h3>{editingId ? 'Edit Record' : config.createLabel}</h3></div>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="student-record-modal-title">
+            <div className="modal-header"><h3 id="student-record-modal-title">{editingId ? 'Edit Record' : config.createLabel}</h3></div>
             <div className="modal-body">
               <div className="form-group"><label className="form-label">Title</label><input className="form-control" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></div>
               <div className="form-group"><label className="form-label">Date</label><input className="form-control" type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></div>
@@ -295,6 +314,7 @@ export default function StudentRecordsManager({ type }: { type: StudentRecordTyp
           </div>
         </div>
       )}
+      </StudentWorkspace>
     </AppLayout>
   )
 }

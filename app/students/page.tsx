@@ -1,9 +1,10 @@
 'use client'
 import {useState,useEffect,useCallback,useMemo} from 'react';
 import AppLayout from '@/components/layout/AppLayout';
+import StudentWorkspace from '@/components/students/StudentWorkspace';
 import { apiRequest } from '@/lib/api';
 import {COLORS} from '@/lib/data';
-import {Plus,Search,Edit,Trash2,Eye,X,Loader2,AlertCircle,RefreshCw,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight} from 'lucide-react';
+import {Plus,Search,Edit,Trash2,Eye,X,Loader2,AlertCircle,RefreshCw,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Users,UserCheck,GraduationCap,CreditCard,Clock3} from 'lucide-react';
 
 const isObjectId = (v: string) => /^[a-f\d]{24}$/i.test(v);
 
@@ -511,21 +512,25 @@ export default function StudentsPage(){
 
   return (
     <AppLayout title="Students" subtitle="Manage all student records">
-      <div style={{ display: 'flex', gap: 14, marginBottom: 24, flexWrap: 'wrap' }}>
+      <StudentWorkspace>
+      <section aria-label="Student statistics" className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         {[
-          { label: 'Total', value: students.length, color: '#1e3a5f', bg: '#e0e7ff' },
-          { label: 'Active', value: students.filter(s => s.status === 'active').length, color: '#059669', bg: '#d1fae5' },
-          { label: 'Graduated', value: students.filter(s => s.status === 'graduated').length, color: '#0284c7', bg: '#e0f2fe' },
-          { label: 'Fee Paid', value: students.filter(s => s.feeStatus === 'paid').length, color: '#7c3aed', bg: '#ede9fe' },
-          { label: 'Pending', value: students.filter(s => s.feeStatus === 'pending').length, color: '#d97706', bg: '#fef3c7' },
-          { label: 'Overdue', value: students.filter(s => s.feeStatus === 'overdue').length, color: '#dc2626', bg: '#fee2e2' },
-        ].map((c, i) => (
-          <div key={i} style={{ background: c.bg, borderRadius: 10, padding: '12px 20px', textAlign: 'center', minWidth: 90 }}>
-            <div style={{ fontSize: 22, fontWeight: 800, color: c.color, fontFamily: 'Syne, sans-serif' }}>{c.value}</div>
-            <div style={{ fontSize: 11.5, color: '#64748b' }}>{c.label}</div>
+          { label: 'Total students', value: students.length, icon: Users, tone: 'bg-blue-50 text-blue-700' },
+          { label: 'Active', value: students.filter(s => s.status === 'active').length, icon: UserCheck, tone: 'bg-emerald-50 text-emerald-700' },
+          { label: 'Graduated', value: students.filter(s => s.status === 'graduated').length, icon: GraduationCap, tone: 'bg-cyan-50 text-cyan-700' },
+          { label: 'Fee paid', value: students.filter(s => s.feeStatus === 'paid').length, icon: CreditCard, tone: 'bg-violet-50 text-violet-700' },
+          { label: 'Pending fees', value: students.filter(s => s.feeStatus === 'pending').length, icon: Clock3, tone: 'bg-amber-50 text-amber-700' },
+          { label: 'Overdue fees', value: students.filter(s => s.feeStatus === 'overdue').length, icon: AlertCircle, tone: 'bg-rose-50 text-rose-700' },
+        ].map(({ label, value, icon: Icon, tone }) => (
+          <div key={label} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none">
+            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon size={18} aria-hidden="true" /></span>
+            <div className="min-w-0">
+              {loading ? <div role="status" aria-label={`Loading ${label.toLowerCase()}`} className="h-7 w-12 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /> : <p className="text-xl font-bold tracking-tight text-slate-900">{value}</p>}
+              <p className="truncate text-xs font-medium text-slate-500">{label}</p>
+            </div>
           </div>
         ))}
-      </div>
+      </section>
       <div className="toolbar">
         <div className="search-bar">
           <Search size={16} className="search-icon" />
@@ -572,14 +577,14 @@ export default function StudentsPage(){
                   <tr>
                     <th>#</th>
                     <th>Student</th>
-                    <th>Pen No</th>
-                    {/* // <th>Roll No</th> */}
-                    <th>Adm No</th>
+                    <th>Student No.</th>
+                    <th>Roll No.</th>
+                    <th>Admission No.</th>
                     <th>Class</th>
-                    <th>Name</th>
+                    <th>Guardian</th>
                     <th>Phone</th>
-                    <th>Status</th>
-                    <th>Status</th>
+                    <th>Fees</th>
+                    <th>Enrollment</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -937,6 +942,7 @@ export default function StudentsPage(){
         </div>
       )}
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </StudentWorkspace>
     </AppLayout>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
+import StudentWorkspace from '@/components/students/StudentWorkspace'
 import { apiRequest } from '@/lib/api'
 
 interface Student {
@@ -132,6 +133,7 @@ export default function StudentPromotionPage() {
 
   return (
     <AppLayout title="Student Promotion" subtitle="Promote or retain students and persist their class and academic-year history">
+      <StudentWorkspace>
       {error && <div role="alert" style={{ background: '#fef2f2', color: '#b91c1c', borderRadius: 8, padding: 12, marginBottom: 16 }}>{error}</div>}
       {message && <div role="status" style={{ background: '#ecfdf5', color: '#047857', borderRadius: 8, padding: 12, marginBottom: 16 }}>{message}</div>}
       <div className="card" style={{ marginBottom: 16 }}>
@@ -146,7 +148,12 @@ export default function StudentPromotionPage() {
         <div style={{ flex: 1 }} />
         <button className="btn btn-primary" onClick={() => void savePromotion()} disabled={saving || loading || !selectedIds.size}>{saving ? 'Saving…' : `Save decisions (${selectedIds.size})`}</button>
       </div>
-      {loading ? <div className="card card-body" style={{ textAlign: 'center' }}>Loading students…</div> : (
+      {loading ? (
+        <div role="status" aria-label="Loading promotion candidates" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="h-5 w-48 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" />
+          {[1, 2, 3, 4].map((row) => <div key={row} className="h-12 animate-pulse rounded-lg bg-slate-50 motion-reduce:animate-none" />)}
+        </div>
+      ) : (
         <div className="card" style={{ marginBottom: 20 }}>
           <div className="table-wrap">
             <table><thead><tr><th><input type="checkbox" checked={visible.length > 0 && visible.every((student) => selectedIds.has(student._id))} onChange={(event) => setSelectedIds((current) => {
@@ -174,6 +181,7 @@ export default function StudentPromotionPage() {
           <tbody>{history.length ? history.map((record) => <tr key={record._id}><td>{new Date(record.date).toLocaleDateString()}</td><td>{studentName(record.student)} · {rollNumber(record.student)}</td><td>{record.fromClass ? label(record.fromClass) : '—'}</td><td>{record.toClass ? label(record.toClass) : '—'}</td><td>{record.session || '—'}</td><td>{record.decision === 'retain' ? 'Retained' : 'Promoted'}</td></tr>) : <tr><td colSpan={6} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No promotion history recorded.</td></tr>}</tbody>
         </table></div>
       </div>
+      </StudentWorkspace>
     </AppLayout>
   )
 }

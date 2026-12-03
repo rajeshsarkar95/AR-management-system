@@ -1,8 +1,8 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { Plus } from "lucide-react";
-import { ErrorState } from "@/components/admission/states";
+import { LayoutDashboard, Plus } from "lucide-react";
+import { EmptyState, ErrorState } from "@/components/admission/states";
 import { PageHeader } from "@/components/admission/page-header";
 import { ACADEMIC_SESSIONS } from "@/lib/admission/constants";
 import { useAdmissions } from "@/lib/admission/store";
@@ -24,7 +24,7 @@ export function DashboardView() {
   if (state === "error") {
     return (
       <>
-        <PageHeader title="Admission Dashboard" />
+        <PageHeader title="Admission Dashboard" icon={LayoutDashboard} />
         <ErrorState title="Couldn't load admissions" message={error} onRetry={retry} />
       </>
     );
@@ -34,6 +34,7 @@ export function DashboardView() {
       <PageHeader
         title="Admission Dashboard"
         description="Track applications from submission to final decision."
+        icon={LayoutDashboard}
         actions={
           <>
             <select
@@ -51,23 +52,40 @@ export function DashboardView() {
             </select>
             <Link
               href="/admission/new"
-              className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
             >
-                <Plus /> New Admission
+              <Plus size={17} /> New Admission
             </Link>
           </>
         }
       />
-      <div className="space-y-6">
-        <StatCards apps={scoped} loading={loading} />
-        <div className="grid gap-6 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <AdmissionChart apps={scoped} loading={loading} />
-          </div>
-          <StatusBreakdown apps={scoped} loading={loading} />
+      {applications.length === 0 && !loading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <EmptyState
+            title="Welcome to admissions"
+            description="Create your first application to start tracking student intake and decisions."
+            action={(
+              <Link
+                href="/admission/new"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <Plus size={17} /> Create first application
+              </Link>
+            )}
+          />
         </div>
-        <RecentApplications apps={scoped} loading={loading} />
-      </div>
+      ) : (
+        <div className="space-y-6">
+          <StatCards apps={scoped} loading={loading} />
+          <div className="grid gap-6 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <AdmissionChart apps={scoped} loading={loading} />
+            </div>
+            <StatusBreakdown apps={scoped} loading={loading} />
+          </div>
+          <RecentApplications apps={scoped} loading={loading} />
+        </div>
+      )}
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Pencil } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/admission/states";
@@ -18,7 +18,7 @@ export function EditAdmission(){
 
   const { getById, state, error, retry } = useAdmissions();
 
-  if (state === "loading") return <><PageHeader title="Edit Application" /><Skeleton className="h-[480px] w-full rounded-xl" /></>;
+  if (state === "loading") return <><PageHeader title="Edit Application" icon={Pencil} /><Skeleton className="h-[480px] w-full rounded-xl" /></>;
   if (state === "error") return <ErrorState message={error} onRetry={retry} />;
 
   const app = getById(id);
@@ -29,7 +29,14 @@ export function EditAdmission(){
         <EmptyState
           title="Application not found"
           description={`There is no application with ID ${id}.`}
-          action={<Link href="/admission/applications"><Button>Go to applications</Button></Link>}
+          action={
+            <Link
+              href="/admission/applications"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Go to applications
+            </Link>
+          }
         />
       </Card>
     );
@@ -38,7 +45,7 @@ export function EditAdmission(){
   const { id: _id, applicationDate: _a, status: _s, remarks: _r, decidedAt: _d, timeline: _t, ...values } = app;
   return (
     <>
-      <PageHeader title={`Edit ${app.fullName}`} description={`Application ${app.id}`} />
+      <PageHeader title={`Edit ${app.fullName}`} description={`Application ${app.id}`} icon={Pencil} />
       <AdmissionForm mode="edit" applicationId={app.id} defaults={{ ...(values as AdmissionFormValues), declaration: false }} />
     </>
   );

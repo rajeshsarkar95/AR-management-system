@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ArrowRight, Eye, FilePlus2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState, TableSkeleton } from "@/components/admission/states";
@@ -20,11 +19,12 @@ export function RecentApplications({ apps, loading }: { apps: Application[]; loa
           <CardTitle>Recent applications</CardTitle>
           <CardDescription>The latest submissions across all courses</CardDescription>
         </div>
-        <Button variant="outline" size="sm">
-          <Link href="/admission/applications">
-            View all <ArrowRight />
-          </Link>
-        </Button>
+        <Link
+          href="/admission/applications"
+          className="inline-flex h-8 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          View all <ArrowRight className="size-4" />
+        </Link>
       </CardHeader>
       {loading ? (
         <TableSkeleton rows={5} />
@@ -34,9 +34,12 @@ export function RecentApplications({ apps, loading }: { apps: Application[]; loa
           title="No applications yet"
           description="Create the first admission application to see it here."
           action={
-            <Button>
-              <Link href="/admission/new">New Admission</Link>
-            </Button>
+            <Link
+              href="/admission/new"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-white shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              New Admission
+            </Link>
           }
         />
       ) : (
@@ -68,11 +71,13 @@ export function RecentApplications({ apps, loading }: { apps: Application[]; loa
                   <StatusBadge status={a.status} />
                 </TableCell>
                 <TableCell>
-                  <Button variant="ghost" size="icon" aria-label={`View ${a.fullName}`}>
-                    <Link href={`/admission/${a.id}`}>
-                      <Eye />
-                    </Link>
-                  </Button>
+                  <Link
+                    href={`/admission/${a.id}`}
+                    className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-slate-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    aria-label={`View ${a.fullName}`}
+                  >
+                    <Eye className="size-4" />
+                  </Link>
                 </TableCell>
               </TableRow>
             ))}

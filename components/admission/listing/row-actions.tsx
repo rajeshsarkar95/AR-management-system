@@ -9,15 +9,21 @@ import type { useApplicationActions } from "@/components/admission/application-a
 export function RowActions({app,actions }: { app: Application; actions: ReturnType<typeof useApplicationActions> }) {
   return (
     <div className="flex items-center justify-end gap-1">
-      <Link href={`/admission/${app.id}`} title="View" aria-label={`View ${app.fullName}`}> 
-        <Button variant="ghost" size="icon">
-          <Eye />
-        </Button>
+      <Link
+        href={`/admission/${app.id}`}
+        title="View"
+        aria-label={`View ${app.fullName}`}
+        className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-slate-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <Eye className="size-4" />
       </Link>
-      <Link href={`/admission/${app.id}/edit`} title="Edit" aria-label={`Edit ${app.fullName}`}> 
-        <Button variant="ghost" size="icon">
-          <Pencil />
-        </Button>
+      <Link
+        href={`/admission/${app.id}/edit`}
+        title="Edit"
+        aria-label={`Edit ${app.fullName}`}
+        className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-slate-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <Pencil className="size-4" />
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

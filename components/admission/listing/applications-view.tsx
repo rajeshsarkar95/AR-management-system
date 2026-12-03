@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, ArrowUpDown, FilePlus2, Plus, SearchX } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ClipboardList, FilePlus2, Plus, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -112,12 +112,14 @@ export function ApplicationsView(){
     <PageHeader
       title="Applications"
       description="Search, review and decide on every admission application."
+      icon={ClipboardList}
       actions={
-        <Button>
-          <Link href="/admission/new" style={{ display: "flex", alignItems: "center", gap: 4, color: "inherit", textDecoration: "none" }}>
-            <Plus /> New Admission
-          </Link>
-        </Button>
+        <Link
+          href="/admission/new"
+          className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
+        >
+          <Plus className="size-4" /> New Admission
+        </Link>
       }
     />
   );

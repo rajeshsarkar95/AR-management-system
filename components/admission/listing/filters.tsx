@@ -86,15 +86,16 @@ export function FilterBar({ filters, onChange, onClear }: { filters: Filters; on
         </Select>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <CalendarRange className="size-4 text-muted-foreground" />
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-2 sm:flex">
+          <CalendarRange className="size-4 text-muted-foreground" aria-hidden="true" />
           <span className="text-sm text-muted-foreground">Applied</span>
+          <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:contents">
           <Input
             type="date"
             value={filters.from}
             max={filters.to || undefined}
             onChange={(e) => onChange({ from: e.target.value })}
-            className="h-8 w-[150px] text-[13px]"
+            className="h-9 min-w-0 text-[13px] sm:w-[150px]"
             aria-label="Applied from date"
           />
           <span className="text-sm text-muted-foreground">to</span>
@@ -103,10 +104,11 @@ export function FilterBar({ filters, onChange, onClear }: { filters: Filters; on
             value={filters.to}
             min={filters.from || undefined}
             onChange={(e) => onChange({ to: e.target.value })}
-            className="h-8 w-[150px] text-[13px]"
+            className="h-9 min-w-0 text-[13px] sm:w-[150px]"
             aria-label="Applied to date"
             aria-invalid={badRange}
           />
+          </div>
         </div>
         {badRange && <span className="text-xs text-destructive">Start date must be on or before the end date.</span>}
         {count > 0 && (

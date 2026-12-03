@@ -45,10 +45,11 @@ export function ApplicationDetails() {
   const actions = useApplicationActions({ onDeleted: () => router.push("/admission/applications") });
 
   const back = (
-    <Link href="/admission/applications">
-      <Button variant="ghost" size="sm" className="mb-4 -ml-2 text-muted-foreground">
-        <ArrowLeft /> Back to applications
-      </Button>
+    <Link
+      href="/admission/applications"
+      className="mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground transition hover:bg-slate-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <ArrowLeft className="size-4" /> Back to applications
     </Link>
   );
 
@@ -65,8 +66,11 @@ export function ApplicationDetails() {
             title="Application not found"
             description={`There is no application with ID ${id}. It may have been deleted.`}
             action={
-              <Link href="/admission/applications">
-                <Button>Go to applications</Button>
+              <Link
+                href="/admission/applications"
+                className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                Go to applications
               </Link>
             }
           />
@@ -99,10 +103,11 @@ export function ApplicationDetails() {
             <Button variant="outline" size="sm" onClick={() => window.print()}>
               <Printer /> Print
             </Button>
-            <Link href={`/admission/${app.id}/edit`}>
-              <Button variant="outline" size="sm">
-                <Pencil /> Edit
-              </Button>
+            <Link
+              href={`/admission/${app.id}/edit`}
+              className="inline-flex h-8 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <Pencil className="size-4" /> Edit
             </Link>
             {app.status === "pending" && (
               <Button variant="outline" size="sm" onClick={() => actions.markUnderReview(app)}>
