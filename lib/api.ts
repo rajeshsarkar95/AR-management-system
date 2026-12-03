@@ -50,6 +50,32 @@ function getToken(): string | null {
   return null;
 }
 
+export function getStoredRole(): string | null {
+  if (typeof window === "undefined") return null;
+
+  // This is a UI hint only; the API remains responsible for authorization.
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    const accountRole = storage.getItem("accountRole")?.trim();
+    if (accountRole) return accountRole.toLowerCase();
+
+    for (const key of OBJECT_KEYS) {
+      const saved = storage.getItem(key);
+      if (!saved) continue;
+      try {
+        const parsed: unknown = JSON.parse(saved);
+        if (typeof parsed !== "object" || parsed === null) continue;
+        const record = parsed as { role?: unknown; user?: { role?: unknown } };
+        const role = record.role ?? record.user?.role;
+        if (typeof role === "string" && role.trim()) return role.trim().toLowerCase();
+      } catch {
+        continue;
+      }
+    }
+  }
+
+  return null;
+}
+
 function responseMessage(body: unknown, status: number): string {
   if (typeof body === "object" && body !== null && "message" in body) {
     const message = (body as { message?: unknown }).message;

@@ -712,6 +712,47 @@ select.form-control { cursor: pointer; }
 .fee-report-stat small { color: #64748b; font-size: 11.5px; }
 .fee-report-footnote { padding: 0 18px 16px; }
 
+.fee-readonly-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 120px;
+  padding: 24px;
+  color: #475569;
+}
+
+.fee-spinner { animation: fee-spin 1s linear infinite; }
+@keyframes fee-spin { to { transform: rotate(360deg); } }
+
+.fee-readonly-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+}
+
+.fee-readonly-stat span { color: #64748b; font-size: 12px; }
+.fee-readonly-stat strong { color: #1e3a5f; font-size: 20px; }
+
+.fee-access-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 13px;
+}
+
 .fees-page .fee-toolbar { align-items: stretch; }
 .fees-page .fee-toolbar .search-bar { min-width: 220px; }
 .fees-page .fee-add-button { margin-left: auto; }

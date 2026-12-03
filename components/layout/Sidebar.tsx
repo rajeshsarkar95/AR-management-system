@@ -10,7 +10,7 @@ import {
   TrendingUp, BarChart3, Sparkles, Globe,
   Wallet, MessageCircle
 } from 'lucide-react'
-import { apiRequest } from '@/lib/api'
+import { apiRequest, getStoredRole } from '@/lib/api'
 
 const WHATSAPP_NUMBER = '94579 36663'
 const WHATSAPP_MESSAGE = 'Hello, I have a query regarding EduManage.'
@@ -203,11 +203,17 @@ export default function Sidebar() {
   const path = usePathname()
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({})
   const [studentBadge, setStudentBadge] = useState('…')
+  const [accountRole,setAccountRole] = useState<string | null>(null)
   useEffect(() => {
+    if (getStoredRole() === 'teacher') {
+      setStudentBadge('')
+      return
+    }
     apiRequest<{ data?: { total?: number } }>('/students/stats')
       .then(({ data }) => { if (typeof data?.total === 'number') setStudentBadge(String(data.total)) })
       .catch(() => setStudentBadge('!'))
   }, [])
+  useEffect(() => { setAccountRole(getStoredRole()) }, [])
   useEffect(() => {
     const toOpen: Record<string, boolean> = {}
     NAV.forEach(section => {
@@ -239,8 +245,11 @@ export default function Sidebar() {
             <div className="nav-v2-section-label">{section.label}</div>
             {section.items.map(item => {
               const Icon = item.icon
-              const hasChildren = !!item.children?.length
-              const childActive = item.children?.some(
+              const children = item.href === '/fees' && accountRole === 'teacher'
+                ? item.children?.filter(child => ['/fees','/fees/dues','/fees/reports'].includes(child.href))
+                : item.children
+              const hasChildren = !!children?.length
+              const childActive = children?.some(
                 c => path === c.href || path.startsWith(c.href + '/')
               )
               const active = path === item.href || childActive
@@ -274,12 +283,12 @@ export default function Sidebar() {
                     <div
                       className="nav-v2-submenu"
                       style={{
-                        maxHeight: isOpen ? item.children!.length * 38 + 8 : 0,
+                        maxHeight: isOpen ? children!.length * 38 + 8 : 0,
                         overflow: 'hidden',
                         transition: 'max-height 0.2s ease'
                       }}
                     >
-                      {item.children!.map(child => {
+                      {children!.map(child => {
                         const childIsActive = path === child.href
                         return (
                           <Link
@@ -316,7 +325,18 @@ export default function Sidebar() {
           </div>
         ))}
         <div style={{ height: 16 }} />
-        <Link href="/login" className="nav-v2-link" style={{ color: '#f87171' }}>
+        <Link
+          href="/login"
+          className="nav-v2-link"
+          style={{ color: '#f87171' }}
+          onClick={() => {
+            for (const storage of [window.localStorage,window.sessionStorage]) {
+              for (const key of ['token','accessToken','authToken','user','auth','accountRole']) {
+                storage.removeItem(key)
+              }
+            }
+          }}
+        >
           <span className="nav-v2-icon-badge" style={{ background: '#7f1d1d' }}>
             <LogOut size={16} />
           </span>
@@ -335,10 +355,10 @@ export default function Sidebar() {
           Chat on WhatsApp
         </a>
         <div className="user-card">
-          <div className="user-avatar">A</div>
+          <div className="user-avatar">{accountRole === 'teacher' ? 'T' : 'A'}</div>
           <div className="user-info">
-            <h4>Admin User</h4>
-            <p>Administrator</p>
+            <h4>{accountRole === 'teacher' ? 'Teacher User' : 'Admin User'}</h4>
+            <p>{accountRole === 'teacher' ? 'Teacher' : 'Administrator'}</p>
           </div>
         </div>
       </div>

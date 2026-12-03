@@ -67,7 +67,7 @@ function getToken(): string | null {
   return null;
 }
 function clearSession(){
-  ['token', 'accessToken', 'authToken', 'user', 'auth'].forEach((k)=>{ localStorage.removeItem(k); sessionStorage.removeItem(k); });
+  ['token', 'accessToken', 'authToken', 'user', 'auth', 'accountRole'].forEach((k)=>{ localStorage.removeItem(k); sessionStorage.removeItem(k); });
 }
 async function fetchWithTimeout(url:string,options:RequestInit,ms:number):Promise<Response>{
   const controller = new AbortController();

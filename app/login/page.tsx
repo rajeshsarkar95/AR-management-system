@@ -38,11 +38,12 @@ export default function LoginPage(){
       }
       const storage = remember ? localStorage : sessionStorage;
       for (const store of [localStorage, sessionStorage]){
-        for (const key of ['token', 'accessToken', 'authToken', 'user', 'auth']){
+        for (const key of ['token', 'accessToken', 'authToken', 'user', 'auth', 'accountRole']){
           store.removeItem(key);
         }
       }
       storage.setItem('token',data.token);
+      storage.setItem('accountRole',role);
       if (data?.user){
         storage.setItem('user',JSON.stringify(data.user));
       }
