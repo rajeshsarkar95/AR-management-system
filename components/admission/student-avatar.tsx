@@ -16,7 +16,6 @@ function hash(s: string) {
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return Math.abs(h);
 }
-
 export function StudentAvatar({ name, src, className }: { name: string; src?: string; className?: string }) {
   return (
     <Avatar className={className}>

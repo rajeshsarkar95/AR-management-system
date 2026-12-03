@@ -11,6 +11,7 @@ import {
   Wallet, MessageCircle
 } from 'lucide-react'
 import { apiRequest } from '@/lib/api'
+
 const WHATSAPP_NUMBER = '94579 36663'
 const WHATSAPP_MESSAGE = 'Hello, I have a query regarding EduManage.'
 
@@ -24,7 +25,6 @@ type NavItem = {
   iconBg?: string
   children?: { href: string; label: string; premium?: boolean }[]
 }
-
 const NAV: { label: string; items: NavItem[] }[] = [
   {
     label: 'MAIN', items: [
@@ -34,7 +34,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
     ]
   },
   {
-    label: 'PEOPLE', items:[
+    label:'PEOPLE',items:[
       {
         href: '/students-menu', icon: Users, label: 'Students', iconBg: '#2563eb',
         children:[
