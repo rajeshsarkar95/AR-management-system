@@ -1,13 +1,14 @@
 'use client'
 import {useState,useEffect,useCallback} from 'react';
 import AppLayout from '@/components/layout/AppLayout';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, ApiError, getStoredRole } from '@/lib/api';
 import Link from 'next/link';
 import {Search,CheckCircle,X,Plus,Pencil,Trash2,AlertTriangle,Loader2,ChevronLeft,ChevronRight,Download,HandCoins} from 'lucide-react';
 
 type FeeStatus = 'paid' | 'partial' | 'pending' | 'overdue';
 type FeeView = 'records' | 'structure' | 'collect' | 'advance' | 'dues' | 'reports';
 type ModalMode = 'add' | 'edit' | 'delete' | 'payment' | null;
+
 interface Student {
   _id:string
   name:string
@@ -62,6 +63,14 @@ interface PaymentForm {
   remarks:string
 }
 
+interface TeacherFeeSummary {
+  totalAmount:number
+  paidAmount:number
+  pendingCount:number
+  collectionPct:number
+  topDefaulters:Array<{name:string;class:string;amountDue:number}>
+}
+
 const FEE_VIEWS: Array<{id:FeeView;label:string;href:string}> = [
   {id:'records',label:'Fee Records',href:'/fees'},
   {id:'structure',label:'Fee Structure',href:'/fees/structure'},
@@ -77,7 +86,6 @@ const STATUS_COLOR:Record<FeeStatus,string>={
   pending:'warning',
   overdue:'danger',
 }
-
 const EMPTY_FORM:FeeForm = {
   student:'',
   class:'',
@@ -89,7 +97,6 @@ const EMPTY_FORM:FeeForm = {
   fineAmount:'0',
   dueDate:'',
 }
-
 const EMPTY_PAYMENT:PaymentForm = {
   amount:'',
   method:'cash',
@@ -98,6 +105,79 @@ const EMPTY_PAYMENT:PaymentForm = {
 
 const FEE_TYPES = ['tuition','exam','transport','hostel','library','sports','other']
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
+
+function FeeReadOnlyOverview({
+  view,
+  loading,
+  error,
+  summary,
+  onRetry,
+}:{
+  view:FeeView
+  loading:boolean
+  error:string
+  summary:TeacherFeeSummary | null
+  onRetry:()=>void
+}) {
+  const readOnlyViews = FEE_VIEWS.filter((item) => ['records','dues','reports'].includes(item.id))
+  const title = view === 'dues' ? 'Fee Dues' : view === 'reports' ? 'Fee Reports' : 'Fee Overview'
+  return (
+    <div className="fees-page">
+      <nav className="fee-section-nav" aria-label="Fee management sections">
+        {readOnlyViews.map((item) => (
+          <Link key={item.id} href={item.href} className={view === item.id ? 'active' : ''} aria-current={view === item.id ? 'page' : undefined}>
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="fee-info-banner" role="status">
+        This account has read-only fee access. Fee changes and payment collection are restricted to authorized staff.
+      </div>
+      {error && (
+        <div className="fee-access-error" role="alert">
+          <span>{error}</span>
+          <button className="btn btn-outline btn-sm" onClick={onRetry} disabled={loading}>Retry</button>
+        </div>
+      )}
+      {loading ? (
+        <div className="card fee-readonly-loading"><Loader2 size={20} className="fee-spinner"/> Loading fee summary…</div>
+      ) : summary ? (
+        <>
+          <div className="fee-stats-grid">
+            {[
+              {label:'Total Fees',value:`₹${summary.totalAmount.toLocaleString('en-IN')}`},
+              {label:'Collected',value:`₹${summary.paidAmount.toLocaleString('en-IN')}`},
+              {label:'Pending Students',value:String(summary.pendingCount)},
+              {label:'Collection Rate',value:`${summary.collectionPct}%`},
+            ].map((item) => (
+              <div key={item.label} className="fee-readonly-stat">
+                <span>{item.label}</span><strong>{item.value}</strong>
+              </div>
+            ))}
+          </div>
+          <div className="card fee-report-card">
+            <div className="fee-card-heading"><h2>{title}: students with outstanding fees</h2></div>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Student</th><th>Class</th><th>Amount due</th></tr></thead>
+                <tbody>
+                  {summary.topDefaulters.length ? summary.topDefaulters.map((student,index) => (
+                    <tr key={`${student.name}-${student.class}-${index}`}>
+                      <td>{student.name || '—'}</td><td>{student.class || '—'}</td><td>₹{student.amountDue.toLocaleString('en-IN')}</td>
+                    </tr>
+                  )) : <tr><td colSpan={3} className="fee-empty-cell">No outstanding students were included in the summary.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            <p className="fee-note">This read-only view uses the dashboard summary. Contact an administrator for complete fee records or changes.</p>
+          </div>
+        </>
+      ) : !error ? (
+        <div className="card fee-readonly-loading">Fee summary is unavailable for this account.</div>
+      ) : null}
+    </div>
+  )
+}
 
 function studentName(f:FeeRecord):string{
   if (typeof f.student === 'object' && f.student !== null) return f.student.name ?? ''
@@ -373,8 +453,50 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [payingFeeIds, setPayingFeeIds] = useState<Set<string>>(new Set())
+  const [accessMode,setAccessMode] = useState<'checking'|'manage'|'readOnly'>('checking')
+  const [teacherSummary,setTeacherSummary] = useState<TeacherFeeSummary | null>(null)
   const [page, setPage]         = useState(1)
   const [pageSize, setPageSize] = useState(10)
+
+  const fetchTeacherFeeSummary = useCallback(async ()=>{
+    setLoading(true)
+    setApiError('')
+    setTeacherSummary(null)
+    try {
+      const response = await apiRequest<{data?:{
+        fees?:{totalAmount?:number;paidAmount?:number;pendingCount?:number;collectionPct?:number}
+        topDefaulters?:Array<{name?:string;class?:string;amountDue?:number}>
+      }}>('/dashboard')
+      const fees = response.data?.fees
+      if (!fees) throw new Error('The server did not return a fee summary.')
+      const totalAmount = Number(fees.totalAmount)
+      const paidAmount = Number(fees.paidAmount)
+      const pendingCount = Number(fees.pendingCount)
+      const collectionPct = Number(fees.collectionPct)
+      if (![totalAmount,paidAmount,pendingCount,collectionPct].every(Number.isFinite)) {
+        throw new Error('The server returned an invalid fee summary.')
+      }
+      setTeacherSummary({
+        totalAmount,
+        paidAmount,
+        pendingCount,
+        collectionPct,
+        topDefaulters:(Array.isArray(response.data?.topDefaulters) ? response.data.topDefaulters : []).map((student) => ({
+          name:student.name ?? '',
+          class:student.class ?? '',
+          amountDue:Number.isFinite(Number(student.amountDue)) ? Number(student.amountDue) : 0,
+        })),
+      })
+    } catch (err:unknown) {
+      const message = err instanceof ApiError && err.status === 403
+        ? 'The server also restricts fee summaries for this account. Ask an administrator to enable read-only fee-summary access.'
+        : err instanceof Error ? err.message : 'Failed to load the fee summary.'
+      setTeacherSummary(null)
+      setApiError(message)
+    } finally {
+      setLoading(false)
+    }
+  },[])
 
   const fetchFees = useCallback(async ()=>{
     setLoading(true)
@@ -395,11 +517,16 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       }
       setFees([...firstPage.data,...pages.flatMap((page) => page.data ?? [])].map(normalizeFeeRecord))
     } catch (err: unknown){
-      setApiError(err instanceof Error ? err.message : 'Failed to load fee records.')
+      if (err instanceof ApiError && err.status === 403) {
+        setAccessMode('readOnly')
+        await fetchTeacherFeeSummary()
+      } else {
+        setApiError(err instanceof Error ? err.message : 'Failed to load fee records.')
+      }
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [fetchTeacherFeeSummary])
   const fetchDropdownData = useCallback(async ()=>{
     setDropdownLoading(true)
     try {
@@ -430,7 +557,15 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
     }
   }, [])
 
-  useEffect(() => { fetchFees() }, [fetchFees])
+  useEffect(() => {
+    if (getStoredRole() === 'teacher') {
+      setAccessMode('readOnly')
+      fetchTeacherFeeSummary()
+    } else {
+      setAccessMode('manage')
+      fetchFees()
+    }
+  },[fetchFees,fetchTeacherFeeSummary])
 
   // Any change to the search term or status filter invalidates the
   // current page — jump back to page 1 so the user isn't stranded on
@@ -490,6 +625,14 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
     setFormError('')
   }
 
+  const switchToReadOnlyIfForbidden = (err:unknown):boolean => {
+    if (!(err instanceof ApiError) || err.status !== 403) return false
+    setAccessMode('readOnly')
+    closeModal()
+    fetchTeacherFeeSummary()
+    return true
+  }
+
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const {name,value} = e.target
     setForm((prev) => {
@@ -543,7 +686,9 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       setPage(1)
       closeModal()
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Failed to create fee record.')
+      if (!switchToReadOnlyIfForbidden(err)) {
+        setFormError(err instanceof Error ? err.message : 'Failed to create fee record.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -564,7 +709,9 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       setFees((prev) => prev.map((f) => f._id === updated._id ? updated : f))
       closeModal()
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Failed to update fee record.')
+      if (!switchToReadOnlyIfForbidden(err)) {
+        setFormError(err instanceof Error ? err.message : 'Failed to update fee record.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -572,17 +719,15 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
 
   const handleDelete = async ()=>{
     if (!selected) return
-    if (hasPaymentHistory(selected)) {
-      setFormError('This fee has payment history and cannot be deleted.')
-      return
-    }
     setSubmitting(true)
     try {
       await apiRequest(`/fees/${encodeURIComponent(selected._id)}`, { method: 'DELETE' })
       setFees((prev) => prev.filter((f) => f._id !== selected._id))
       closeModal()
     } catch (err: unknown){
-      setFormError(err instanceof Error ? err.message : 'Failed to delete fee record.')
+      if (!switchToReadOnlyIfForbidden(err)) {
+        setFormError(err instanceof Error ? err.message : 'Failed to delete fee record.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -620,7 +765,9 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       setFees((prev) => prev.map((f) => f._id === updated._id ? updated : f))
       closeModal()
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Failed to record payment.')
+      if (!switchToReadOnlyIfForbidden(err)) {
+        setFormError(err instanceof Error ? err.message : 'Failed to record payment.')
+      }
     } finally {
       setPayingFeeIds((ids) => {
         const next = new Set(ids)
@@ -846,6 +993,17 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
   )
   return (
     <AppLayout title={pageTitle[view]} subtitle={pageSubtitle[view]}>
+      {accessMode === 'checking' ? (
+        <div className="card fee-readonly-loading" role="status"><Loader2 size={20} className="fee-spinner"/> Checking fee access…</div>
+      ) : accessMode === 'readOnly' ? (
+        <FeeReadOnlyOverview
+          view={view}
+          loading={loading}
+          error={apiError}
+          summary={teacherSummary}
+          onRetry={fetchTeacherFeeSummary}
+        />
+      ) : (
       <div className="fees-page">
       <nav className="fee-section-nav" aria-label="Fee management sections">
         {FEE_VIEWS.map((item) => (
@@ -991,7 +1149,8 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
                         <button
                           className="btn btn-sm fee-action fee-action-delete"
                           onClick={() => openDelete(f)}
-                          title="Review fee record deletion"
+                          disabled={hasPaymentHistory(f)}
+                          title={hasPaymentHistory(f) ? 'Fee records with payment history cannot be deleted.' : 'Delete fee record'}
                         >
                           <Trash2 size={12} /> Delete
                         </button>
@@ -1060,22 +1219,12 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
                 <div style={{ width: 56, height: 56, borderRadius: '50%', background: '#fee2e2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                   <AlertTriangle size={26} color="#dc2626" />
                 </div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', margin: '0 0 8px' }}>
-                  {hasPaymentHistory(selected) ? 'Payment History Must Be Preserved' : 'Delete Unpaid Fee Record?'}
-                </h2>
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', margin: '0 0 8px' }}>Delete Unpaid Fee Record?</h2>
                 <p style={{ fontSize: 13.5, color: '#64748b', margin: 0, lineHeight: 1.6 }}>
-                  {hasPaymentHistory(selected) ? (
-                    <>
-                      This fee record for <strong style={{ color: '#1e293b' }}>{studentName(selected)}</strong> has recorded payments.
-                      To preserve the accounting trail, it cannot be deleted.
-                    </>
-                  ) : (
-                    <>
-                      You are about to permanently delete the fee record for{' '}
-                      <strong style={{ color: '#1e293b' }}>{studentName(selected)}</strong>{' '}
-                      ({selected.feeType} — {selected.session}). This action cannot be undone.
-                    </>
-                  )}
+                  You are about to permanently delete the fee record for{' '}
+                  <strong style={{ color: '#1e293b' }}>{studentName(selected)}</strong>{' '}
+                  ({selected.feeType} — {selected.session}). This action cannot be undone.
+                  Fee records with payment history are retained to protect the accounting trail.
                 </p>
               </div>
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 16px', marginBottom: 20 }}>
@@ -1100,20 +1249,14 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
                 </div>
               )}
               <div style={{ display: 'flex', gap: 10 }}>
-                {hasPaymentHistory(selected) ? (
-                  <button className="btn btn-outline" style={{ flex: 1 }} onClick={closeModal}>Close</button>
-                ) : (
-                  <>
-                    <button className="btn btn-outline" style={{ flex: 1 }} onClick={closeModal} disabled={submitting}>Cancel</button>
-                    <button
-                      onClick={handleDelete} disabled={submitting}
-                      style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 16px', borderRadius: 8, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: 13.5, cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
-                    >
-                      {submitting ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Trash2 size={14} />}
-                      {submitting ? 'Deleting…' : 'Yes, Delete'}
-                    </button>
-                  </>
-                )}
+                <button className="btn btn-outline" style={{ flex: 1 }} onClick={closeModal} disabled={submitting}>Cancel</button>
+                <button
+                  onClick={handleDelete} disabled={submitting}
+                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 16px', borderRadius: 8, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: 13.5, cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
+                >
+                  {submitting ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Trash2 size={14} />}
+                  {submitting ? 'Deleting…' : 'Yes, Delete'}
+                </button>
               </div>
             </div>
           )}
@@ -1121,6 +1264,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       )}
       <style>{`@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }`}</style>
       </div>
+      )}
     </AppLayout>
   )
 }
