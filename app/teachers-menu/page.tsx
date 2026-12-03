@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import { apiRequest } from '@/lib/api'
-import { ArrowRight, BookOpen, CalendarCheck, CalendarDays, ClipboardCheck, Coins, FileBadge, GraduationCap, Users } from 'lucide-react'
+import { AlertCircle, ArrowRight, BookOpen, CalendarCheck, CalendarDays, ClipboardCheck, Coins, FileBadge, GraduationCap, Users } from 'lucide-react'
 
 const LINKS = [
   ['/teachers', 'Teacher Profiles', 'View and manage teaching staff.', Users],
@@ -37,17 +37,74 @@ export default function TeachersMenuPage() {
     }).catch((err: unknown) => setError(err instanceof Error ? err.message : 'Unable to load employee counts.'))
   }, [])
 
+  const stats = [
+    { label: 'Teachers', value: teacherCount, description: 'Teaching team', Icon: GraduationCap },
+    { label: 'Staff', value: staffCount, description: 'Support team', Icon: Users },
+  ]
+
   return (
     <AppLayout title="Teacher & Staff Management" subtitle="Manage educators, employees, attendance, leave, and payroll">
-      {error && <div role="alert" style={{ background: '#fef2f2', color: '#b91c1c', borderRadius: 8, padding: 12, marginBottom: 16 }}>{error}</div>}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 18 }}>
-        {[['Teachers', teacherCount ?? '—'], ['Staff', staffCount ?? '—']].map(([label, count]) => <div key={String(label)} className="card" style={{ padding: 16, minWidth: 150 }}><strong style={{ display: 'block', fontSize: 24 }}>{count}</strong><span style={{ fontSize: 12, color: '#64748b' }}>{label}</span></div>)}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 14 }}>
-        {LINKS.map(([href, title, description, Icon]) => <Link key={href} href={href} className="card" style={{ padding: 18, textDecoration: 'none', color: 'inherit' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}><span style={{ display: 'grid', placeItems: 'center', width: 38, height: 38, color: '#2563eb', background: '#eff6ff', borderRadius: 10 }}><Icon size={18} /></span><ArrowRight size={16} color="#94a3b8" /></div>
-          <h3 style={{ fontSize: 15, marginBottom: 6 }}>{title}</h3><p style={{ margin: 0, fontSize: 12.5, color: '#64748b', lineHeight: 1.5 }}>{description}</p>
-        </Link>)}
+      <div className="space-y-6">
+        {error && (
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <p className="min-w-0">{error}</p>
+          </div>
+        )}
+
+        <section aria-label="Employee overview" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {stats.map(({ label, value, description, Icon }) => (
+            <div key={label} className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+                <Icon size={22} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-slate-500">{label}</p>
+                <p className="mt-0.5 text-2xl font-bold leading-none tracking-tight text-slate-900">
+                  {value ?? '—'}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">{description}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section aria-labelledby="teacher-menu-tools">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="teacher-menu-tools" className="text-lg font-semibold tracking-tight text-slate-900">
+                Management tools
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">Choose a section to manage your school team.</p>
+            </div>
+            <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
+              {LINKS.length} sections
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {LINKS.map(([href, title, description, Icon]) => (
+              <Link
+                key={href}
+                href={href}
+                className="group flex min-h-40 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
+              >
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 transition group-hover:bg-blue-700 group-hover:text-white">
+                    <Icon size={20} aria-hidden="true" />
+                  </span>
+                  <ArrowRight size={18} className="mt-1 text-slate-400 transition group-hover:translate-x-1 group-hover:text-blue-700" aria-hidden="true" />
+                </div>
+                <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{description}</p>
+                <span className="mt-auto inline-flex items-center gap-1 pt-4 text-xs font-semibold text-blue-700">
+                  Open section
+                  <ArrowRight size={13} aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
     </AppLayout>
   )
