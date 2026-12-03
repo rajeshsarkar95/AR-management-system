@@ -798,8 +798,9 @@ select.form-control { cursor: pointer; }
 .fees-page .fee-action-collect:hover { background: #065f46; }
 .fees-page .fee-action-edit { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
 .fees-page .fee-action-edit:hover { background: #dbeafe; }
-.fees-page .fee-action-delete { border-color: #fecaca; background: #fff1f2; color: #b91c1c; }
-.fees-page .fee-action-delete:hover:not(:disabled) { background: #fee2e2; }
+.fees-page .fee-action-delete { border-color: #b91c1c; background: #dc2626; color: #fff; opacity: 1; }
+.fees-page .fee-action-delete:hover:not(:disabled) { background: #b91c1c; }
+.fees-page .fee-action-delete:focus-visible { outline: 2px solid #111827; outline-offset: 2px; }
 .fees-page .fee-action:disabled { cursor: not-allowed; opacity: .48; }
 
 .fee-paid-indicator {

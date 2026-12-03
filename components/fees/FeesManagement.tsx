@@ -572,6 +572,10 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
 
   const handleDelete = async ()=>{
     if (!selected) return
+    if (hasPaymentHistory(selected)) {
+      setFormError('This fee has payment history and cannot be deleted.')
+      return
+    }
     setSubmitting(true)
     try {
       await apiRequest(`/fees/${encodeURIComponent(selected._id)}`, { method: 'DELETE' })
@@ -987,8 +991,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
                         <button
                           className="btn btn-sm fee-action fee-action-delete"
                           onClick={() => openDelete(f)}
-                          disabled={hasPaymentHistory(f)}
-                          title={hasPaymentHistory(f) ? 'Fee records with payment history cannot be deleted.' : 'Delete fee record'}
+                          title="Review fee record deletion"
                         >
                           <Trash2 size={12} /> Delete
                         </button>
@@ -1057,12 +1060,22 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
                 <div style={{ width: 56, height: 56, borderRadius: '50%', background: '#fee2e2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                   <AlertTriangle size={26} color="#dc2626" />
                 </div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', margin: '0 0 8px' }}>Delete Unpaid Fee Record?</h2>
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', margin: '0 0 8px' }}>
+                  {hasPaymentHistory(selected) ? 'Payment History Must Be Preserved' : 'Delete Unpaid Fee Record?'}
+                </h2>
                 <p style={{ fontSize: 13.5, color: '#64748b', margin: 0, lineHeight: 1.6 }}>
-                  You are about to permanently delete the fee record for{' '}
-                  <strong style={{ color: '#1e293b' }}>{studentName(selected)}</strong>{' '}
-                  ({selected.feeType} — {selected.session}). This action cannot be undone.
-                  Fee records with payment history are retained to protect the accounting trail.
+                  {hasPaymentHistory(selected) ? (
+                    <>
+                      This fee record for <strong style={{ color: '#1e293b' }}>{studentName(selected)}</strong> has recorded payments.
+                      To preserve the accounting trail, it cannot be deleted.
+                    </>
+                  ) : (
+                    <>
+                      You are about to permanently delete the fee record for{' '}
+                      <strong style={{ color: '#1e293b' }}>{studentName(selected)}</strong>{' '}
+                      ({selected.feeType} — {selected.session}). This action cannot be undone.
+                    </>
+                  )}
                 </p>
               </div>
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 16px', marginBottom: 20 }}>
@@ -1087,14 +1100,20 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
                 </div>
               )}
               <div style={{ display: 'flex', gap: 10 }}>
-                <button className="btn btn-outline" style={{ flex: 1 }} onClick={closeModal} disabled={submitting}>Cancel</button>
-                <button
-                  onClick={handleDelete} disabled={submitting}
-                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 16px', borderRadius: 8, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: 13.5, cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
-                >
-                  {submitting ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Trash2 size={14} />}
-                  {submitting ? 'Deleting…' : 'Yes, Delete'}
-                </button>
+                {hasPaymentHistory(selected) ? (
+                  <button className="btn btn-outline" style={{ flex: 1 }} onClick={closeModal}>Close</button>
+                ) : (
+                  <>
+                    <button className="btn btn-outline" style={{ flex: 1 }} onClick={closeModal} disabled={submitting}>Cancel</button>
+                    <button
+                      onClick={handleDelete} disabled={submitting}
+                      style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 16px', borderRadius: 8, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: 13.5, cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
+                    >
+                      {submitting ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Trash2 size={14} />}
+                      {submitting ? 'Deleting…' : 'Yes, Delete'}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           )}
