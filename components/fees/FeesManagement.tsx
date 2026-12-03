@@ -626,6 +626,14 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
     setFormError('')
   }
 
+  const switchToReadOnlyIfForbidden = (err:unknown):boolean => {
+    if (!(err instanceof ApiError) || err.status !== 403) return false
+    setAccessMode('readOnly')
+    closeModal()
+    fetchTeacherFeeSummary()
+    return true
+  }
+
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const {name,value} = e.target
     setForm((prev) => {
@@ -679,7 +687,9 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       setPage(1)
       closeModal()
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Failed to create fee record.')
+      if (!switchToReadOnlyIfForbidden(err)) {
+        setFormError(err instanceof Error ? err.message : 'Failed to create fee record.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -700,7 +710,9 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       setFees((prev) => prev.map((f) => f._id === updated._id ? updated : f))
       closeModal()
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Failed to update fee record.')
+      if (!switchToReadOnlyIfForbidden(err)) {
+        setFormError(err instanceof Error ? err.message : 'Failed to update fee record.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -714,7 +726,9 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       setFees((prev) => prev.filter((f) => f._id !== selected._id))
       closeModal()
     } catch (err: unknown){
-      setFormError(err instanceof Error ? err.message : 'Failed to delete fee record.')
+      if (!switchToReadOnlyIfForbidden(err)) {
+        setFormError(err instanceof Error ? err.message : 'Failed to delete fee record.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -752,7 +766,9 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
       setFees((prev) => prev.map((f) => f._id === updated._id ? updated : f))
       closeModal()
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Failed to record payment.')
+      if (!switchToReadOnlyIfForbidden(err)) {
+        setFormError(err instanceof Error ? err.message : 'Failed to record payment.')
+      }
     } finally {
       setPayingFeeIds((ids) => {
         const next = new Set(ids)

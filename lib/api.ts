@@ -71,6 +71,24 @@ export function getStoredRole(): string | null {
         continue;
       }
     }
+
+    for (const key of TOKEN_KEYS) {
+      const token = cleanToken(storage.getItem(key));
+      const payload = token?.split(".")[1];
+      if (!payload) continue;
+      try {
+        const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+        const decoded = window.atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+        const claims: unknown = JSON.parse(decoded);
+        if (typeof claims === "object" && claims !== null) {
+          const role = (claims as { role?: unknown; user?: { role?: unknown } }).role
+            ?? (claims as { user?: { role?: unknown } }).user?.role;
+          if (typeof role === "string" && role.trim()) return role.trim().toLowerCase();
+        }
+      } catch {
+        continue;
+      }
+    }
   }
 
   return null;
