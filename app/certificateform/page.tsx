@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
+import { Award, Building2, FileText, Save, Trash2 } from 'lucide-react';
 
 interface CertificateData {
   certificateType: string;
@@ -100,7 +101,7 @@ function Field({
 }
 
 const inputClass =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition-colors';
+  'min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm shadow-slate-950/[0.02] placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100';
 
 export default function CertificateForm() {
   const [form, setForm] = useState<CertificateData>(emptyForm);
@@ -195,41 +196,52 @@ export default function CertificateForm() {
       title="Certificate Generator"
       subtitle="Fill in the student and certificate details, or start from a saved template."
     >
-      <div className="mx-auto max-w-7xl">
-        {/* Template controls — page-specific actions, title/subtitle now live in AppLayout */}
-        <div className="mb-6 flex flex-wrap items-center justify-end gap-2">
-          <select
-            value={selectedTemplateId}
-            onChange={(e) => applyTemplate(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-          >
-            <option value="">Load a template…</option>
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-          {selectedTemplateId && (
+      <div className="mx-auto max-w-7xl space-y-6">
+        <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-5">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-600">Reusable templates</p>
+            <h2 className="mt-1 text-base font-semibold tracking-tight text-slate-900">Certificate setup</h2>
+            <p className="mt-1 text-sm text-slate-500">Load a saved layout or save the current details for reuse.</p>
+          </div>
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-end">
+            <label className="min-w-0 sm:min-w-56">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-600">Saved templates</span>
+              <select
+                value={selectedTemplateId}
+                onChange={(e) => applyTemplate(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-700 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+              >
+                <option value="">Load a template…</option>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {selectedTemplateId && (
+              <button
+                type="button"
+                onClick={() => deleteTemplate(selectedTemplateId)}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                Delete template
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => deleteTemplate(selectedTemplateId)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 shadow-sm hover:bg-slate-50"
+              onClick={openSaveModal}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
-              Delete
+              <Save size={16} aria-hidden="true" />
+              Save as template
             </button>
-          )}
-          <button
-            type="button"
-            onClick={openSaveModal}
-            className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
-          >
-            Save as Template
-          </button>
-        </div>
+          </div>
+        </section>
 
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-5">
-          <div className="space-y-6 lg:col-span-3">
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 xl:grid-cols-5 xl:gap-8">
+          <div className="space-y-5 xl:col-span-3">
             <Section title="Certificate Details">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Certificate Type" required>
@@ -393,50 +405,70 @@ export default function CertificateForm() {
               </div>
             </Section>
 
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center">
               <button
                 type="submit"
-                className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
               >
+                <FileText size={16} aria-hidden="true" />
                 Save Certificate
               </button>
               <button
                 type="button"
                 onClick={resetForm}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2"
               >
                 Clear Form
               </button>
             </div>
           </div>
-          <div className="lg:col-span-2">
-            <div className="sticky top-8">
-              <p className="mb-2 text-sm font-medium text-slate-500">Live Preview</p>
+          <div className="xl:col-span-2">
+            <div className="space-y-3 xl:sticky xl:top-6">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">Live preview</h2>
+                  <p className="mt-0.5 text-xs text-slate-500">Updates as you edit the certificate.</p>
+                </div>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Preview</span>
+              </div>
               <CertificatePreview data={form} />
             </div>
           </div>
         </form>
       </div>
       {saveModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
-            <h2 className="text-base font-semibold text-slate-900">Save as Template</h2>
-            <p className="mt-1 text-sm text-slate-500">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="save-template-title"
+            className="my-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
+          >
+            <div className="mb-5 flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+                <Save size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <h2 id="save-template-title" className="text-lg font-semibold tracking-tight text-slate-900">Save as template</h2>
+                <p className="mt-1 text-sm leading-relaxed text-slate-500">
               Saves the certificate type, description, signatories, and school info for reuse.
-            </p>
+                </p>
+              </div>
+            </div>
             <input
               autoFocus
               className={`${inputClass} mt-4`}
+              aria-label="Template name"
               placeholder="Template name, e.g. Bonafide — Default"
               value={templateName}
               onChange={(e) => setTemplateName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && saveTemplate()}
             />
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setSaveModalOpen(false)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2"
               >
                 Cancel
               </button>
@@ -444,8 +476,9 @@ export default function CertificateForm() {
                 type="button"
                 onClick={saveTemplate}
                 disabled={!templateName.trim()}
-                className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
+                <Save size={15} aria-hidden="true" />
                 Save
               </button>
             </div>
@@ -453,7 +486,7 @@ export default function CertificateForm() {
         </div>
       )}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg">
+        <div role="status" aria-live="polite" className="fixed bottom-5 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl">
           {toast}
         </div>
       )}
@@ -471,15 +504,15 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="mb-5 flex flex-col gap-1 border-b border-slate-100 pb-3 sm:flex-row sm:items-baseline sm:justify-between">
+        <h2 className="text-sm font-semibold tracking-wide text-slate-800">
           {title}
         </h2>
-        {hint && <span className="text-xs text-slate-400">{hint}</span>}
+        {hint && <span className="text-xs leading-relaxed text-slate-500">{hint}</span>}
       </div>
       {children}
-    </div>
+    </section>
   );
 }
 function CertificatePreview({ data }: { data: CertificateData }) {
@@ -490,50 +523,68 @@ function CertificatePreview({ data }: { data: CertificateData }) {
     return d.toLocaleDateString('en-US', { day: '2-digit', month: 'long', year: 'numeric' });
   };
   return (
-    <div className="rounded-xl border-[3px] border-double border-indigo-900/80 bg-[#fdfbf5] p-8 shadow-md">
-      <div className="border border-indigo-900/20 p-6 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-900/70">
-          {data.schoolName || 'School Name'}
-        </p>
-        <p className="mt-1 text-[11px] text-slate-500">
-          {data.schoolAddress || 'School Address'}
-        </p>
-        {data.schoolContact && (
-          <p className="text-[11px] text-slate-500">{data.schoolContact}</p>
-        )}
-
-        <div className="mx-auto my-4 h-px w-24 bg-indigo-900/30" />
-
-        <h1 className="font-serif text-2xl font-bold uppercase tracking-wide text-indigo-950">
-          {data.certificateType || 'Certificate'}
-        </h1>
-        <p className="mt-1 text-[11px] text-slate-400">
-          Certificate No. {data.certificateNumber || '—'}
-        </p>
-
-        <p className="mx-auto mt-6 max-w-md text-[13px] leading-relaxed text-slate-700">
-          {data.description}
-        </p>
-
-        <div className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-x-6 gap-y-2 text-left text-[12px] text-slate-700">
-          <PreviewRow label="Name" value={data.studentName} />
-          <PreviewRow label="Student ID" value={data.studentId} />
-          <PreviewRow label="Parent/Guardian" value={data.parentName} />
-          <PreviewRow label="Date of Birth" value={data.dateOfBirth ? formatDate(data.dateOfBirth) : ''} />
-          <PreviewRow label="Class" value={data.className} />
-          <PreviewRow label="Section" value={data.section} />
-          <PreviewRow label="Session" value={data.academicSession} />
-          <PreviewRow label="Date of Issue" value={formatDate(data.dateOfIssue)} />
-        </div>
-
-        <div className="mt-10 flex items-end justify-between text-[11px] text-slate-600">
-          <div className="text-center">
-            <div className="mb-1 h-8 w-28 border-b border-slate-400" />
-            {data.classTeacherName || 'Class Teacher'}
+    <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 p-2 shadow-lg sm:p-3">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full border-[18px] border-indigo-100/70" />
+      <div className="relative overflow-hidden rounded-xl border-[3px] border-double border-indigo-900/70 bg-gradient-to-br from-white via-[#fffdf8] to-[#f7f2e8] p-2.5 sm:p-3.5">
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-12 -left-12 h-40 w-40 rounded-full border-[18px] border-amber-100/50" />
+        <div className="relative border border-indigo-900/15 px-3 py-5 text-center sm:px-5 sm:py-6">
+          <div className="mx-auto flex max-w-md items-center justify-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-50 text-amber-700 shadow-sm">
+              <Building2 size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 text-left">
+              <p className="break-words font-serif text-base font-bold uppercase tracking-wide text-indigo-950 sm:text-lg">
+                {data.schoolName || 'School Name'}
+              </p>
+              <p className="mt-1 break-words text-xs leading-relaxed text-slate-600">
+                {data.schoolAddress || 'School Address'}
+              </p>
+              {data.schoolContact && (
+                <p className="mt-0.5 break-words text-xs text-slate-500">{data.schoolContact}</p>
+              )}
+            </div>
           </div>
-          <div className="text-center">
-            <div className="mb-1 h-8 w-28 border-b border-slate-400" />
-            {data.principalName || 'Principal'}
+
+          <div className="mx-auto my-5 flex max-w-md items-center gap-3">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-indigo-200" />
+            <Award size={18} className="shrink-0 text-amber-600" aria-hidden="true" />
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-indigo-200" />
+          </div>
+
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-indigo-700">Official school document</p>
+          <h1 className="mt-2 break-words font-serif text-xl font-bold uppercase leading-tight tracking-wide text-indigo-950 sm:text-2xl">
+            {data.certificateType || 'Certificate'}
+          </h1>
+          <p className="mt-2 inline-flex max-w-full items-center rounded-full border border-indigo-100 bg-white/80 px-3 py-1 text-[11px] font-medium text-slate-600">
+            <span className="truncate">Certificate No. {data.certificateNumber || '—'}</span>
+          </p>
+
+          <p className="mx-auto mt-5 max-w-md whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+            {data.description}
+          </p>
+
+          <div className="mx-auto mt-5 grid max-w-md grid-cols-1 gap-2 text-left sm:grid-cols-2">
+            <PreviewRow label="Student name" value={data.studentName} />
+            <PreviewRow label="Student ID" value={data.studentId} />
+            <PreviewRow label="Parent / guardian" value={data.parentName} />
+            <PreviewRow label="Date of birth" value={data.dateOfBirth ? formatDate(data.dateOfBirth) : ''} />
+            <PreviewRow label="Class" value={data.className} />
+            <PreviewRow label="Section" value={data.section} />
+            <PreviewRow label="Academic session" value={data.academicSession} />
+            <PreviewRow label="Date of issue" value={formatDate(data.dateOfIssue)} />
+          </div>
+
+          <div className="mt-8 grid grid-cols-2 gap-4 text-[11px] text-slate-600 sm:mt-10 sm:gap-8">
+            <div className="min-w-0 text-center">
+              <div className="mx-auto mb-2 h-8 w-full max-w-[8rem] border-b border-slate-400" />
+              <p className="break-words font-semibold text-slate-800">{data.classTeacherName || 'Class Teacher'}</p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-wide text-slate-500">Class Teacher</p>
+            </div>
+            <div className="min-w-0 text-center">
+              <div className="mx-auto mb-2 h-8 w-full max-w-[8rem] border-b border-slate-400" />
+              <p className="break-words font-semibold text-slate-800">{data.principalName || 'Principal'}</p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-wide text-slate-500">Principal</p>
+            </div>
           </div>
         </div>
       </div>
@@ -543,9 +594,9 @@ function CertificatePreview({ data }: { data: CertificateData }) {
 
 function PreviewRow({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <span className="text-slate-400">{label}: </span>
-      <span className="font-medium text-slate-800">{value || '—'}</span>
+    <div className="min-w-0 rounded-lg border border-indigo-100/80 bg-white/75 px-3 py-2">
+      <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="mt-0.5 block break-words text-xs font-semibold text-slate-800">{value || '—'}</span>
     </div>
   );
 }
