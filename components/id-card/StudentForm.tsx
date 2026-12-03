@@ -27,36 +27,38 @@ export function StudentForm({ student, onChange }: Props) {
     onChange({ ...student, [key]: value });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PhotoUpload
         value={student.photoDataUrl}
         onChange={(dataUrl) => onChange({ ...student, photoDataUrl: dataUrl })}
       />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {FIELDS.map((f) => (
-          <div key={f.key} className={f.key === "name" ? "col-span-2" : ""}>
-            <label className="mb-1 block text-xs font-medium text-ink-600">
+          <div key={f.key} className={f.key === "name" ? "sm:col-span-2" : ""}>
+            <label htmlFor={`student-${f.key}`} className="mb-1.5 block text-xs font-semibold text-slate-700">
               {f.label}
             </label>
             <input
+              id={`student-${f.key}`}
               value={student[f.key] as string}
               onChange={(e) => set(f.key, e.target.value)}
               placeholder={f.placeholder}
-              className="w-full rounded-md border border-ink-200 px-2.5 py-1.5 text-sm text-ink-900 outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
+              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
           </div>
         ))}
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-ink-600">Address</label>
+        <label htmlFor="student-address" className="mb-1.5 block text-xs font-semibold text-slate-700">Address</label>
         <textarea
+          id="student-address"
           value={student.address}
           onChange={(e) => set("address", e.target.value)}
           placeholder="22 Lake View Colony, Meerut"
-          rows={2}
-          className="w-full resize-none rounded-md border border-ink-200 px-2.5 py-1.5 text-sm text-ink-900 outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
+          rows={3}
+          className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
         />
       </div>
     </div>

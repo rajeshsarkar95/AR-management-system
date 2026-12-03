@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Download, FileSpreadsheet, Upload } from "lucide-react";
 import { parseStudentsCsv, downloadCsvTemplate } from "@/lib/csv";
 import { Student } from "@/lib/types";
 
@@ -32,27 +33,37 @@ export function BulkImport({ onImport }: Props) {
   };
 
   return (
-    <div className="rounded-lg border border-dashed border-ink-200 bg-ink-50/60 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-ink-800">Bulk import from CSV</p>
-          <p className="text-xs text-ink-400">
-            Columns: name, student id, roll number, class, section, admission number, dob, blood group, guardian name, guardian phone, address, valid through.
-          </p>
+    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex min-w-0 gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <FileSpreadsheet size={19} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-slate-900">Bulk import from CSV</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              Import multiple students at once. Use the template to match the supported columns.
+            </p>
+            <p className="mt-2 break-words text-[11px] leading-relaxed text-slate-500">
+              Name, student ID, roll number, class, section, admission number, date of birth, blood group, guardian details, address, and validity.
+            </p>
+          </div>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:w-auto lg:shrink-0">
           <button
             type="button"
             onClick={downloadCsvTemplate}
-            className="rounded-md border border-ink-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-ink-50"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
           >
+            <Download size={15} aria-hidden="true" />
             Download template
           </button>
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
           >
+            <Upload size={15} aria-hidden="true" />
             Upload CSV
           </button>
         </div>
@@ -64,7 +75,11 @@ export function BulkImport({ onImport }: Props) {
         className="hidden"
         onChange={(e) => handleFile(e.target.files?.[0])}
       />
-      {status && <p className="mt-2 text-xs text-ink-500">{status}</p>}
+      {status && (
+        <p role="status" aria-live="polite" className="mt-3 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
+          {status}
+        </p>
+      )}
     </div>
   );
 }

@@ -1177,6 +1177,54 @@ select.form-control { cursor: pointer; }
   .dash-toolbar, .toast-stack { display: none !important; }
 }
 
+@media print {
+  body:has(.id-card-studio) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.id-card-studio) .id-card-studio,
+  body:has(.id-card-studio) .id-card-studio * {
+    visibility: visible !important;
+  }
+
+  body:has(.id-card-studio) .id-card-studio {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    width: 100%;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  body:has(.id-card-studio) .id-card-studio .no-print {
+    display: none !important;
+  }
+
+  body:has(.id-card-studio) #print-root {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  body:has(.id-card-studio) .pdf-page {
+    margin: 0 auto !important;
+    break-after: page;
+    page-break-after: always;
+    box-shadow: none !important;
+  }
+
+  body:has(.id-card-studio) .pdf-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  body:has(.id-card-studio) .break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
 /* ==========================================================================
    Sidebar v2 — purple gradient theme with colored icon badges
    Scoped under .sidebar-v2 / .nav-v2-* so it never collides with the

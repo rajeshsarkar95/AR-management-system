@@ -25,11 +25,18 @@ export const CardGrid = forwardRef<HTMLDivElement, Props>(function CardGrid(
   const pages = chunk(students, CARDS_PER_PAGE);
 
   return (
-    <div ref={ref} id="print-root">
+    <div
+      ref={ref}
+      id="print-root"
+      role="region"
+      aria-label="Bulk ID card print sheet. Scroll horizontally to review all columns."
+      tabIndex={0}
+      className="w-full overflow-x-auto pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+    >
       {pages.map((pageStudents, pageIdx) => (
         <div
           key={pageIdx}
-          className="pdf-page card-sheet mx-auto mb-6 grid grid-cols-2 justify-items-center gap-4 rounded-lg bg-white p-6 shadow-card print:mb-0 print:shadow-none"
+          className="pdf-page card-sheet mx-auto mb-6 grid min-h-[1123px] w-[794px] grid-cols-2 content-center justify-items-center gap-4 rounded-2xl bg-white p-6 shadow-lg print:mb-0 print:rounded-none print:shadow-none"
         >
           {pageStudents.map((student) => (
             <IDCardRenderer

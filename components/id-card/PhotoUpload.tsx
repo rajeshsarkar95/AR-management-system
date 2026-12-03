@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { ImagePlus, Trash2 } from "lucide-react";
 
 interface Props {
   value?: string;
@@ -20,33 +21,37 @@ export function PhotoUpload({ value, onChange, label = "Photo" }: Props) {
   };
 
   return (
-    <div className="flex items-center gap-3">
-      <div className="h-16 w-14 shrink-0 overflow-hidden rounded-md border border-ink-200 bg-ink-50">
+    <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:gap-4">
+      <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
         {value ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={value} alt="" className="h-full w-full object-cover" />
+          <img src={value} alt="Student photo preview" className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-[10px] text-ink-400">
-            No photo
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-slate-400">
+            <ImagePlus size={20} aria-hidden="true" />
+            <span className="text-[10px] font-medium">No photo</span>
           </div>
         )}
       </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-ink-600">{label}</label>
-        <div className="flex gap-2">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <p className="text-sm font-semibold text-slate-800">{label}</p>
+        <p className="text-xs text-slate-500">Use a clear portrait photo for the printed card.</p>
+        <div className="mt-1 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="rounded-md border border-ink-200 px-2.5 py-1 text-xs font-medium text-ink-700 hover:bg-ink-50"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
           >
-            Upload
+            <ImagePlus size={14} aria-hidden="true" />
+            Upload photo
           </button>
           {value && (
             <button
               type="button"
               onClick={() => onChange(undefined)}
-              className="rounded-md px-2.5 py-1 text-xs font-medium text-ink-400 hover:bg-ink-50"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
             >
+              <Trash2 size={14} aria-hidden="true" />
               Remove
             </button>
           )}

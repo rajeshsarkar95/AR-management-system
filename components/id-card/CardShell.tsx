@@ -13,7 +13,7 @@ export function CardShell({ children, className, forwardedRef }: CardShellProps)
     <div
       ref={forwardedRef}
       className={clsx(
-        "card-avoid-break relative h-card-h-px w-card-w-px overflow-hidden rounded-xl shadow-card",
+        "break-inside-avoid relative h-card-h-px w-card-w-px overflow-hidden rounded-xl shadow-card",
         className
       )}
     >
