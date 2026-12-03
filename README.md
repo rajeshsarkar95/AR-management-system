@@ -1,704 +1,111 @@
-# EduManage source code
-
-## package.json
-
-````
-{
-  "name": "edumanage",
-  "version": "1.0.0",
-  "private": true,
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
-  "dependencies": { "next": "^14.2.35", "react": "^18.3.1", "react-dom": "^18.3.1", "lucide-react": "^0.460.0" },
-  "devDependencies": { "typescript": "^5.6.0", "@types/node": "^20.0.0", "@types/react": "^18.3.0", "@types/react-dom": "^18.3.0" }
-}
-
-````
-
-## tsconfig.json
-
-````
-{"compilerOptions":{"target":"ES2020","lib":["dom","dom.iterable","esnext"],"allowJs":false,"skipLibCheck":true,"strict":true,"noEmit":true,"esModuleInterop":true,"module":"esnext","moduleResolution":"bundler","resolveJsonModule":true,"isolatedModules":true,"jsx":"preserve","incremental":true,"plugins":[{"name":"next"}],"paths":{"@/*":["./*"]}},"include":["next-env.d.ts","**/*.ts","**/*.tsx",".next/types/**/*.ts"],"exclude":["node_modules"]}
-
-````
-
-## .gitignore
-
-````
-node_modules
-.next
-.env*.local
-
-````
-
-## README.md
-
-````
-# EduManage (demo build)
-
-Run: `npm install && npm run dev`, then open http://localhost:3000
-
-## What is real
-- All modules in the UI, with add/edit/view/delete saved in this browser's localStorage.
-- Attendance marking by date and class.
-
-## Not production-ready yet
-- Login is a demo: any credentials work, and role limits are UI only.
-- No database. Data is not shared between devices.
-- SMS is simulated by `app/api/sms/route.ts`. Add authentication before connecting a provider.
-- Check Textlocal's current availability before relying on it.
-
-````
-
-## app/api/sms/route.ts
-
-````
-import { NextResponse } from 'next/server';
-
-// Simulation only. Add real authentication BEFORE wiring in a paid SMS provider,
-// otherwise anyone who can reach this URL can spend your SMS credits.
-export async function POST(req: Request) {
-  const { to, message } = await req.json().catch(() => ({}));
-  if (!Array.isArray(to) || !to.length || !message) return NextResponse.json({ status: 'Failed' }, { status: 400 });
-  return NextResponse.json({ status: 'Simulated' });
-}
-
-````
-
-## app/attendance/page.tsx
-
-````
-'use client';
-import { useState } from 'react';
-import AppLayout from '@/components/layout/AppLayout';
-import { seed, Row } from '@/lib/data';
-import { useStored } from '@/lib/store';
-import { sendSms, logSms } from '@/lib/sms';
-
-const today = () => new Date().toLocaleDateString('en-CA');
-
-export default function Attendance() {
-  const [students] = useStored('students', seed.students);
-  const [all, save] = useStored<Record<string, Row>>('attendance', {});
-  const [date, setDate] = useState(today);
-  const [cls, setCls] = useState('8-A');
-  const [note, setNote] = useState('');
-  const classes = Array.from(new Set(students.map(s => s.class)));
-  const list = students.filter(s => s.class === cls);
-  const day = all[date] || {};
-  const mark = async (s: Row, m: string) => {
-    if (day[s.id] === m) return;
-    save({ ...all, [date]: { ...day, [s.id]: m } });
-    if (m !== 'A') return setNote('');
-    // One alert per student per date, even if the mark is toggled.
-    const key = `edu:alerted:${date}:${s.id}`;
-    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch {}
-    const entry = await sendSms([s.phone], `${s.name} was marked absent on ${date}.`);
-    logSms(entry);
-    if (entry.status === 'Failed') { try { localStorage.removeItem(key); } catch {} }
-    setNote(`Absent alert for ${s.name}: ${entry.status}`);
-  };
-  return (
-    <AppLayout title="Attendance" sub="P present · A absent · L late. Marking A sends an alert (simulated).">
-      <section className="card">
-        <div className="row" style={{ marginBottom: 14 }}>
-          <input type="date" aria-label="Date" className="input search" style={{ margin: 0, width: 180 }} value={date} onChange={e => { setDate(e.target.value); setNote(''); }} />
-          <select aria-label="Class" className="input" style={{ width: 120 }} value={cls} onChange={e => { setCls(e.target.value); setNote(''); }}>{classes.map(c => <option key={c}>{c}</option>)}</select>
-          <button className="btn" onClick={() => save({ ...all, [date]: { ...day, ...Object.fromEntries(list.map(s => [s.id, 'P'])) } })}>Mark all present</button>
-          <span role="status" className="sub">{note}</span>
-        </div>
-        <div className="table"><table><thead><tr><th>Roll</th><th>Student</th><th>Status</th></tr></thead>
-          <tbody>{list.map(s => <tr key={s.id}><td>{s.roll}</td><td>{s.name}</td><td className="seg">{['P', 'A', 'L'].map(m => <button key={m} aria-pressed={day[s.id] === m} className={day[s.id] === m ? m : ''} onClick={() => mark(s, m)}>{m}</button>)}</td></tr>)}</tbody></table></div>
-      </section>
-    </AppLayout>
-  );
-}
-
-````
-
-## app/classes/page.tsx
-
-````
-'use client';
-import AppLayout from '@/components/layout/AppLayout';
-import Crud from '@/components/Crud';
-
-export default function Page() {
-  return (<AppLayout title="Classes & Subjects" sub="Sections, rooms and subjects">
-    <Crud store="classes" noun="class" fields={[{key:'class',label:'Class-section'},{key:'room',label:'Room'},{key:'teacher',label:'Class teacher'},{key:'subjects',label:'Subjects'}]} />
-  </AppLayout>);
-}
-
-````
-
-## app/dashboard/page.tsx
-
-````
-'use client';
-import Link from 'next/link';
-import { GraduationCap, Users, CheckSquare, Wallet } from 'lucide-react';
-import AppLayout from '@/components/layout/AppLayout';
-import { seed, Row } from '@/lib/data';
-import { useStored } from '@/lib/store';
-
-export default function Dashboard() {
-  const [students] = useStored('students', seed.students);
-  const [teachers] = useStored('teachers', seed.teachers);
-  const [fees] = useStored('fees', seed.fees);
-  const [notices] = useStored('notices', seed.notices);
-  const [att] = useStored<Record<string, Row>>('attendance', {});
-  const [role] = useStored('role', '');
-  const marks = Object.values(att).flatMap(d => Object.values(d));
-  const rate = marks.length ? Math.round(marks.filter(m => m !== 'A').length / marks.length * 100) + '%' : '—';
-  const sum = (s: string) => fees.filter(f => f.status === s).reduce((a, f) => a + Number(f.amount), 0);
-  const max = Math.max(1, sum('Paid'), sum('Pending'), sum('Overdue'));
-  const stats = [['Students', students.length, GraduationCap], ['Teachers', teachers.length, Users], ['Attendance', rate, CheckSquare],
-    ...(role === 'Admin' ? [['Fees collected', '₹' + sum('Paid').toLocaleString('en-IN'), Wallet]] : [])] as [string, string | number, typeof Users][];
-  return (
-    <AppLayout title="Dashboard" sub="Today at a glance">
-      <div className="grid g4">{stats.map(([l, v, Icon]) => <div className="card stat" key={l}><div className="l">{l}<Icon size={18} /></div><div className="v">{v}</div></div>)}</div>
-      <div className="grid g2">
-        {role === 'Admin' && <section className="card"><h2>Fee position</h2><div className="bars">{['Paid', 'Pending', 'Overdue'].map(s => <div key={s}>₹{sum(s).toLocaleString('en-IN')}<i style={{ height: `${sum(s) / max * 75}%` }} />{s}</div>)}</div></section>}
-        <section className="card"><h2>Latest notices</h2>{notices.slice(-4).reverse().map(n => <p key={n.id} style={{ marginBottom: 12 }}><b>{n.title}</b><br /><span className="sub">{n.date} · {n.audience}</span></p>)}<Link href="/notices" className="btn">All notices</Link></section>
-      </div>
-    </AppLayout>
-  );
-}
-
-````
-
-## app/exams/page.tsx
-
-````
-'use client';
-import AppLayout from '@/components/layout/AppLayout';
-import Crud from '@/components/Crud';
-
-export default function Page() {
-  return (<AppLayout title="Exams & Results" sub="Schedule exams and record marks">
-    <div className="grid"><div><h2 style={{marginBottom:10}}>Schedule</h2>
-      <Crud store="exams" noun="exam" fields={[{key:'exam',label:'Exam'},{key:'class',label:'Class'},{key:'subject',label:'Subject'},{key:'date',label:'Date',type:'date'},{key:'status',label:'Status',options:['Scheduled','Completed']}]} /></div>
-    <div><h2 style={{marginBottom:10}}>Results</h2>
-      <Crud store="results" noun="result" fields={[{key:'student',label:'Student'},{key:'exam',label:'Exam'},{key:'subject',label:'Subject'},{key:'marks',label:'Marks',type:'number'}]} /></div></div>
-  </AppLayout>);
-}
-
-````
-
-## app/fees/page.tsx
-
-````
-'use client';
-import AppLayout from '@/components/layout/AppLayout';
-import Crud from '@/components/Crud';
-
-export default function Page() {
-  return (<AppLayout title="Fees" sub="Paid, pending and overdue payments">
-    <Crud store="fees" noun="payment" fields={[{key:'student',label:'Student'},{key:'amount',label:'Amount (₹)',type:'number'},{key:'due',label:'Due date',type:'date'},{key:'status',label:'Status',options:['Pending','Paid','Overdue']}]} />
-  </AppLayout>);
-}
-
-````
-
-## app/globals.css
-
-````
-:root{--bg:#f5f3ee;--surface:#fff;--ink:#141a2a;--muted:#6b7183;--line:#e6e2d8;--navy:#101a33;--gold:#b8914a;--gold-soft:#f3ead7;--ok:#1f7a55;--warn:#a86a10;--bad:#b23a3a;--radius:16px;--shadow:0 1px 2px rgba(20,26,42,.04),0 12px 32px -18px rgba(20,26,42,.18);--serif:"Fraunces",Georgia,serif}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:"Inter",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
-a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit;color:inherit}
-h1,h2,h3,.serif{font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.shell{display:flex;min-height:100vh}
-.side{width:248px;background:linear-gradient(180deg,#101a33,#0b1226);color:#c6cbdb;padding:22px 14px;position:sticky;top:0;height:100vh;overflow:auto;flex-shrink:0}
-.brand{display:flex;align-items:center;gap:10px;color:#fff;font:500 20px var(--serif);padding:0 10px 22px}
-.mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#d9b876,#9c7734);display:grid;place-items:center;color:#101a33;flex-shrink:0}
-.nav a{display:flex;gap:12px;align-items:center;padding:9px 12px;border-radius:10px;margin-bottom:2px;transition:.15s}
-.nav a:hover{background:#ffffff0d;color:#fff}.nav a.on{background:#ffffff14;color:#fff;box-shadow:inset 3px 0 var(--gold)}
-.main{flex:1;min-width:0}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 32px;border-bottom:1px solid var(--line);background:#f5f3eee6;backdrop-filter:blur(8px);position:sticky;top:0;z-index:5}
-.content{padding:30px 32px 60px;max-width:1240px;margin:0 auto}
-.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
-.head h1{font-size:32px;line-height:1.2}.sub{color:var(--muted)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
-.card h2{font-size:18px;margin-bottom:14px}
-.grid{display:grid;gap:18px;margin-bottom:18px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g2{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
-.stat .v{font:500 34px var(--serif);margin:6px 0 2px}.stat .l{color:var(--muted);display:flex;justify-content:space-between}.stat svg{color:var(--gold)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500}
-.btn:hover{border-color:var(--gold)}.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}.btn:disabled{opacity:.5;cursor:not-allowed}
-.icon{background:none;border:0;cursor:pointer;color:var(--muted);padding:6px;border-radius:8px}.icon:hover{background:var(--gold-soft);color:var(--ink)}
-.field{display:block;margin-bottom:14px}.field span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
-.input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
-.search{max-width:320px;margin-bottom:14px}
-.table{overflow-x:auto}table{width:100%;border-collapse:collapse}
-th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:13px 12px;border-bottom:1px solid #f0ede5;white-space:nowrap}tbody tr:hover{background:#faf8f3}
-.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--gold-soft);color:#77591f}
-.pill.ok{background:#e3f2eb;color:var(--ok)}.pill.bad{background:#f8e5e5;color:var(--bad)}.pill.warn{background:#fbefd9;color:var(--warn)}
-.empty{text-align:center;color:var(--muted);padding:36px}
-.overlay{position:fixed;inset:0;background:#0b122680;display:grid;place-items:center;padding:16px;z-index:20}
-.modal{width:min(480px,100%);max-height:90vh;overflow:auto}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.end{justify-content:flex-end}
-.seg button{width:38px;height:34px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600}
-.seg button:first-child{border-radius:9px 0 0 9px}.seg button:last-child{border-radius:0 9px 9px 0}
-.seg .P{background:var(--ok);color:#fff}.seg .A{background:var(--bad);color:#fff}.seg .L{background:var(--warn);color:#fff}
-.bars{display:flex;align-items:flex-end;gap:14px;height:180px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:12px;color:var(--muted)}
-.bars i{width:100%;max-width:44px;border-radius:8px 8px 2px 2px;background:linear-gradient(180deg,#2b3d6b,#101a33)}
-.login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
-.hero{background:radial-gradient(circle at 20% 10%,#2a3a68,#0b1226 65%);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;gap:40px}
-.hero h1{font-size:48px;line-height:1.12;max-width:11em}.hero p{color:#b9c0d6;max-width:34em;margin-top:16px}
-.form{display:grid;place-items:center;padding:32px}.form>form{width:min(360px,100%)}
-.menu{display:none}.demo{font-size:12px}
-@media(max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2,.login{grid-template-columns:minmax(0,1fr)}.hero{padding:32px}.hero h1{font-size:34px}
-.side{position:fixed;z-index:10;left:-260px;transition:left .2s}.side.open{left:0}.menu{display:inline-flex}.top,.content{padding-left:16px;padding-right:16px}}
-
-````
-
-## app/layout.tsx
-
-````
-import './globals.css';
-export const metadata = { title: 'EduManage', description: 'School management system' };
-export default function Root({ children }: { children: React.ReactNode }) {
-  return (<html lang="en"><head>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  </head><body>{children}</body></html>);
-}
-
-````
-
-## app/library/page.tsx
-
-````
-'use client';
-import AppLayout from '@/components/layout/AppLayout';
-import Crud from '@/components/Crud';
-
-export default function Page() {
-  return (<AppLayout title="Library" sub="Inventory and issue tracking">
-    <Crud store="library" noun="book" fields={[{key:'book',label:'Title'},{key:'author',label:'Author'},{key:'copies',label:'Copies',type:'number'},{key:'issuedTo',label:'Issued to',optional:true},{key:'status',label:'Status',options:['Available','Issued']}]} />
-  </AppLayout>);
-}
-
-````
-
-## app/login/page.tsx
-
-````
-'use client';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { GraduationCap } from 'lucide-react';
-
-export default function Login() {
-  const router = useRouter();
-  const [role, setRole] = useState('Admin');
-  return (
-    <div className="login">
-      <section className="hero">
-        <div className="brand"><span className="mark"><GraduationCap size={19} /></span>EduManage</div>
-        <div><h1>Your whole school, in one calm place.</h1><p>Attendance, fees, exams, notices and parent messaging for administrators and teachers.</p></div>
-        <p>Demo build with sample data</p>
-      </section>
-      <section className="form">
-        <form onSubmit={e => { e.preventDefault(); try { localStorage.setItem('edu:role', JSON.stringify(role)); } catch {} router.push('/dashboard'); }}>
-          <h2 style={{ fontSize: 28, marginBottom: 4 }}>Welcome back</h2>
-          <p className="sub" style={{ marginBottom: 22 }}>Demo sign-in: any email and password work.</p>
-          <div className="row" style={{ marginBottom: 16 }}>{['Admin', 'Teacher'].map(r => <button type="button" key={r} aria-pressed={role === r} className={'btn' + (role === r ? ' pri' : '')} style={{ flex: 1 }} onClick={() => setRole(r)}>{r}</button>)}</div>
-          <label className="field"><span>Email</span><input className="input" type="email" required /></label>
-          <label className="field"><span>Password</span><input className="input" type="password" required /></label>
-          <button className="btn pri" style={{ width: '100%' }}>Sign in</button>
-        </form>
-      </section>
-    </div>
-  );
-}
-
-````
-
-## app/notices/page.tsx
-
-````
-'use client';
-import { Send } from 'lucide-react';
-import AppLayout from '@/components/layout/AppLayout';
-import Crud from '@/components/Crud';
-import { seed } from '@/lib/data';
-import { sendSms, logSms } from '@/lib/sms';
-import { useStored } from '@/lib/store';
-
-export default function Notices() {
-  const [students] = useStored('students', seed.students);
-  return (
-    <AppLayout title="Notices" sub="Publish announcements, with an optional SMS to parents (simulated)">
-      <Crud store="notices" noun="notice" toggle="Also send SMS to parents"
-        onSaved={async (n, send) => {
-          if (!send) return;
-          if (n.audience === 'Teachers') return alert('Saved. No SMS: this notice is for teachers.');
-          const entry = await sendSms(students.map(s => s.phone), n.message); logSms(entry); alert('SMS status: ' + entry.status);
-        }} fields={[{ key: 'title', label: 'Title' }, { key: 'date', label: 'Date', type: 'date' }, { key: 'audience', label: 'Audience', options: ['All', 'Parents', 'Teachers'] }, { key: 'message', label: 'Message' }]}
-        extra={n => n.audience !== 'Teachers' && <button className="icon" aria-label="SMS parents" onClick={async () => {
-          if (!confirm(`Send "${n.title}" to ${students.length} parents?`)) return;
-          const entry = await sendSms(students.map(s => s.phone), n.message); logSms(entry); alert('SMS status: ' + entry.status);
-        }}><Send size={16} /></button>} />
-    </AppLayout>
-  );
-}
-
-````
-
-## app/page.tsx
-
-````
-import { redirect } from 'next/navigation';
-export default function Home() { redirect('/login'); }
-
-````
-
-## app/settings/page.tsx
-
-````
-'use client';
-import { useState } from 'react';
-import AppLayout from '@/components/layout/AppLayout';
-import { useStored } from '@/lib/store';
-
-export default function Settings() {
-  const [s, save, ready] = useStored('settings', { school: 'Greenfield Public School', provider: 'Fast2SMS', sender: 'SCHOOL' });
-  const [done, setDone] = useState(false);
-  return (
-    <AppLayout title="Settings" sub="School and SMS preferences">
-      {ready && <form className="card" style={{ maxWidth: 520 }} onSubmit={e => { e.preventDefault(); save(Object.fromEntries(new FormData(e.currentTarget)) as typeof s); setDone(true); }}>
-        <label className="field"><span>School name</span><input className="input" name="school" defaultValue={s.school} required /></label>
-        <label className="field"><span>SMS provider</span><select className="input" name="provider" defaultValue={s.provider}><option>Fast2SMS</option><option>Textlocal</option></select></label>
-        <label className="field"><span>Sender ID</span><input className="input" name="sender" defaultValue={s.sender} maxLength={6} /></label>
-        <p className="sub" style={{ marginBottom: 16 }}>The API key belongs in <code>.env.local</code> as SMS_API_KEY, never in the browser.</p>
-        <button className="btn pri">Save</button> <span role="status">{done && 'Saved'}</span>
-      </form>}
-    </AppLayout>
-  );
-}
-
-````
-
-## app/sms/page.tsx
-
-````
-'use client';
-import { useState } from 'react';
-import AppLayout from '@/components/layout/AppLayout';
-import { seed, Row } from '@/lib/data';
-import { useStored } from '@/lib/store';
-import { sendSms } from '@/lib/sms';
-
-export default function Sms() {
-  const [students] = useStored('students', seed.students);
-  const [log, save] = useStored<Row[]>('smslog', []);
-  const [to, setTo] = useState('all');
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-  const targets = students.filter(s => to === 'all' || s.class === to).map(s => s.phone);
-  return (
-    <AppLayout title="SMS" sub="Simulated: no messages are delivered yet">
-      <div className="grid g2">
-        <form className="card" onSubmit={async e => { e.preventDefault(); setBusy(true); save([await sendSms(targets, msg), ...log]); setMsg(''); setBusy(false); }}>
-          <h2>New message</h2>
-          <label className="field"><span>Recipients</span><select className="input" value={to} onChange={e => setTo(e.target.value)}><option value="all">All parents</option>{Array.from(new Set(students.map(s => s.class))).map(c => <option key={c} value={c}>Class {c}</option>)}</select></label>
-          <label className="field"><span>Message ({msg.length}/160)</span><textarea className="input" rows={4} maxLength={160} required value={msg} onChange={e => setMsg(e.target.value)} /></label>
-          <button className="btn pri" disabled={busy || !targets.length}>Send to {targets.length}</button>
-        </form>
-        <section className="card"><h2>Log</h2>{log.length ? log.slice(0, 15).map(l => <p key={l.id} style={{ marginBottom: 14 }}>{l.message}<br /><span className="pill">{l.status}</span> <span className="sub">{l.to.split(',').length} recipient(s)</span></p>) : <p className="empty">Nothing sent yet.</p>}</section>
-      </div>
-    </AppLayout>
-  );
-}
-
-````
-
-## app/students/page.tsx
-
-````
-'use client';
-import AppLayout from '@/components/layout/AppLayout';
-import Crud from '@/components/Crud';
-
-export default function Page() {
-  return (<AppLayout title="Students" sub="Enrolment and guardian records">
-    <Crud store="students" noun="student" fields={[{key:'name',label:'Name'},{key:'roll',label:'Roll no.'},{key:'class',label:'Class'},{key:'guardian',label:'Guardian'},{key:'phone',label:'Guardian phone',type:'tel'}]} />
-  </AppLayout>);
-}
-
-````
-
-## app/teachers/page.tsx
-
-````
-'use client';
-import AppLayout from '@/components/layout/AppLayout';
-import Crud from '@/components/Crud';
-
-export default function Page() {
-  return (<AppLayout title="Teachers" sub="Profiles and class assignments">
-    <Crud store="teachers" noun="teacher" fields={[{key:'name',label:'Name'},{key:'subject',label:'Subject'},{key:'class',label:'Class'},{key:'phone',label:'Phone',type:'tel'}]} />
-  </AppLayout>);
-}
-
-````
-
-## app/timetable/page.tsx
-
-````
-'use client';
-import { useState } from 'react';
-import AppLayout from '@/components/layout/AppLayout';
-import { seed, Row } from '@/lib/data';
-import { useStored } from '@/lib/store';
-
-const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const periods = ['p1', 'p2', 'p3', 'p4'];
-
-export default function Timetable() {
-  const [rows, save] = useStored<Row[]>('timetable', seed.timetable);
-  const [classes] = useStored('classes', seed.classes);
-  const [cls, setCls] = useState('8-A');
-  const names = Array.from(new Set([...classes.map(c => c.class), ...rows.map(r => r.class)]));
-  const set = (day: string, p: string, v: string) => {
-    const row = rows.find(r => r.class === cls && r.day === day);
-    save(row ? rows.map(r => r === row ? { ...r, [p]: v } : r) : [...rows, { id: `${cls}-${day}`, class: cls, day, [p]: v }]);
-  };
-  return (
-    <AppLayout title="Timetable" sub="Weekly view per class. Type in a cell to change it.">
-      <section className="card">
-        <select aria-label="Class" className="input search" value={cls} onChange={e => setCls(e.target.value)}>{names.map(n => <option key={n}>{n}</option>)}</select>
-        <div className="table"><table>
-          <thead><tr><th>Day</th>{periods.map((p, i) => <th key={p}>Period {i + 1}</th>)}</tr></thead>
-          <tbody>{days.map(d => <tr key={d}><td>{d}</td>{periods.map(p => (
-            <td key={p}><input className="input" style={{ minWidth: 110 }} aria-label={`${d} ${p}`} value={rows.find(r => r.class === cls && r.day === d)?.[p] || ''} onChange={e => set(d, p, e.target.value)} /></td>
-          ))}</tr>)}</tbody>
-        </table></div>
-      </section>
-    </AppLayout>
-  );
-}
-
-````
-
-## app/transport/page.tsx
-
-````
-'use client';
-import AppLayout from '@/components/layout/AppLayout';
-import Crud from '@/components/Crud';
-
-export default function Page() {
-  return (<AppLayout title="Transport" sub="Routes, drivers and stops">
-    <Crud store="transport" noun="route" fields={[{key:'route',label:'Route'},{key:'driver',label:'Driver'},{key:'phone',label:'Phone',type:'tel'},{key:'stops',label:'Stops'}]} />
-  </AppLayout>);
-}
-
-````
-
-## components/Crud.tsx
-
-````
-'use client';
-import { useState } from 'react';
-import { Plus, Pencil, Trash2, Eye } from 'lucide-react';
-import { seed, Row } from '@/lib/data';
-import { useStored } from '@/lib/store';
-
-export type Field = { key: string; label: string; type?: string; options?: string[]; optional?: boolean };
-const tone: Record<string, string> = { Paid: 'ok', Available: 'ok', Overdue: 'bad', Pending: 'warn', Issued: 'warn' };
-
-export default function Crud({ store, noun, fields, extra, toggle, onSaved }: { toggle?: string; onSaved?: (data: Row, send: boolean) => void; store: string; noun: string; fields: Field[]; extra?: (r: Row) => React.ReactNode }) {
-  const [rows, save] = useStored<Row[]>(store, seed[store]);
-  const [q, setQ] = useState('');
-  const [modal, setModal] = useState<{ row: Row; view?: boolean } | null>(null);
-  const shown = rows.filter(r => fields.some(f => (r[f.key] || '').toLowerCase().includes(q.toLowerCase())));
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const { _toggle, ...data } = Object.fromEntries(new FormData(e.currentTarget)) as Row;
-    const id = modal!.row.id;
-    save(id ? rows.map(r => r.id === id ? { ...r, ...data } : r) : [...rows, { ...data, id: String(Date.now()) }]);
-    setModal(null);
-    onSaved?.(data, !!_toggle);
-  };
-  return (
-    <section className="card">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <input className="input search" placeholder="Search…" aria-label="Search" value={q} onChange={e => setQ(e.target.value)} />
-        <button className="btn pri" style={{ marginBottom: 14 }} onClick={() => setModal({ row: {} })}><Plus size={16} />Add {noun}</button>
-      </div>
-      <div className="table"><table>
-        <thead><tr>{fields.map(f => <th key={f.key}>{f.label}</th>)}<th /></tr></thead>
-        <tbody>{shown.map(r => (
-          <tr key={r.id}>
-            {fields.map(f => <td key={f.key}>{f.key === 'status' ? <span className={'pill ' + (tone[r[f.key]] || '')}>{r[f.key]}</span> : r[f.key] || '—'}</td>)}
-            <td style={{ textAlign: 'right' }}>
-              {extra?.(r)}
-              <button className="icon" aria-label="View" onClick={() => setModal({ row: r, view: true })}><Eye size={16} /></button>
-              <button className="icon" aria-label="Edit" onClick={() => setModal({ row: r })}><Pencil size={16} /></button>
-              <button className="icon" aria-label="Delete" onClick={() => confirm(`Delete this ${noun}?`) && save(rows.filter(x => x.id !== r.id))}><Trash2 size={16} /></button>
-            </td>
-          </tr>))}</tbody>
-      </table></div>
-      {!shown.length && <p className="empty">{q ? 'No matches.' : `No records yet. Add the first ${noun}.`}</p>}
-      {modal && (
-        <div className="overlay"><form className="card modal" onSubmit={submit} key={modal.row.id}>
-          <h2>{modal.view ? 'View' : modal.row.id ? 'Edit' : 'Add'} {noun}</h2>
-          {fields.map(f => (
-            <label className="field" key={f.key}><span>{f.label}</span>
-              {f.options
-                ? <select className="input" name={f.key} defaultValue={modal.row[f.key] || f.options[0]} disabled={modal.view}>{f.options.map(o => <option key={o}>{o}</option>)}</select>
-                : <input className="input" name={f.key} type={f.type || 'text'} defaultValue={modal.row[f.key]} required={!f.optional} readOnly={modal.view} />}
-            </label>))}
-          {toggle && !modal.view && <label className="row" style={{ marginBottom: 16 }}><input type="checkbox" name="_toggle" />{toggle}</label>}
-          <div className="row end">
-            <button type="button" className="btn" onClick={() => setModal(null)}>{modal.view ? 'Close' : 'Cancel'}</button>
-            {!modal.view && <button className="btn pri">Save</button>}
-          </div>
-        </form></div>)}
-    </section>
-  );
-}
-
-````
-
-## components/layout/AppLayout.tsx
-
-````
-'use client';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import Sidebar, { adminOnly } from './Sidebar';
-import Topbar from './Topbar';
-import { useStored } from '@/lib/store';
-
-export default function AppLayout({ title, sub, action, children }: { title: string; sub?: string; action?: React.ReactNode; children: React.ReactNode }) {
-  const path = usePathname().slice(1), router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [role, setRole, ready] = useStored('role', '');
-  const blocked = role === 'Teacher' && adminOnly.includes(path);
-  useEffect(() => { if (ready && !role) router.replace('/login'); }, [ready, role, router]);
-  if (!ready || !role) return null;
-  return (
-    <div className="shell">
-      <Sidebar role={role} open={open} onNavigate={() => setOpen(false)} />
-      <div className="main">
-        <Topbar role={role} onMenu={() => setOpen(!open)} onSignOut={() => setRole('')} />
-        <main className="content" onClick={() => open && setOpen(false)}>
-          <div className="head"><div><h1>{title}</h1>{sub && <p className="sub">{sub}</p>}</div>{!blocked && action}</div>
-          {blocked ? <div className="card empty">This section is for administrators.</div> : children}
-        </main>
-      </div>
-    </div>
-  );
-}
-
-````
-
-## components/layout/Sidebar.tsx
-
-````
-'use client';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { LayoutDashboard, GraduationCap, Users, School, CheckSquare, Megaphone, MessageSquare, FileText, Wallet, CalendarDays, BookOpen, Bus, Settings } from 'lucide-react';
-
-const nav = [['dashboard','Dashboard',LayoutDashboard],['students','Students',GraduationCap],['teachers','Teachers',Users],['classes','Classes',School],['attendance','Attendance',CheckSquare],['notices','Notices',Megaphone],['sms','SMS',MessageSquare],['exams','Exams & Results',FileText],['fees','Fees',Wallet],['timetable','Timetable',CalendarDays],['library','Library',BookOpen],['transport','Transport',Bus],['settings','Settings',Settings]] as const;
-export const adminOnly = ['teachers','fees','settings'];
-
-export default function Sidebar({ role, open, onNavigate }: { role: string; open: boolean; onNavigate: () => void }) {
-  const path = usePathname().slice(1);
-  return (
-    <aside className={'side' + (open ? ' open' : '')}>
-      <div className="brand"><span className="mark"><GraduationCap size={19} /></span>EduManage</div>
-      <nav className="nav">{nav.filter(([h]) => role === 'Admin' || !adminOnly.includes(h)).map(([href, label, Icon]) => (
-        <Link key={href} href={'/' + href} className={path === href ? 'on' : ''} onClick={onNavigate}><Icon size={17} />{label}</Link>
-      ))}</nav>
-    </aside>
-  );
-}
-
-````
-
-## components/layout/Topbar.tsx
-
-````
-import { Menu, LogOut } from 'lucide-react';
-
-export default function Topbar({ role, onMenu, onSignOut }: { role: string; onMenu: () => void; onSignOut: () => void }) {
-  return (
-    <header className="top">
-      <button className="icon menu" aria-label="Menu" onClick={onMenu}><Menu size={20} /></button>
-      <span className="sub demo">Demo mode · data stays in this browser</span>
-      <div className="row"><span className="pill">{role}</span>
-        <button className="icon" aria-label="Sign out" onClick={onSignOut}><LogOut size={18} /></button></div>
-    </header>
-  );
-}
-
-````
-
-## lib/data.ts
-
-````
-// Demo data. Replace with API calls when a backend exists.
-export type Row = Record<string, string>;
-const make = (keys: string, rows: string[]): Row[] =>
-  rows.map((r, i) => Object.fromEntries([['id', String(i + 1)], ...r.split('|').map((v, j) => [keys.split('|')[j], v])]));
-
-export const seed: Record<string, Row[]> = {
-  students: make('name|roll|class|guardian|phone', ['Aarav Sharma|101|8-A|Rohit Sharma|9000000001','Diya Patel|102|8-A|Neha Patel|9000000002','Kabir Singh|103|8-A|Harpreet Singh|9000000003','Ananya Iyer|104|8-A|Lakshmi Iyer|9000000004','Vivaan Gupta|201|9-B|Sanjay Gupta|9000000005','Sara Khan|202|9-B|Imran Khan|9000000006']),
-  teachers: make('name|subject|class|phone', ['Priya Nair|Mathematics|8-A|9000000011','Arjun Mehta|Science|9-B|9000000012','Fatima Sheikh|English|10-A|9000000013']),
-  classes: make('class|room|teacher|subjects', ['8-A|R-12|Priya Nair|Maths, Science, English','9-B|R-21|Arjun Mehta|Maths, Physics, English','10-A|R-30|Fatima Sheikh|Maths, Biology, English']),
-  notices: make('title|date|audience|message', ['Annual Day rehearsal|2026-12-05|All|Rehearsals begin after lunch.','Parent-teacher meeting|2026-12-12|Parents|Meet class teachers from 10 AM.']),
-  exams: make('exam|class|subject|date|status', ['Half Yearly|8-A|Mathematics|2026-12-14|Scheduled','Half Yearly|9-B|Science|2026-12-15|Scheduled']),
-  results: make('student|exam|subject|marks', ['Aarav Sharma|Unit Test 2|Mathematics|86','Diya Patel|Unit Test 2|Mathematics|92']),
-  fees: make('student|amount|due|status', ['Aarav Sharma|12500|2026-11-10|Paid','Diya Patel|12500|2026-12-10|Pending','Kabir Singh|12500|2026-11-10|Overdue','Sara Khan|14000|2026-11-10|Paid']),
-  library: make('book|author|copies|issuedTo|status', ['Wings of Fire|A.P.J. Abdul Kalam|6|Diya Patel|Issued','Malgudi Days|R.K. Narayan|4||Available']),
-  transport: make('route|driver|phone|stops', ['Route 1 - North|Ramesh Kumar|9000000021|Civil Lines, Model Town, School','Route 2 - East|Suresh Yadav|9000000022|Lake Road, Market, School']),
-  timetable: make('class|day|p1|p2|p3|p4', ['8-A|Monday|Maths|Science|English|Hindi','8-A|Tuesday|English|Maths|Social|Science','8-A|Wednesday|Science|Hindi|Maths|Sports','8-A|Thursday|Maths|English|Science|Art','8-A|Friday|Social|Maths|English|Computer','8-A|Saturday|Sports|Library|Maths|Science']),
-  smslog: [],
-};
-
-````
-
-## lib/sms.ts
-
-````
-import { Row } from './data';
-/** Posts to the server route. Returns a log entry; nothing is delivered unless a provider is configured. */
-export async function sendSms(to: string[], message: string): Promise<Row> {
-  let status = 'Failed';
-  try {
-    const r = await fetch('/api/sms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to, message }) });
-    status = (await r.json()).status || status;
-  } catch {}
-  return { id: String(Date.now()), to: to.join(', '), message, status };
-}
-export function logSms(entry: Row) {
-  try { const log = JSON.parse(localStorage.getItem('edu:smslog') || '[]'); localStorage.setItem('edu:smslog', JSON.stringify([entry, ...log])); } catch {}
-}
-
-````
-
-## lib/store.ts
-
-````
-'use client';
-import { useEffect, useState } from 'react';
-
-/** State persisted in this browser; falls back to the initial value. */
-export function useStored<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(initial);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    try { const s = localStorage.getItem('edu:' + key); setValue(s ? JSON.parse(s) : initial); } catch {}
-    setReady(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  const save = (next: T) => { setValue(next); try { localStorage.setItem('edu:' + key, JSON.stringify(next)); } catch {} };
-  return [value, save, ready] as const;
-}
-
-````
+<div align="center">
+
+# 🏫 EduManage
+
+### Your whole school, in one calm place.
+
+![Next.js](https://img.shields.io/badge/Next.js-14-101a33?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-101a33?style=for-the-badge&logo=typescript&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Demo-b8914a?style=for-the-badge)
+
+A school management demo with a modern dashboard, CRUD screens and simulated SMS alerts.
+
+[Features](#-features) · [Quick Start](#-getting-started) · [Structure](#-project-structure) · [SMS](#-sms) · [Roadmap](#-roadmap)
+
+</div>
+
+---
+
+> [!IMPORTANT]
+> **Demo, not production-ready.** Login accepts any credentials, data is stored only in your browser, and no SMS is delivered. Do not enter real student or parent data.
+
+---
+
+## ✨ Features
+
+| Module | Description |
+|--------|-------------|
+| 🎓 Students | Add, edit, view and delete students with guardian info |
+| 👩‍🏫 Teachers | Profiles, subjects and class assignments |
+| 📚 Classes & Subjects | Class sections, rooms and subjects |
+| ✅ Attendance | P/A/L marking by class and date |
+| 📱 SMS (simulated) | Absent alerts, notices and bulk messages |
+| 🔐 Login (demo) | Admin and Teacher views |
+| 📢 Notices | Announcements with optional SMS |
+| 📝 Exams & Results | Schedule exams and record marks |
+| 💰 Fees | Paid, pending and overdue payments |
+| 📅 Timetable | Editable weekly grid per class (4 periods) |
+| 📖 Library | Book inventory and issue records |
+| 🚌 Transport | Routes, drivers and stops |
+
+---
+
+## 🛠 Technology Stack
+
+- **Framework:** Next.js 14 (App Router)
+- **Language:** TypeScript
+- **Styling:** Custom CSS
+- **Icons:** Lucide React
+- **Storage:** Browser localStorage with sample data
+
+---
+
+## 🚀 Getting Started
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Choose **Admin** or **Teacher** and sign in with any email and password.
+
+Teachers do not see the Teachers, Fees or Settings pages.
+
+---
+
+## 📁 Project Structure
+
+```
+school-mgmt/
+├── app/            # One folder per page, plus api/sms
+├── components/
+│   ├── Crud.tsx    # Shared table and form
+│   └── layout/     # AppLayout, Sidebar, Topbar
+└── lib/
+    ├── data.ts     # Sample data
+    ├── store.ts    # localStorage state
+    └── sms.ts      # SMS request and log
+```
+
+---
+
+## 🔌 SMS
+
+Messages are logged with the status **Simulated**. An alert is triggered when a student is marked absent, when a notice is saved with the SMS box ticked, or when you send one manually.
+
+To send real messages, first add server-side authentication, then connect your provider in `app/api/sms/route.ts`. Keep the API key in `.env.local`, never in the browser.
+
+---
+
+## 🧩 Roadmap
+
+- REST API (Node.js + Express) and a database (MongoDB)
+- Real authentication (JWT + bcrypt) with server-enforced roles
+- Live SMS delivery
+
+---
+
+## 📦 Production Build
+
+```bash
+npm run build
+npm run start
+```
+
+---
+
+<div align="center">
+
+Built with ❤️ for modern school administration.
+
+</div>
