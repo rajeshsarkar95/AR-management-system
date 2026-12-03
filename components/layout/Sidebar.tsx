@@ -245,9 +245,7 @@ export default function Sidebar() {
             <div className="nav-v2-section-label">{section.label}</div>
             {section.items.map(item => {
               const Icon = item.icon
-              const children = item.href === '/fees' && accountRole === 'teacher'
-                ? item.children?.filter(child => ['/fees','/fees/dues','/fees/reports'].includes(child.href))
-                : item.children
+              const children = item.children
               const hasChildren = !!children?.length
               const childActive = children?.some(
                 c => path === c.href || path.startsWith(c.href + '/')
