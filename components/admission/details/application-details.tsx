@@ -18,19 +18,21 @@ import { InfoCard, InfoGrid } from "./info-grid";
 import { StatusCard } from "./status-card";
 import { TimelineCard } from "./timeline-card";
 
+const LINK_FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
 function DetailsSkeleton() {
   return (
-    <div className="space-y-6">
-      <Skeleton className="h-28 w-full rounded-xl" />
+    <div role="status" aria-label="Loading application" className="space-y-6">
+      <Skeleton className="h-52 w-full rounded-2xl sm:h-44" />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-48 w-full rounded-xl" />
+            <Skeleton key={i} className="h-48 w-full rounded-2xl" />
           ))}
         </div>
         <div className="space-y-6">
-          <Skeleton className="h-56 w-full rounded-xl" />
-          <Skeleton className="h-72 w-full rounded-xl" />
+          <Skeleton className="h-56 w-full rounded-2xl" />
+          <Skeleton className="h-72 w-full rounded-2xl" />
         </div>
       </div>
     </div>
@@ -47,9 +49,9 @@ export function ApplicationDetails() {
   const back = (
     <Link
       href="/admission/applications"
-      className="mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground transition hover:bg-slate-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="group mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
-      <ArrowLeft className="size-4" /> Back to applications
+      <ArrowLeft aria-hidden className="size-4 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" /> Back to applications
     </Link>
   );
 
@@ -61,14 +63,14 @@ export function ApplicationDetails() {
     return (
       <>
         {back}
-        <Card>
+        <Card className="rounded-2xl shadow-sm">
           <EmptyState
             title="Application not found"
             description={`There is no application with ID ${id}. It may have been deleted.`}
             action={
               <Link
                 href="/admission/applications"
-                className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Go to applications
               </Link>
@@ -81,54 +83,65 @@ export function ApplicationDetails() {
   return (
     <>
       <div className="no-print">{back}</div>
-      <Card className="mb-6 gap-0 py-0">
-        <div className="flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-4">
-            <StudentAvatar name={app.fullName} src={app.photo?.dataUrl} className="size-16 text-lg" />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-xl font-semibold tracking-tight">{app.fullName}</h1>
-                <StatusBadge status={app.status} />
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <span className="font-mono">{app.id}</span>
-                <span>·</span>
-                <span>{app.course}</span>
-                <span>·</span>
-                <span>Session {app.session}</span>
-              </div>
+      <Card className="mb-6 gap-0 overflow-hidden rounded-2xl py-0 shadow-sm">
+        <div className="flex items-start gap-4 p-5 sm:items-center sm:p-6">
+          <StudentAvatar name={app.fullName} src={app.photo?.dataUrl} className="size-16 shrink-0 text-lg sm:size-20 sm:text-xl" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <h1 className="break-words text-xl font-semibold tracking-tight sm:text-2xl">{app.fullName}</h1>
+              <StatusBadge status={app.status} />
             </div>
+            <div className="mt-1 break-all font-mono text-xs text-muted-foreground sm:text-sm">{app.id}</div>
           </div>
-          <div className="no-print flex flex-wrap items-center gap-2">
+        </div>
+
+        <dl className="grid grid-cols-2 gap-px border-t bg-border lg:grid-cols-4">
+          {[
+            ["Course", app.course],
+            ["Session", app.session],
+            ["Admission type", app.admissionType],
+            ["Applied on", formatDate(app.applicationDate)],
+          ].map(([label, value]) => (
+            <div key={label} className="min-w-0 bg-card px-5 py-3.5 sm:px-6">
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="mt-0.5 break-words text-sm font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="no-print flex flex-col gap-3 border-t bg-muted/40 px-5 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => window.print()}>
-              <Printer /> Print
+              <Printer aria-hidden /> Print
             </Button>
             <Link
               href={`/admission/${app.id}/edit`}
-              className="inline-flex h-8 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className={`inline-flex h-8 items-center justify-center gap-2 rounded-md border border-input bg-card px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-muted ${LINK_FOCUS}`}
             >
-              <Pencil className="size-4" /> Edit
+              <Pencil aria-hidden className="size-4" /> Edit
             </Link>
+            <Button variant="ghost" size="icon" className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label="Delete application" title="Delete" onClick={() => actions.remove(app)}>
+              <Trash2 aria-hidden />
+            </Button>
+          </div>
+          <div role="group" aria-label="Application decision" className="flex flex-wrap items-center gap-2">
             {app.status === "pending" && (
               <Button variant="outline" size="sm" onClick={() => actions.markUnderReview(app)}>
-                <FileSearch /> Mark under review
+                <FileSearch aria-hidden /> Mark under review
               </Button>
             )}
-            <Button variant="default" size="sm" disabled={app.status === "approved"} onClick={() => actions.approve(app)}>
-              <CheckCircle2 /> Approve
-            </Button>
             <Button variant="destructive" size="sm" disabled={app.status === "rejected"} onClick={() => actions.reject(app)}>
-              <XCircle /> Reject
+              <XCircle aria-hidden /> Reject
             </Button>
-            <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label="Delete application" title="Delete" onClick={() => actions.remove(app)}>
-              <Trash2 />
+            <Button variant="default" size="sm" disabled={app.status === "approved"} onClick={() => actions.approve(app)}>
+              <CheckCircle2 aria-hidden /> Approve
             </Button>
           </div>
         </div>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <InfoCard title="Personal Information" icon={User}>
             <InfoGrid
               items={[
@@ -180,7 +193,7 @@ export function ApplicationDetails() {
           <DocumentsCard app={app} />
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <StatusCard app={app} />
           <TimelineCard app={app} />
         </div>

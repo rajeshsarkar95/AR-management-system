@@ -233,10 +233,21 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
   return (
     <FormProvider {...methods}>
       <div ref={topRef} className="scroll-mt-24" />
-      <Card className="mb-6">
-        <CardContent>
+      <Card className="mb-6 gap-0 overflow-hidden rounded-2xl py-0 shadow-sm">
+        <CardContent className="px-4 py-5 sm:px-6">
           <Stepper current={step} furthest={furthest} onSelect={jumpTo} />
         </CardContent>
+        <div
+          role="progressbar"
+          aria-label="Form progress"
+          aria-valuemin={1}
+          aria-valuemax={FORM_STEPS.length}
+          aria-valuenow={step + 1}
+          aria-valuetext={`Step ${step + 1} of ${FORM_STEPS.length}`}
+          className="h-1 bg-muted"
+        >
+          <div className="h-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${((step + 1) / FORM_STEPS.length) * 100}%` }} />
+        </div>
       </Card>
 
       <form
@@ -247,11 +258,14 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
           else void next();
         }}
       >
-        <Card className="gap-0 py-0">
-          <CardHeader className="flex-row items-start justify-between gap-4 border-b py-5">
-            <div className="space-y-1.5">
-              <CardTitle className="text-lg">
-                {step + 1}. {step === LAST ? "Review & submit" : `${current.title} details`}
+        <Card className="gap-0 overflow-hidden rounded-2xl py-0 shadow-sm">
+          <CardHeader className="flex flex-row items-start justify-between gap-4 border-b px-5 py-5 sm:px-6">
+            <div className="min-w-0 space-y-1.5">
+              <p className="text-xs font-medium tabular-nums text-primary">
+                Step {step + 1} of {FORM_STEPS.length}
+              </p>
+              <CardTitle className="text-lg font-semibold tracking-tight sm:text-xl">
+                {step === LAST ? "Review & submit" : `${current.title} details`}
               </CardTitle>
               <CardDescription>
                 {step === LAST
@@ -262,18 +276,18 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
               </CardDescription>
             </div>
             {mode === "create" && (
-              <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setDiscardOpen(true)}>
-                <RotateCcw /> Clear
+              <Button type="button" variant="ghost" size="sm" className="shrink-0 text-muted-foreground" onClick={() => setDiscardOpen(true)}>
+                <RotateCcw aria-hidden /> Clear
               </Button>
             )}
           </CardHeader>
-          <CardContent className="py-6">{body}</CardContent>
-          <div className="flex flex-col-reverse gap-3 border-t bg-muted/30 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <CardContent className="px-5 py-6 sm:px-6">{body}</CardContent>
+          <div className="flex flex-col-reverse gap-3 border-t bg-muted/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <Button type="button" variant="outline" onClick={() => (step === 0 ? router.back() : back())} disabled={submitting}>
-              <ArrowLeft /> {step === 0 ? "Cancel" : "Previous"}
+              <ArrowLeft aria-hidden /> {step === 0 ? "Cancel" : "Previous"}
             </Button>
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
-              {mode === "create" && <span className="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex"><Save className="size-3.5" /> Draft saved automatically</span>}
+              {mode === "create" && <span className="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex"><Save aria-hidden className="size-3.5" /> Draft saved automatically</span>}
               {returnToReview && step !== LAST && (
                 <Button type="submit" variant="secondary">
                   Save & back to review
@@ -281,13 +295,13 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
               )}
               {step === LAST ? (
                 <Button type="submit" size="lg" disabled={submitting}>
-                  {submitting ? <Loader2 className="animate-spin" /> : <Send />}
+                  {submitting ? <Loader2 aria-hidden className="animate-spin" /> : <Send aria-hidden />}
                   {submitting ? "Submitting…" : mode === "edit" ? "Save changes" : "Submit application"}
                 </Button>
               ) : (
                 !returnToReview && (
                   <Button type="submit">
-                    Next <ArrowRight />
+                    Next <ArrowRight aria-hidden />
                   </Button>
                 )
               )}

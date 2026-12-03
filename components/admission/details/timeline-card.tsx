@@ -13,32 +13,38 @@ const KIND: Record<TimelineKind, { icon: React.ComponentType<{ className?: strin
   rejected: { icon: XCircle, tone: "bg-destructive/15 text-destructive" },
 };
 
-export function TimelineCard({ app }: { app: Application }){
-
+export function TimelineCard({ app }: { app: Application }) {
   const events = [...app.timeline].sort((a, b) => b.at.localeCompare(a.at));
 
   return (
     <InfoCard title="Application Timeline" icon={History}>
-      <ol className="relative space-y-5">
-        <span className="absolute top-2 bottom-2 left-4 w-px bg-border" aria-hidden />
-        {events.map((e) =>{
-          const k = KIND[e.kind];
-          return (
-            <li key={e.id} className="relative flex gap-3.5">
-              <span className={cn("z-10 flex size-8 shrink-0 items-center justify-center rounded-full ring-4 ring-card", k.tone)}>
-                <k.icon className="size-4" />
-              </span>
-              <div className="min-w-0 pt-0.5">
-                <div className="text-sm font-medium">{e.title}</div>
-                {e.description && <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{e.description}</p>}
-                <p className="mt-1 text-xs text-muted-foreground/80">
-                  {formatDateTime(e.at)} · {e.by}
-                </p>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+      {events.length === 0 ? (
+        <p className="py-4 text-center text-sm text-muted-foreground">No activity recorded yet.</p>
+      ) : (
+        <ol>
+          {events.map((e) => {
+            const k = KIND[e.kind];
+            return (
+              <li key={e.id} className="group relative flex gap-3.5 pb-6 last:pb-0">
+                {/* Connector to the next event; hidden on the last one */}
+                <span aria-hidden className="absolute bottom-0 left-4 top-8 w-px bg-border group-last:hidden" />
+                <span className="size-8 shrink-0 rounded-full bg-card">
+                  <span className={cn("flex size-8 items-center justify-center rounded-full", k.tone)}>
+                    <k.icon className="size-4" />
+                  </span>
+                </span>
+                <div className="min-w-0 pt-1">
+                  <div className="text-sm font-medium leading-snug">{e.title}</div>
+                  {e.description && <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">{e.description}</p>}
+                  <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
+                    <time dateTime={e.at}>{formatDateTime(e.at)}</time> · {e.by}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </InfoCard>
   );
 }

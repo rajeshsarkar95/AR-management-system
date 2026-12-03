@@ -12,52 +12,64 @@ const COLORS = { pending: "var(--chart-1)", under_review: "var(--chart-2)", appr
 export function StatusBreakdown({ apps, loading }: { apps: Application[]; loading?: boolean }) {
   const data = STATUSES.map((s) => ({ status: s, name: STATUS_META[s].label, value: apps.filter((a) => a.status === s).length }));
   const total = apps.length;
-  const decided = data.find((d) => d.status === "approved")!.value + data.find((d) => d.status === "rejected")!.value;
-  const approvalRate = decided ? Math.round((data.find((d) => d.status === "approved")!.value / decided) * 100) : 0;
+  const approved = data.find((d) => d.status === "approved")!.value;
+  const decided = approved + data.find((d) => d.status === "rejected")!.value;
+  const approvalRate = decided ? Math.round((approved / decided) * 100) : null;
+  // Empty statuses are left out of the ring so they don't add stray gaps.
+  const slices = data.filter((d) => d.value > 0);
 
   return (
-    <Card className="h-full">
+    <Card className="h-full rounded-2xl shadow-sm">
       <CardHeader>
-        <CardTitle>Status breakdown</CardTitle>
+        <CardTitle className="text-base font-semibold tracking-tight">Status breakdown</CardTitle>
         <CardDescription>Share of applications by decision stage</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="flex flex-1 flex-col justify-between gap-5">
         {loading ? (
-          <Skeleton className="mx-auto size-44 rounded-full" />
+          <Skeleton className="mx-auto size-48 rounded-full" />
         ) : (
-          <div className="relative mx-auto size-44">
-            <PieChart width={176} height={176}>
-                <Pie
-                  isAnimationActive={false}
-                  data={total ? data : [{ status: "pending", name: "None", value: 1 }]}
-                  dataKey="value"
-                  innerRadius={56}
-                  outerRadius={80}
-                  paddingAngle={total ? 3 : 0}
-                  stroke="none"
-                  cornerRadius={4}
-                >
-                  {(total ? data : [{ status: "pending" as const }]).map((d) => (
-                    <Cell key={d.status} fill={total ? COLORS[d.status] : "var(--muted)"} />
-                  ))}
-                </Pie>
+          <div
+            role="img"
+            aria-label={approvalRate === null ? "No decisions yet" : `Approval rate ${approvalRate}%: ${approved} approved of ${decided} decided`}
+            className="relative mx-auto size-48"
+          >
+            <PieChart width={192} height={192}>
+              <Pie
+                isAnimationActive={false}
+                data={slices.length ? slices : [{ status: "pending", name: "None", value: 1 }]}
+                dataKey="value"
+                innerRadius={68}
+                outerRadius={90}
+                startAngle={90}
+                endAngle={-270}
+                paddingAngle={slices.length > 1 ? 2 : 0}
+                stroke="none"
+                cornerRadius={4}
+              >
+                {slices.length ? (
+                  slices.map((d) => <Cell key={d.status} fill={COLORS[d.status]} />)
+                ) : (
+                  <Cell fill="var(--muted)" />
+                )}
+              </Pie>
             </PieChart>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <div className="text-2xl font-semibold tabular-nums">{approvalRate}%</div>
-              <div className="text-[11px] text-muted-foreground">approval rate</div>
+              <div className="text-3xl font-semibold tabular-nums tracking-tight">{approvalRate === null ? "—" : `${approvalRate}%`}</div>
+              <div className="text-xs text-muted-foreground">approval rate</div>
+              <div className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">{decided ? `${approved} of ${decided} decided` : "no decisions yet"}</div>
             </div>
           </div>
         )}
-        <ul className="space-y-2.5">
+        <ul className="divide-y rounded-xl border">
           {data.map((d) => (
-            <li key={d.status} className="flex items-center justify-between text-sm">
+            <li key={d.status} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
               <span className="flex items-center gap-2 text-muted-foreground">
-                <span className="size-2.5 rounded-sm" style={{ background: COLORS[d.status] }} />
+                <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: COLORS[d.status] }} />
                 {d.name}
               </span>
-              <span className="font-medium tabular-nums">
+              <span className="flex items-center font-semibold tabular-nums">
                 {loading ? "–" : d.value}
-                <span className="ml-1.5 text-xs font-normal text-muted-foreground">{!loading && total ? `${Math.round((d.value / total) * 100)}%` : ""}</span>
+                <span className="ml-2 w-10 text-right text-xs font-normal text-muted-foreground">{!loading && total ? `${Math.round((d.value / total) * 100)}%` : ""}</span>
               </span>
             </li>
           ))}

@@ -2,12 +2,17 @@
 
 import * as React from "react";
 import { Controller, useFormContext, type FieldPath } from "react-hook-form";
+import { AlertCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { AdmissionFormValues } from "@/lib/admission/schema";
 
 type Name = FieldPath<AdmissionFormValues>;
+
+// Shared look for text inputs and select triggers.
+const CONTROL =
+  "w-full rounded-lg bg-card shadow-sm transition-colors hover:border-primary/40 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70 aria-[invalid=true]:border-destructive aria-[invalid=true]:bg-destructive/5";
 
 export function Field({
   label,
@@ -31,17 +36,25 @@ export function Field({
   const id = `f-${name}`;
   const msgId = `${id}-msg`;
   return (
-    <div className={className}>
-      <Label htmlFor={id} className="mb-2">
-        {label} {required && <span className="text-destructive">*</span>}
+    <div className={`min-w-0 ${className ?? ""}`}>
+      <Label htmlFor={id} className="mb-2 gap-1 text-sm font-medium text-foreground">
+        {label}
+        {required && (
+          <span aria-hidden className="text-destructive">
+            *
+          </span>
+        )}
       </Label>
-      {children({ id, invalid: !!err, describedBy: err ? msgId : undefined })}
+      {children({ id, invalid: !!err, describedBy: err?.message || hint ? msgId : undefined })}
       {err?.message ? (
-        <p id={msgId} role="alert" className="mt-1.5 text-xs text-destructive">
+        <p id={msgId} role="alert" className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-destructive">
+          <AlertCircle aria-hidden className="mt-px size-3.5 shrink-0" />
           {err.message}
         </p>
       ) : hint ? (
-        <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p>
+        <p id={msgId} className="mt-1.5 text-xs text-muted-foreground">
+          {hint}
+        </p>
       ) : null}
     </div>
   );
@@ -81,6 +94,8 @@ export function TextField({
           inputMode={inputMode}
           maxLength={maxLength}
           max={max}
+          className={`h-10 ${CONTROL}`}
+          aria-required={required ?? true}
           aria-invalid={invalid}
           aria-describedby={describedBy}
           {...register(name as Exclude<Name, "photo">)}
@@ -127,12 +142,19 @@ export function SelectField({
               }}
               disabled={disabled}
             >
-              <SelectTrigger id={id} aria-invalid={invalid} aria-describedby={describedBy} onBlur={field.onBlur}>
+              <SelectTrigger
+                id={id}
+                className={`data-[size=default]:h-10 h-10 ${CONTROL}`}
+                aria-required={required ?? true}
+                aria-invalid={invalid}
+                aria-describedby={describedBy}
+                onBlur={field.onBlur}
+              >
                 <SelectValue placeholder={placeholder} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="rounded-xl shadow-lg">
                 {options.map((o) => (
-                  <SelectItem key={o} value={o}>
+                  <SelectItem key={o} value={o} className="cursor-pointer rounded-lg py-2">
                     {o}
                   </SelectItem>
                 ))}

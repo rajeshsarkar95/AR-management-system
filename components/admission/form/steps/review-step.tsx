@@ -22,27 +22,30 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border">
-      <header className="flex items-center justify-between border-b bg-muted/40 px-4 py-2.5">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <Icon className="size-4 text-primary" /> {title}
+    <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <header className="flex items-center justify-between gap-3 border-b bg-muted/40 px-4 py-3 sm:px-5">
+        <h3 className="flex items-center gap-3 text-sm font-semibold">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+            <Icon className="size-4" />
+          </span>
+          {title}
         </h3>
         <Button type="button" variant="ghost" size="sm" onClick={onEdit} aria-label={`Edit ${title}`}>
           <Pencil /> Edit
         </Button>
       </header>
-      <div className="p-4">{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }
 
 function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
   return (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+    <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
       {rows.map(([k, v]) => (
         <div key={k} className="min-w-0">
           <dt className="text-xs text-muted-foreground">{k}</dt>
-          <dd className="text-sm font-medium break-words">{v || "—"}</dd>
+          <dd className="mt-0.5 break-words text-sm font-medium">{v || "—"}</dd>
         </div>
       ))}
     </dl>
@@ -61,9 +64,9 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
   return (
     <div className="space-y-4">
       <Section title="Personal details" icon={User} onEdit={() => goTo(0)}>
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <StudentAvatar name={v.fullName || "Student"} src={v.photo?.dataUrl} className="size-20 rounded-xl text-xl [&>*]:rounded-xl" />
-          <div className="flex-1">
+        <div className="flex flex-col gap-5 sm:flex-row">
+          <StudentAvatar name={v.fullName || "Student"} src={v.photo?.dataUrl} className="size-20 shrink-0 rounded-xl text-xl [&>*]:rounded-xl" />
+          <div className="min-w-0 flex-1">
             <Rows
               rows={[
                 ["Full name", v.fullName],
@@ -115,13 +118,13 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
 
       <Section title="Documents" icon={FileCheck2} onEdit={() => goTo(4)}>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {[{ k: "photo", label: "Student Photograph", file: v.photo }, ...DOCUMENT_KEYS.map((k) => ({ k, label: DOCUMENT_META[k].label, file: v[k] }))].map(({ k, label, file }) => (
-            <li key={k} className="flex items-center gap-2.5 rounded-lg bg-muted/50 px-3 py-2 text-sm">
-              {file ? <FileCheck2 className="size-4 shrink-0 text-success" /> : <FileX2 className="size-4 shrink-0 text-muted-foreground" />}
+          {[{ k: "photo", label: "Student Photograph", required: true, file: v.photo }, ...DOCUMENT_KEYS.map((k) => ({ k, label: DOCUMENT_META[k].label, required: DOCUMENT_META[k].required, file: v[k] }))].map(({ k, label, required, file }) => (
+            <li key={k} className={cn("flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm", !file && "border-dashed", !file && required && "border-destructive/50 bg-destructive/5")}>
+              {file ? <FileCheck2 aria-hidden className="size-4 shrink-0 text-success" /> : <FileX2 aria-hidden className={cn("size-4 shrink-0", required ? "text-destructive" : "text-muted-foreground")} />}
               <div className="min-w-0">
                 <div className="font-medium">{label}</div>
-                <div className={cn("truncate text-xs", file ? "text-muted-foreground" : "text-muted-foreground/70")}>
-                  {file ? `${file.name} · ${formatFileSize(file.size)}` : "Not provided"}
+                <div className={cn("truncate text-xs", !file && required ? "text-destructive" : "text-muted-foreground")}>
+                  {file ? `${file.name} · ${formatFileSize(file.size)}` : required ? "Required · not provided" : "Not provided"}
                 </div>
               </div>
             </li>
@@ -129,7 +132,7 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
         </ul>
       </Section>
 
-      <div className={cn("rounded-xl border p-4", declErr && "border-destructive/60 bg-destructive/5")}>
+      <div className={cn("rounded-2xl border bg-card p-4 shadow-sm sm:p-5", declErr && "border-destructive/60 bg-destructive/5")}>
         <Controller
           control={control}
           name="declaration"
@@ -140,7 +143,8 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
                 checked={field.value}
                 onChange={(e) => field.onChange(e.target.checked)}
                 aria-invalid={!!declErr}
-                className="mt-0.5"
+                aria-describedby={declErr ? "declaration-error" : undefined}
+                className="mt-0.5 shrink-0"
               />
               <span className="text-sm leading-relaxed">
                 I hereby declare that the information and documents provided in this application are true and complete to the best of my knowledge. I understand that any false
@@ -150,7 +154,7 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
           )}
         />
         {declErr && (
-          <p role="alert" className="mt-2 pl-7 text-xs text-destructive">
+          <p id="declaration-error" role="alert" className="mt-2 pl-7 text-xs text-destructive">
             {declErr}
           </p>
         )}
