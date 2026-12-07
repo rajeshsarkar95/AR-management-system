@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import { apiRequest } from '@/lib/api'
+import { classDisplayName } from '@/lib/classes'
 import { Plus, X, Trash2, Bell, Loader2, Pencil } from 'lucide-react'
 
 interface ClassOption {
@@ -40,8 +41,8 @@ interface NoticeForm {
 const EMPTY_FORM: NoticeForm = { title: '', content: '', priority: 'medium', target: 'all', sms: false }
 
 function classLabel(value: string | ClassOption): string {
-  if (typeof value === 'string') return value
-  return `${value.name}${value.section ? `-${value.section}` : ''}`
+  if (typeof value === 'string') return classDisplayName(value)
+  return classDisplayName(value, true)
 }
 
 function mapNotice(notice: ApiNotice): Notice {
@@ -244,7 +245,7 @@ export default function NoticesPage() {
                   <select className="form-control" value={form.target} onChange={(event) => setForm({ ...form, target: event.target.value })}>
                     <option value="all">All parents</option>
                     {classes.map((item) => (
-                      <option key={item._id} value={item._id}>{classLabel(item)}</option>
+                      <option key={item._id} value={item._id}>{classDisplayName(item, true)}</option>
                     ))}
                   </select>
                 </div>

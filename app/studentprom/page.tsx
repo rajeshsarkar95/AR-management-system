@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import StudentWorkspace from '@/components/students/StudentWorkspace'
 import { apiRequest } from '@/lib/api'
+import { classDisplayName } from '@/lib/classes'
 
 interface Student {
   _id: string
@@ -27,7 +28,7 @@ type Decision = 'promote' | 'retain'
 interface PendingPromotion { decision: Decision; classId: string }
 
 const label = (value: string | { name: string; section?: string }) =>
-  typeof value === 'string' ? value : `${value.name}${value.section ? `-${value.section}` : ''}`
+  typeof value === 'string' ? classDisplayName(value) : classDisplayName(value, true)
 
 function nextClassId(student: Student, classes: ClassOption[]) {
   const currentId = typeof student.class === 'string' ? student.class : student.class?._id
@@ -168,7 +169,7 @@ export default function StudentPromotionPage() {
                   <td>{student.name}<div style={{ fontSize: 12, color: '#64748b' }}>{student.rollNumber}</div></td>
                   <td>{label(student.class)}</td>
                   <td><select className="form-control" value={decision.decision} onChange={(event) => setDecisions((current) => ({ ...current, [student._id]: { ...decision, decision: event.target.value as Decision } }))}><option value="promote">Promote</option><option value="retain">Retain</option></select></td>
-                  <td><select className="form-control" value={decision.classId} disabled={decision.decision === 'retain'} onChange={(event) => setDecisions((current) => ({ ...current, [student._id]: { ...decision, classId: event.target.value } }))}><option value="">Select class</option>{classes.map((item) => <option key={item._id} value={item._id}>{label(item)}</option>)}</select></td>
+                  <td><select className="form-control" value={decision.classId} disabled={decision.decision === 'retain'} onChange={(event) => setDecisions((current) => ({ ...current, [student._id]: { ...decision, classId: event.target.value } }))}><option value="">Select class</option>{classes.map((item) => <option key={item._id} value={item._id}>{classDisplayName(item, true)}</option>)}</select></td>
                 </tr>
               }) : <tr><td colSpan={5} style={{ textAlign: 'center', padding: 24 }}>No students match this filter.</td></tr>}</tbody>
             </table>

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import { apiRequest } from '@/lib/api'
+import { classDisplayName } from '@/lib/classes'
 import { Save, Loader2 } from 'lucide-react'
 
 type Status = 'present' | 'absent' | 'late'
@@ -146,7 +147,7 @@ export default function AttendancePage() {
               <select className="form-control" value={selectedClassId} onChange={(event) => setSelectedClassId(event.target.value)} disabled={loading && classes.length === 0}>
                 {classes.map((item) => (
                   <option key={item._id} value={item._id}>
-                    {item.name}{item.section ? `-${item.section}` : ''}
+                    {classDisplayName(item, true)}
                   </option>
                 ))}
               </select>

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import { apiRequest } from '@/lib/api'
+import { classDisplayName } from '@/lib/classes'
 import { Send, MessageSquare } from 'lucide-react'
 
 interface ClassOption {
@@ -187,7 +188,7 @@ export default function SMSPage() {
                   {form.to === 'class' && (
                     <select style={{ padding: '8px 12px', borderRadius: 8, border: 'none', background: 'rgba(255,255,255,0.15)', color: '#fff', fontSize: 13, fontFamily: 'Plus Jakarta Sans, sans-serif' }}
                       value={form.class} onChange={e => setForm({...form, class: e.target.value})}>
-                      {classes.map((item) => <option key={item._id} value={item._id}>{item.name}{item.section ? `-${item.section}` : ''}</option>)}
+                      {classes.map((item) => <option key={item._id} value={item._id}>{classDisplayName(item, true)}</option>)}
                     </select>
                   )}
                   {form.to === 'individual' && (

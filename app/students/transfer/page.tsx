@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import StudentWorkspace from '@/components/students/StudentWorkspace'
 import { apiRequest } from '@/lib/api'
+import { classDisplayName } from '@/lib/classes'
 
 interface Student {
   _id: string
@@ -24,7 +25,7 @@ interface TransferRecord {
   session?: string
 }
 const label = (value?: string | { name: string; section?: string }) =>
-  !value ? '—' : typeof value === 'string' ? value : `${value.name}${value.section ? `-${value.section}` : ''}`
+  !value ? '—' : typeof value === 'string' ? classDisplayName(value) : classDisplayName(value, true)
 
 export default function StudentTransferPage() {
   const [students, setStudents] = useState<Student[]>([])
@@ -115,7 +116,7 @@ export default function StudentTransferPage() {
           <div className="grid-2">
             <div className="form-group"><label className="form-label">Student</label><select className="form-control" value={studentId} onChange={(event) => setStudentId(event.target.value)}><option value="">Select student</option>{students.map((student) => <option key={student._id} value={student._id}>{student.name} · {student.rollNumber}</option>)}</select></div>
             <div className="form-group"><label className="form-label">Current class</label><input className="form-control" value={label(currentStudent?.class)} readOnly /></div>
-            <div className="form-group"><label className="form-label">Destination class</label><select className="form-control" value={classId} onChange={(event) => setClassId(event.target.value)}><option value="">Select class</option>{classes.filter((item) => item._id !== currentClassId).map((item) => <option key={item._id} value={item._id}>{label(item)}</option>)}</select></div>
+            <div className="form-group"><label className="form-label">Destination class</label><select className="form-control" value={classId} onChange={(event) => setClassId(event.target.value)}><option value="">Select class</option>{classes.filter((item) => item._id !== currentClassId).map((item) => <option key={item._id} value={item._id}>{classDisplayName(item, true)}</option>)}</select></div>
             <div className="form-group"><label className="form-label">Academic session</label><input className="form-control" value={session || currentStudent?.session || ''} onChange={(event) => setSession(event.target.value)} /></div>
             <div className="form-group"><label className="form-label">Effective date</label><input className="form-control" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></div>
             <div className="form-group"><label className="form-label">Transfer notes</label><input className="form-control" value={notes} onChange={(event) => setNotes(event.target.value)} /></div>

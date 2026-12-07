@@ -2,15 +2,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import { apiRequest } from '@/lib/api';
+import { classDisplayName } from '@/lib/classes';
 import { Plus, X, Pencil, Trash2, AlertTriangle } from 'lucide-react';
 
-const CLASS_GROUPS = [
-  { label: 'Pre-Primary',              classes: ['NC', 'LKG', 'UKG']},
-  { label: 'Primary (1–5)',            classes: ['1-A','1-B','2-A','2-B','3-A','3-B','4-A','4-B','5-A','5-B']},
-  { label: 'Middle (6–8)',             classes: ['6-A','6-B','7-A','7-B','8-A','8-B']},
-  { label: 'Secondary (9–10)',         classes: ['9-A','9-B','10-A','10-B']},
-  { label: 'Senior Secondary (11–12)', classes: ['11-A','11-B','12-A','12-B']},
-];
 
 interface Exam {
   id: string;
@@ -118,6 +112,7 @@ function mapApiResult(result: ApiResult): ResultRow {
 
 export default function ExamsPage() {
   const [exams, setExams] = useState<Exam[]>([]);
+  const [classOptions, setClassOptions] = useState<Array<{ _id: string; name: string; section?: string; displayName?: string }>>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -162,6 +157,11 @@ export default function ExamsPage() {
   };
 
   useEffect(() => { fetchExams(); }, []);
+  useEffect(() => {
+    apiRequest<{ data: Array<{ _id: string; name: string; section?: string; displayName?: string }> }>('/classes')
+      .then(({ data }) => setClassOptions(data))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load classes'));
+  }, []);
   const loadResults = useCallback(async () => {
     setResultsLoading(true);
     setError(null);
@@ -376,13 +376,10 @@ export default function ExamsPage() {
           value={form.class}
           onChange={(e) => setForm({ ...form, class: e.target.value })}
         >
-          {CLASS_GROUPS.map((group) => (
-            <optgroup key={group.label} label={group.label}>
-              {group.classes.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </optgroup>
-          ))}
+          {classOptions.map((item) => {
+            const value = item.name + (item.section ? '-' + item.section : '');
+            return <option key={item._id} value={value}>{classDisplayName(item, true)}</option>;
+          })}
         </select>
       </div>
       <div className="form-group">
@@ -691,7 +688,7 @@ export default function ExamsPage() {
                       <label className="form-label">Class</label>
                       <select className="form-control" value={resultForm.class} onChange={(event) => setResultForm({ ...resultForm, class: event.target.value })}>
                         <option value="">Select class</option>
-                        {resultLookups.classes.map((item) => <option key={item._id} value={item._id}>{item.name}{item.section ? `-${item.section}` : ''}</option>)}
+                        {resultLookups.classes.map((item) => <option key={item._id} value={item._id}>{classDisplayName(item, true)}</option>)}
                       </select>
                     </div>
                     <div className="form-group">

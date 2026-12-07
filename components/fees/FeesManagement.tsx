@@ -2,6 +2,7 @@
 import {Fragment,useState,useEffect,useCallback} from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import { apiRequest } from '@/lib/api';
+import { classDisplayName } from '@/lib/classes';
 import Link from 'next/link';
 import {Search,CheckCircle,X,Plus,Pencil,Trash2,AlertTriangle,Loader2,ChevronLeft,ChevronRight,Download,HandCoins,Receipt,Bell,Save} from 'lucide-react';
 
@@ -1063,7 +1064,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
             <option value="">— Select Class —</option>
             {classes.map((c) => (
               <option key={c._id} value={c._id}>
-                {c.name}{c.section ? ` — ${c.section}` : ''}
+                {classDisplayName(c, true)}
               </option>
             ))}
           </select>
@@ -1207,7 +1208,7 @@ export function FeesManagementPage({view = 'records'}:{view?:FeeView}){
             <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
               <label className="fee-form-label">Class
                 <select className="form-control" value={structureForm.class} onChange={(e) => setStructureForm((prev) => ({...prev,class:e.target.value}))}>
-                  <option value="">Select class</option>{classes.map((cls) => <option key={cls._id} value={cls._id}>{cls.name}{cls.section ? ` — ${cls.section}` : ''}</option>)}
+                  <option value="">Select class</option>{classes.map((cls) => <option key={cls._id} value={cls._id}>{classDisplayName(cls, true)}</option>)}
                 </select>
               </label>
               <label className="fee-form-label">Academic session

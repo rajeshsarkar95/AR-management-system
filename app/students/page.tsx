@@ -3,6 +3,7 @@ import {useState,useEffect,useCallback,useMemo} from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import StudentWorkspace from '@/components/students/StudentWorkspace';
 import { apiRequest } from '@/lib/api';
+import { classDisplayName } from '@/lib/classes';
 import {COLORS} from '@/lib/data';
 import {Plus,Search,Edit,Trash2,Eye,X,Loader2,AlertCircle,RefreshCw,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Users,UserCheck,GraduationCap,CreditCard,Clock3} from 'lucide-react';
 
@@ -105,7 +106,6 @@ const initForm = {
 }
 
 type FormState = typeof initForm
-
 const feeColor = (f:string)=>
   f === 'paid' ? 'success' : f === 'overdue' ? 'danger' : 'warning'
 const statusColor = (s:string)=>
@@ -116,9 +116,9 @@ const formatDate = (iso:string) =>{
 }
 const classLabel = (classVal:string | PopulatedClass | null, classes: ClassOption[]):string =>{
   if (!classVal) return '—'
-  if (typeof classVal === 'object') return `${classVal.name}${classVal.section ? `-${classVal.section}` : ''}`
+  if (typeof classVal === 'object') return classDisplayName(classVal, true)
   const found = classes.find(c => c._id === classVal)
-  return found ? `${found.name}${found.section ? `-${found.section}` : ''}` : classVal
+  return found ? classDisplayName(found, true) : classVal
 }
 const classId = (classVal:string | PopulatedClass | null): string =>{
   if (!classVal) return ''
@@ -130,7 +130,7 @@ const toPayload = (form: FormState)=>({
   name: form.name,
   rollNumber: form.rollNumber,
   admissionNumber: form.admissionNumber || undefined,
-  ...(isObjectId(form.class) ? {class:form.class} : {}),
+  class: isObjectId(form.class) ? form.class : null,
   section:form.section,
   dateOfBirth:form.dateOfBirth || undefined,
   gender:form.gender,
@@ -407,8 +407,8 @@ export default function StudentsPage(){
     if (!form.guardian.name.trim() || !form.guardian.phone.trim()){
       alert('Guardian name and phone are required.'); return;
     }
-    if (!isObjectId(form.class)) {
-      alert('Select a valid class before saving this student.'); return;
+    if (form.class && !isObjectId(form.class)) {
+      alert('Select a valid class or choose No Class Assigned.'); return;
     }
     setSaving(true)
     try {
@@ -742,14 +742,16 @@ export default function StudentsPage(){
                   <select className="form-control" value={form.class} onChange={e => setField('class', e.target.value)}>
                     <option value="">— No Class Assigned —</option>
                     {classes.length > 0
-                      ? classes.map(c => <option key={c._id} value={c._id}>{c.name}</option>)
+                      ? classes.map(c => <option key={c._id} value={c._id}>{classDisplayName(c)}</option>)
                       : <option disabled>No classes available</option>
                     }
                   </select>
+    
                   {classesError && (
                     <p style={{ fontSize: 11, color: '#f59e0b', marginTop: 4 }}>⚠ Classes could not be loaded.</p>
                   )}
                 </div>
+                
                 <div className="form-group">
                   <label className="form-label">Section</label>
                   <select className="form-control" value={form.section} onChange={e => setField('section', e.target.value)}>
