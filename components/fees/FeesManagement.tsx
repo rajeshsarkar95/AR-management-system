@@ -42,6 +42,7 @@ interface FeeRecord {
   status: FeeStatus
   payments?: Array<PaymentRecord>
 }
+
 interface PaymentRecord {
   _id?: string
   amount: number

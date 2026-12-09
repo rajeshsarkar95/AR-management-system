@@ -3,10 +3,11 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import { apiRequest } from '@/lib/api'
 import { COLORS } from '@/lib/data'
-import {Plus,Search,Edit,Trash2,X,Mail,Phone,Loader2,User,BookOpen,MapPin,Shield,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight} from 'lucide-react'
+import {Plus,Search,Edit,Trash2,X,Mail,Phone,Loader2,User,BookOpen,MapPin,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight} from 'lucide-react'
 
 interface Teacher {
   _id:string
+  photo?: string | null
   name:string
   fatherName:string
   motherName:string
@@ -28,6 +29,7 @@ interface Teacher {
 }
 
 interface TeacherForm {
+  photo: string
   name: string
   fatherName: string
   motherName: string
@@ -47,6 +49,7 @@ interface TeacherForm {
 }
 interface Department { _id: string; name: string; isActive: boolean }
 const initForm: TeacherForm = {
+  photo: '',
   name: '',
   fatherName: '',
   motherName: '',
@@ -65,7 +68,7 @@ const initForm: TeacherForm = {
   status: 'Active',
 }
 
-const toClassArray = (raw: string):string []=> 
+const toClassArray = (raw: string):string []=>
   raw.split(',').map(s => s.trim()).filter(Boolean)
 const toClassString = (arr: string[]): string => arr.join(',')
 const formatDobForInput = (dob: string): string =>{
@@ -100,6 +103,43 @@ const ACADEMIC_FIELDS = [
 ]
 
 const PAGE_SIZE_OPTIONS = [8, 12, 24, 48]
+
+// ---- Photo helpers ----------------------------------------------------------
+
+/** Crops to a square and shrinks the image so the saved photo stays small */
+const resizeImage = (file: File, size = 320): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = size
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return reject(new Error('Could not process the image.'))
+      const side = Math.min(img.width, img.height)
+      ctx.fillStyle = '#fff' // for transparent PNGs
+      ctx.fillRect(0, 0, size, size)
+      ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size)
+      resolve(canvas.toDataURL('image/jpeg', 0.8))
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('This image format is not supported. Use JPG or PNG.'))
+    }
+    img.src = url
+  })
+
+const TeacherAvatar = ({ name, photo, size = 48, color }: {
+  name: string; photo?: string | null; size?: number; color: string
+}) =>
+  photo ? (
+    <img src={photo} alt={name} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+  ) : (
+    <div className="avatar" style={{ width: size, height: size, fontSize: size * 0.375, background: color, flexShrink: 0 }}>
+      {name.split(' ').map(w => w[0]).join('').slice(0, 2) || '?'}
+    </div>
+  )
 
 // ---- Pagination helpers ----------------------------------------------------
 
@@ -375,6 +415,7 @@ export default function TeachersPage(){
   const openEdit = (t:Teacher)=>{
     setSelected(t)
     setForm({
+      photo: t.photo ?? '',
       name: t.name ?? '',
       fatherName: t.fatherName ?? '',
       motherName: t.motherName ?? '',
@@ -399,6 +440,7 @@ export default function TeachersPage(){
     setSaving(true)
     setError(null)
     const payload = {
+      photo: form.photo || null,
       name: form.name,
       fatherName: form.fatherName,
       motherName: form.motherName,
@@ -450,6 +492,21 @@ export default function TeachersPage(){
   }
   const f = (key: string) => (form as any)[key]
   const setF = (key: string, val: string) => setForm(prev => ({ ...prev, [key]: val }));
+
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // lets you pick the same file again
+    if (!file) return
+    setError(null)
+    if (!file.type.startsWith('image/')) { setError('Please choose an image file.'); return }
+    if (file.size > 5 * 1024 * 1024) { setError('Image must be under 5 MB.'); return }
+    try {
+      setF('photo', await resizeImage(file))
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Could not read the image.')
+    }
+  }
+
   const renderFields = (fields: typeof PERSONAL_FIELDS) =>
     fields.map(field => (
       <div key={field.key} className="form-group">
@@ -536,14 +593,12 @@ export default function TeachersPage(){
                 <div style={{ padding: 20 }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 14 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <div className="avatar" style={{ width: 48, height: 48, fontSize: 18, background: COLORS[i % COLORS.length] }}>
-                        {t.name.split(' ').map(w => w[0]).join('').slice(0,2)}
-                      </div>
+                      <TeacherAvatar name={t.name} photo={t.photo} color={COLORS[i % COLORS.length]} />
                       <div>
                         <div style={{ fontWeight: 700, fontSize: 14.5 }}>{t.name}</div>
                         <div style={{ fontSize: 12.5, color: '#7c3aed', fontWeight: 600 }}>{t.subject}</div>
                         {t.fatherName && (
-                          <div style={{ fontSize: 11.5, color: '#94a3b8' }}>S/o {t.fatherName}</div>
+                          <div style={{ fontSize: 11.5, color: '#94a3b8' }}>Father: {t.fatherName}</div>
                         )}
                       </div>
                     </div>
@@ -618,27 +673,39 @@ export default function TeachersPage(){
                 <BookOpen size={14} /> Academic
               </button>
             </div>
-            <div className="modal-body">
+            <div className="modal-body" style={{ maxHeight: '65vh', overflowY: 'auto' }}>
               {error && (
                 <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 6, padding: '8px 12px', marginBottom: 12, color: '#dc2626',fontSize:13}}>
                   {error}
                 </div>
               )}
               {activeTab === 'personal' &&(
-                <div className="grid-2">
-                  {renderFields(PERSONAL_FIELDS)}
-                  <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-                    <label className="form-label">Address</label>
-                    <textarea
-                      className="form-control"
-                      placeholder="Full residential address"
-                      value={form.address}
-                      rows={2}
-                      onChange={e => setF('address', e.target.value)}
-                      style={{ resize: 'vertical' }}
-                    />
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
+                    <TeacherAvatar name={form.name} photo={form.photo} size={72} color="#1e3a5f" />
+                    <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>
+                      {form.photo ? 'Change photo' : 'Upload photo'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} style={{ display: 'none' }} />
+                    </label>
+                    {form.photo && (
+                      <button type="button" className="btn btn-outline btn-sm" onClick={() => setF('photo', '')}>Remove</button>
+                    )}
                   </div>
-                </div>
+                  <div className="grid-2">
+                    {renderFields(PERSONAL_FIELDS)}
+                    <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                      <label className="form-label">Address</label>
+                      <textarea
+                        className="form-control"
+                        placeholder="Full residential address"
+                        value={form.address}
+                        rows={2}
+                        onChange={e => setF('address', e.target.value)}
+                        style={{ resize: 'vertical' }}
+                      />
+                    </div>
+                  </div>
+                </>
               )}
               {activeTab === 'contact' && (
                 <div className="grid-2">
