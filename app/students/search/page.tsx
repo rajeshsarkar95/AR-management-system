@@ -103,13 +103,17 @@ export default function StudentSearchPage() {
                 <thead><tr><th>Name</th><th>Roll No.</th><th>Student No.</th><th>Class</th><th>Guardian phone</th><th>Status</th><th>Profile</th></tr></thead>
                 <tbody>{students.map((student) => (
                   <tr key={student._id}>
-                    <td className="font-semibold">{student.name}</td>
+                    <td className="font-semibold">
+                      <Link href={`/students/${encodeURIComponent(student._id)}`} className="text-inherit no-underline hover:text-blue-700">
+                        {student.name}
+                      </Link>
+                    </td>
                     <td>{student.rollNumber}</td>
                     <td>{student.studentNumber || student.admissionNumber || '—'}</td>
                     <td>{typeof student.class === 'object' && student.class ? `${student.class.name}${student.class.section ? `-${student.class.section}` : ''}` : student.class || '—'}</td>
                     <td>{student.guardian?.phone || '—'}</td>
                     <td><span className={`badge ${student.status === 'active' ? 'badge-success' : student.status === 'graduated' ? 'badge-info' : 'badge-gray'}`}>{student.status}</span></td>
-                    <td><Link href="/students" className="inline-flex min-h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Open profile</Link></td>
+                    <td><Link href={`/students/${encodeURIComponent(student._id)}`} className="inline-flex min-h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Open profile</Link></td>
                   </tr>
                 ))}</tbody>
               </table>

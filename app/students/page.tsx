@@ -1,4 +1,6 @@
 'use client'
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {useState,useEffect,useCallback,useMemo} from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import StudentWorkspace from '@/components/students/StudentWorkspace';
@@ -396,6 +398,7 @@ const PaginationBar = ({
 // -----------------------------------------------------------------------------
 
 export default function StudentsPage(){
+  const router = useRouter();
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -547,7 +550,7 @@ export default function StudentsPage(){
     }
   }, [])
   const openEdit = (s: Student) => { setSelected(s); setForm(toForm(s)); setPhotoFile(null); setModal('edit') }
-  const openView = (s: Student) => { setSelected(s); setModal('view') }
+  const openView = (s: Student) => router.push(`/students/${encodeURIComponent(s._id)}`)
 
   const setField = <K extends keyof FormState>(key: K, val: FormState[K]) =>
     setForm(f => ({ ...f, [key]: val }))
@@ -657,7 +660,11 @@ export default function StudentsPage(){
                     <tr key={s._id}>
                       <td style={{ color: '#94a3b8', fontSize: 12 }}>{(currentPage - 1) * itemsPerPage + i + 1}</td>
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <Link
+                          href={`/students/${encodeURIComponent(s._id)}`}
+                          aria-label={`Open ${s.name}'s profile`}
+                          style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}
+                        >
                           <StudentAvatar name={s.name} photo={s.photo} color={COLORS[i % COLORS.length]} />
                           <div>
                             <div style={{ fontWeight: 600, fontSize: 13.5 }}>{s.name}</div>
@@ -665,7 +672,7 @@ export default function StudentsPage(){
                               {s.gender ?? '—'}{s.age != null ? ` · ${s.age}y` : ''}
                             </div>
                           </div>
-                        </div>
+                        </Link>
                       </td>
                       <td>
                         <code style={{ background: '#fef9c3', color: '#92400e', padding: '2px 6px', borderRadius: 4, fontSize: 12, fontWeight: 600 }}>

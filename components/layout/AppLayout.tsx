@@ -11,9 +11,9 @@ export default function AppLayout({ children, title, subtitle }: AppLayoutProps)
   return (
     <div className="app-layout">
       <Sidebar />
-      <div className="main-content">
+      <div className="main-content min-w-0">
         <Topbar title={title} subtitle={subtitle} />
-        <main className="page-content page-enter">
+        <main className="page-content page-enter min-w-0">
           {children}
         </main>
       </div>
