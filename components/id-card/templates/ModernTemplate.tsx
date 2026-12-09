@@ -81,9 +81,9 @@ export const ModernTemplate = forwardRef<HTMLDivElement, Props>(function ModernT
 
       <div className="flex gap-2.5 px-3.5 pt-2.5">
         <div className="h-[62px] w-[52px] shrink-0 overflow-hidden rounded-md border border-ink-200 bg-ink-100">
-          {student.photoDataUrl ? (
+          {student.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={student.photoDataUrl} alt="" className="h-full w-full object-cover" />
+            <img src={student.photoUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-[6.5px] text-ink-400">
               Photo

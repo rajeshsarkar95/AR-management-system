@@ -40,9 +40,9 @@ export const CompactTemplate = forwardRef<HTMLDivElement, Props>(function Compac
       <div className="flex h-full">
         <div className="flex w-[92px] shrink-0 flex-col items-center justify-start gap-1.5 bg-compact-base p-2 pt-3">
           <div className="h-[58px] w-[52px] overflow-hidden rounded-sm border border-white/30 bg-white/10">
-            {student.photoDataUrl ? (
+            {student.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={student.photoDataUrl} alt="" className="h-full w-full object-cover" />
+              <img src={student.photoUrl} alt="" className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-[6px] text-white/60">
                 Photo

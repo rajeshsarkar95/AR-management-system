@@ -27,7 +27,8 @@ export interface Student {
   guardianPhone: string;
   address: string;
   validThrough: string; // e.g. "06/2027"
-  photoDataUrl?: string;
+  photoUrl?: string;
+  photoPublicId?: string;
 }
 
 export const emptyStudent = (): Student => ({
@@ -44,7 +45,7 @@ export const emptyStudent = (): Student => ({
   guardianPhone: "",
   address: "",
   validThrough: "",
-  photoDataUrl: undefined,
+  photoUrl: undefined,
 });
 
 export const defaultSchoolInfo: SchoolInfo = {

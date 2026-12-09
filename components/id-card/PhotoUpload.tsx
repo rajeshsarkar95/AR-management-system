@@ -1,23 +1,71 @@
 "use client";
 
 import { useRef } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { apiRequest } from "@/lib/api";
 
 interface Props {
   value?: string;
-  onChange: (dataUrl: string | undefined) => void;
+  publicId?: string;
+  onChange: (photo: { url: string; publicId: string } | undefined) => void;
   label?: string;
 }
 
-export function PhotoUpload({ value, onChange, label = "Photo" }: Props) {
+export function PhotoUpload({ value, publicId, onChange, label = "Photo" }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleFile = (file: File | undefined) => {
+  const handleFile = async (file: File | undefined) => {
+    if (inputRef.current) inputRef.current.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onload = () => onChange(reader.result as string);
-    reader.readAsDataURL(file);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Photo must be under 5 MB.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const body = new FormData();
+      body.set("photo", file);
+      if (publicId) body.set("replacePublicId", publicId);
+      const result = await apiRequest<{
+        data?: { url?: string; publicId?: string };
+      }>("/id-card-photos", { method: "POST", body });
+      if (!result.data?.url || !result.data.publicId) {
+        throw new Error("The server did not return the uploaded photo.");
+      }
+      onChange({ url: result.data.url, publicId: result.data.publicId });
+    } catch (uploadError: unknown) {
+      setError(uploadError instanceof Error ? uploadError.message : "Photo upload failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    if (!publicId) {
+      onChange(undefined);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await apiRequest("/id-card-photos", {
+        method: "DELETE",
+        body: JSON.stringify({ publicId }),
+      });
+      onChange(undefined);
+    } catch (removeError: unknown) {
+      setError(removeError instanceof Error ? removeError.message : "Photo removal failed.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -40,16 +88,18 @@ export function PhotoUpload({ value, onChange, label = "Photo" }: Props) {
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            disabled={busy}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-100 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
           >
-            <ImagePlus size={14} aria-hidden="true" />
-            Upload photo
+            {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <ImagePlus size={14} aria-hidden="true" />}
+            {busy ? "Uploading…" : "Upload photo"}
           </button>
           {value && (
             <button
               type="button"
-              onClick={() => onChange(undefined)}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+              onClick={handleRemove}
+              disabled={busy}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
             >
               <Trash2 size={14} aria-hidden="true" />
               Remove
@@ -59,10 +109,12 @@ export function PhotoUpload({ value, onChange, label = "Photo" }: Props) {
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
           className="hidden"
-          onChange={(e) => handleFile(e.target.files?.[0])}
+          disabled={busy}
+          onChange={(e) => void handleFile(e.target.files?.[0])}
         />
+        {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
       </div>
     </div>
   );

@@ -76,9 +76,9 @@ export const ClassicTemplate = forwardRef<HTMLDivElement, Props>(function Classi
         <div className="my-1.5 h-[1px] w-3/4 bg-classic-line" />
 
         <div className="h-[52px] w-[46px] overflow-hidden rounded-full border-2 border-classic-base bg-white">
-          {student.photoDataUrl ? (
+          {student.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={student.photoDataUrl} alt="" className="h-full w-full object-cover" />
+            <img src={student.photoUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-[6px] text-ink-400">
               Photo

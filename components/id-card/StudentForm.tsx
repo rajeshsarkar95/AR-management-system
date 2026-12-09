@@ -29,8 +29,13 @@ export function StudentForm({ student, onChange }: Props) {
   return (
     <div className="space-y-5">
       <PhotoUpload
-        value={student.photoDataUrl}
-        onChange={(dataUrl) => onChange({ ...student, photoDataUrl: dataUrl })}
+        value={student.photoUrl}
+        publicId={student.photoPublicId}
+        onChange={(photo) => onChange({
+          ...student,
+          photoUrl: photo?.url,
+          photoPublicId: photo?.publicId,
+        })}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

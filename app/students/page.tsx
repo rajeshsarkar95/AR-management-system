@@ -127,7 +127,6 @@ const classId = (classVal:string | PopulatedClass | null): string =>{
   return classVal
 }
 const toPayload = (form: FormState)=>({
-  photo: form.photo || null,
   studentNumber: form.studentNumber || undefined,
   name: form.name,
   rollNumber: form.rollNumber,
@@ -409,6 +408,7 @@ export default function StudentsPage(){
   const [modal, setModal] = useState<'add' | 'edit' | 'view' | null>(null);
   const [selected, setSelected] = useState<Student | null>(null);
   const [form, setForm] = useState<FormState>(initForm);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
 
   // ---- Pagination state ----
   const [currentPage, setCurrentPage] = useState(1);
@@ -453,22 +453,31 @@ export default function StudentsPage(){
     setSaving(true)
     try {
       if (modal === 'add'){
+        const body = new FormData();
+        body.set('payload', JSON.stringify(toPayload(form)));
+        body.set('removePhoto', String(!form.photo && !photoFile));
+        if (photoFile) body.set('photo', photoFile);
         const json = await apiRequest<{ data?: Student }>('/students',{
           method: 'POST',
-          body: JSON.stringify(toPayload(form)),
+          body,
         })
         const created = json.data
         if (!created) throw new Error('The server did not return the created student.')
         setStudents(prev => [...prev, created])
       } else if (modal === 'edit' && selected){
+        const body = new FormData();
+        body.set('payload', JSON.stringify(toPayload(form)));
+        body.set('removePhoto', String(!form.photo && !photoFile));
+        if (photoFile) body.set('photo', photoFile);
         const json = await apiRequest<{ data?: Student }>(`/students/${encodeURIComponent(selected._id)}`,{
           method:'PUT',
-          body: JSON.stringify(toPayload(form)),
+          body,
         })
         const updated = json.data
         if (!updated) throw new Error('The server did not return the updated student.')
         setStudents(prev => prev.map(s => s._id === selected._id ? updated : s))
       }
+      setPhotoFile(null);
       setModal(null)
     } catch (err: unknown){
       alert(err instanceof Error ? err.message : 'Save failed');
@@ -528,15 +537,16 @@ export default function StudentsPage(){
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [modal, totalPages]);
 
-  const openAdd = () => { setForm(initForm); setModal('add')}
+  const openAdd = () => { setForm(initForm); setPhotoFile(null); setModal('add')}
   useEffect(() => {
     if (window.location.search.includes('register=1')) {
       setForm(initForm)
+      setPhotoFile(null)
       setModal('add')
       window.history.replaceState(null, '', '/students')
     }
   }, [])
-  const openEdit = (s: Student) => { setSelected(s); setForm(toForm(s)); setModal('edit') }
+  const openEdit = (s: Student) => { setSelected(s); setForm(toForm(s)); setPhotoFile(null); setModal('edit') }
   const openView = (s: Student) => { setSelected(s); setModal('view') }
 
   const setField = <K extends keyof FormState>(key: K, val: FormState[K]) =>
@@ -550,10 +560,11 @@ export default function StudentsPage(){
     const file = e.target.files?.[0]
     e.target.value = '' // lets you pick the same file again
     if (!file) return
-    if (!file.type.startsWith('image/')) { alert('Please choose an image file.'); return }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { alert('Please choose a JPG, PNG, or WebP image.'); return }
     if (file.size > 5 * 1024 * 1024) { alert('Image must be under 5 MB.'); return }
     try {
       setField('photo', await resizeImage(file))
+      setPhotoFile(file)
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Could not read the image.')
     }
@@ -734,7 +745,7 @@ export default function StudentsPage(){
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} style={{ display: 'none' }} />
                 </label>
                 {form.photo && (
-                  <button type="button" className="btn btn-outline btn-sm" onClick={() => setField('photo', '')}>Remove</button>
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => { setField('photo', ''); setPhotoFile(null) }}>Remove</button>
                 )}
               </div>
 
