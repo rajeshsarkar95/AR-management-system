@@ -331,7 +331,7 @@ export default function Sidebar() {
         <Link
           href="/login"
           className="nav-v2-link"
-          style={{ color: '#f87171' }}
+          style={{ color: '#b91c1c' }}
           onClick={() => {
             for (const storage of [window.localStorage,window.sessionStorage]) {
               for (const key of ['token','accessToken','authToken','user','auth','accountRole']) {
@@ -340,7 +340,7 @@ export default function Sidebar() {
             }
           }}
         >
-          <span className="nav-v2-icon-badge" style={{ background: '#7f1d1d' }}>
+          <span className="nav-v2-icon-badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
             <LogOut size={16} />
           </span>
           <span className="nav-v2-label-text">Logout</span>
