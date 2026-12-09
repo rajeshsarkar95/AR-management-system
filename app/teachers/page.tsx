@@ -4,29 +4,29 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import { apiRequest } from '@/lib/api'
 import { COLORS } from '@/lib/data'
-import {Plus,Search,Edit,Eye,Trash2,X,Mail,Phone,Loader2,User,BookOpen,GraduationCap,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight} from 'lucide-react'
+import { Plus, Search, Edit, Eye, Trash2, X, Mail, Phone, Loader2, User, BookOpen, GraduationCap, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 
 interface Teacher {
-  _id:string
+  _id: string
   photo?: string | null
-  name:string
-  fatherName:string
-  motherName:string
-  dob:string
-  caste:string
-  religion:string
-  address:string
-  aadharNumber:string
-  subject:string
+  name: string
+  fatherName: string
+  motherName: string
+  dob: string
+  caste: string
+  religion: string
+  address: string
+  aadharNumber: string
+  subject: string
   department?: string
-  classes:string[]
-  phone:string
-  email:string
-  qualification:string
-  experience:string
-  status:string
-  createdAt?:string
-  updatedAt?:string
+  classes: string[]
+  phone: string
+  email: string
+  qualification: string
+  experience: string
+  status: string
+  createdAt?: string
+  updatedAt?: string
 }
 
 interface TeacherForm {
@@ -69,10 +69,10 @@ const initForm: TeacherForm = {
   status: 'Active',
 }
 
-const toClassArray = (raw: string):string []=>
+const toClassArray = (raw: string): string[] =>
   raw.split(',').map(s => s.trim()).filter(Boolean)
 const toClassString = (arr: string[]): string => arr.join(',')
-const formatDobForInput = (dob: string): string =>{
+const formatDobForInput = (dob: string): string => {
   if (!dob) return ''
   try {
     return new Date(dob).toISOString().split('T')[0]
@@ -82,24 +82,24 @@ const formatDobForInput = (dob: string): string =>{
 }
 
 const PERSONAL_FIELDS = [
-  { label: 'Full Name', key: 'name', type: 'text', placeholder: 'Teacher full name', required:true},
-  { label: 'Father\'s Name', key: 'fatherName', type: 'text', placeholder: 'Father\'s full name'},
-  { label: 'Mother\'s Name', key: 'motherName', type: 'text', placeholder: 'Mother\'s full name'},
-  { label: 'Date of Birth', key: 'dob', type: 'date', placeholder: ''},
-  { label: 'Caste', key: 'caste', type: 'text', placeholder: 'e.g. General, OBC, SC, ST'},
-  { label: 'Religion', key: 'religion', type: 'text', placeholder: 'e.g. Hindu, Muslim, Christian'},
-  { label: 'Aadhaar Number', key: 'aadharNumber', type: 'text', placeholder: '12-digit Aadhaar number'},
+  { label: 'Full Name', key: 'name', type: 'text', placeholder: 'Teacher full name', required: true },
+  { label: 'Father\'s Name', key: 'fatherName', type: 'text', placeholder: 'Father\'s full name' },
+  { label: 'Mother\'s Name', key: 'motherName', type: 'text', placeholder: 'Mother\'s full name' },
+  { label: 'Date of Birth', key: 'dob', type: 'date', placeholder: '' },
+  { label: 'Caste', key: 'caste', type: 'text', placeholder: 'e.g. General, OBC, SC, ST' },
+  { label: 'Religion', key: 'religion', type: 'text', placeholder: 'e.g. Hindu, Muslim, Christian' },
+  { label: 'Aadhaar Number', key: 'aadharNumber', type: 'text', placeholder: '12-digit Aadhaar number' },
 ]
 
 const CONTACT_FIELDS = [
-  { label: 'Phone', key: 'phone', type: 'text', placeholder: '10-digit number'},
-  { label: 'Email', key: 'email', type: 'email', placeholder: 'teacher@school.edu'},
+  { label: 'Phone', key: 'phone', type: 'text', placeholder: '10-digit number' },
+  { label: 'Email', key: 'email', type: 'email', placeholder: 'teacher@school.edu' },
 ]
 const ACADEMIC_FIELDS = [
-  {label:'Subject',key:'subject',type:'text',placeholder:'e.g. Mathematics', required: true},
-  {label:'Classes',key:'classes',type:'text',placeholder:'e.g. 9A, 10B (comma-separated)' },
-  {label:'Qualification',key:'qualification',type: 'text',placeholder: 'e.g. M.Sc. Math' },
-  {label:'Experience', key:'experience',type:'text', placeholder: 'e.g. 5 years' },
+  { label: 'Subject', key: 'subject', type: 'text', placeholder: 'e.g. Mathematics', required: true },
+  { label: 'Classes', key: 'classes', type: 'text', placeholder: 'e.g. 9A, 10B (comma-separated)' },
+  { label: 'Qualification', key: 'qualification', type: 'text', placeholder: 'e.g. M.Sc. Math' },
+  { label: 'Experience', key: 'experience', type: 'text', placeholder: 'e.g. 5 years' },
 ]
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100]
@@ -177,17 +177,16 @@ const PaginationBar = ({
   const handleJump = (e: React.FormEvent) => {
     e.preventDefault()
     const n = Number(jumpValue)
-    if (Number.isFinite(n) && n >= 1 && n <= totalPages){
+    if (Number.isFinite(n) && n >= 1 && n <= totalPages) {
       onPageChange(n)
     }
     setJumpValue('')
   }
 
   const pageButtonClass = (active: boolean) =>
-    `inline-flex h-8 min-w-8 items-center justify-center border px-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40 ${
-      active
-        ? 'border-violet-700 bg-violet-700 text-white'
-        : 'border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700'
+    `inline-flex h-8 min-w-8 items-center justify-center border px-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40 ${active
+      ? 'border-violet-700 bg-violet-700 text-white'
+      : 'border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700'
     }`
 
   return (
@@ -283,7 +282,7 @@ const PaginationBar = ({
   )
 }
 
-export default function TeachersPage(){
+export default function TeachersPage() {
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
   const [search, setSearch] = useState('')
@@ -292,14 +291,14 @@ export default function TeachersPage(){
   const [form, setForm] = useState<TeacherForm>(initForm)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [error,setError] = useState<string | null>(null)
-  const [activeTab,setActiveTab] = useState<'personal' | 'contact' | 'academic'>('personal')
+  const [error, setError] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<'personal' | 'contact' | 'academic'>('personal')
 
   // ---- Pagination state ----
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(25)
 
-  const fetchTeachers = useCallback(async ()=>{
+  const fetchTeachers = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -310,14 +309,14 @@ export default function TeachersPage(){
         )
       )
       setTeachers([...firstPage.data, ...remainingPages.flatMap((page) => page.data)])
-    } catch (err: unknown){
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load teachers')
-    } finally{
+    } finally {
       setLoading(false)
     }
-  },[])
+  }, [])
 
-  useEffect(() => {fetchTeachers()},[fetchTeachers])
+  useEffect(() => { fetchTeachers() }, [fetchTeachers])
   useEffect(() => {
     let active = true
     apiRequest<{ data: Department[] }>('/departments')
@@ -378,7 +377,7 @@ export default function TeachersPage(){
     }
   }, [])
 
-  const openEdit = (t:Teacher)=>{
+  const openEdit = (t: Teacher) => {
     setSelected(t)
     setForm({
       photo: t.photo ?? '',
@@ -402,7 +401,7 @@ export default function TeachersPage(){
     setActiveTab('personal')
     setModal('edit')
   }
-  
+
   const handleSave = async () => {
     setSaving(true)
     setError(null)
@@ -434,7 +433,7 @@ export default function TeachersPage(){
           body: JSON.stringify(payload),
         })
       } else {
-        updated = await apiRequest<{ data?: Teacher }>(`/teachers/${encodeURIComponent(selected!._id)}`,{
+        updated = await apiRequest<{ data?: Teacher }>(`/teachers/${encodeURIComponent(selected!._id)}`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         })
@@ -449,7 +448,7 @@ export default function TeachersPage(){
     }
   }
 
-  const handleDelete = async (id:string) =>{
+  const handleDelete = async (id: string) => {
     if (!confirm('Delete this teacher?')) return
     try {
       await apiRequest(`/teachers/${encodeURIComponent(id)}`, { method: 'DELETE' })
@@ -474,7 +473,7 @@ export default function TeachersPage(){
       setError(err instanceof Error ? err.message : 'Could not read the image.')
     }
   }
-  const renderFields = (fields: typeof PERSONAL_FIELDS)=>
+  const renderFields = (fields: typeof PERSONAL_FIELDS) =>
     fields.map(field => (
       <div key={field.key} className="form-group">
         <label className="form-label">
@@ -490,7 +489,7 @@ export default function TeachersPage(){
         />
       </div>
     ))
-  const tabStyle = (tab:string) => ({
+  const tabStyle = (tab: string) => ({
     padding: '8px 16px',
     borderRadius: 8,
     border: 'none',
@@ -542,7 +541,7 @@ export default function TeachersPage(){
           />
         </label>
         <button
-          className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 bg-violet-700 px-3.5 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
+          className="inline-flex min-h-9 rounded-md shrink-0 items-center justify-center gap-1.5 bg-violet-700 px-3.5 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
           onClick={openAdd}
         >
           <Plus size={17} /> Add Teacher
@@ -587,112 +586,126 @@ export default function TeachersPage(){
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-            {paginated.map((t, i) => (
-              <tr key={t._id} className="group transition-colors hover:bg-violet-50/30">
-                <td className="px-3 py-2">
-                  <Link href={`/teachers/${encodeURIComponent(t._id)}`} className="flex min-w-44 items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
-                    <TeacherAvatar name={t.name} photo={t.photo} size={34} color={COLORS[i % COLORS.length]} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-xs font-bold text-slate-800 group-hover:text-violet-800">{t.name}</span>
-                      <span className="mt-0.5 block truncate text-[10px] text-slate-500">{t.qualification || 'Faculty member'}</span>
-                    </span>
-                  </Link>
-                </td>
-                <td className="px-3 py-2">
-                  <div className="flex items-start gap-2">
-                    <span className="mt-0.5 text-violet-600"><BookOpen size={14} aria-hidden="true" /></span>
-                    <span>
-                      <span className="block text-xs font-semibold text-slate-800">{t.subject || '—'}</span>
-                      <span className="mt-0.5 block text-[10px] text-slate-500">{t.department || 'General faculty'}</span>
-                    </span>
-                  </div>
-                </td>
-                <td className="px-3 py-2">
-                  <div className="flex max-w-40 flex-wrap gap-1">
-                    {(t.classes ?? []).slice(0, 2).map(className => (
-                      <span key={className} className="bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">{className}</span>
-                    ))}
-                    {(t.classes ?? []).length > 2 && (
-                      <span className="bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">+{t.classes.length - 2}</span>
-                    )}
-                    {!t.classes?.length && <span className="text-xs text-slate-400">Not assigned</span>}
-                  </div>
-                </td>
-                <td className="px-3 py-2">
-                  <div className="space-y-1">
-                    {t.email ? (
-                      <a href={`mailto:${t.email}`} className="flex max-w-52 items-center gap-1.5 truncate text-[11px] text-slate-600 transition hover:text-violet-700">
-                        <Mail size={12} className="shrink-0 text-slate-400" aria-hidden="true" />{t.email}
-                      </a>
-                    ) : <span className="block text-[11px] text-slate-400">No email</span>}
-                    {t.phone ? (
-                      <a href={`tel:${t.phone}`} className="flex items-center gap-1.5 text-[11px] text-slate-600 transition hover:text-violet-700">
-                        <Phone size={12} className="shrink-0 text-slate-400" aria-hidden="true" />{t.phone}
-                      </a>
-                    ) : <span className="block text-[11px] text-slate-400">No phone</span>}
-                  </div>
-                </td>
-                <td className="px-3 py-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                    <GraduationCap size={14} className="shrink-0 text-violet-500" aria-hidden="true" />
-                    {t.experience || '—'}
-                  </div>
-                </td>
-                <td className="px-3 py-2">
-                  <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[11px] font-semibold ${
-                    t.status?.toLowerCase() === 'active'
-                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
-                      : t.status?.toLowerCase() === 'on leave'
-                        ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200'
-                        : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200'
-                  }`}>
-                    <span className={`h-1.5 w-1.5 ${t.status?.toLowerCase() === 'active' ? 'bg-emerald-500' : t.status?.toLowerCase() === 'on leave' ? 'bg-amber-500' : 'bg-slate-400'}`} />
-                    {t.status || 'Unknown'}
-                  </span>
-                </td>
-                <td className="px-3 py-2">
-                  <div className="flex items-center justify-end gap-1">
-                    <Link
-                      href={`/teachers/${encodeURIComponent(t._id)}`}
-                      aria-label={`View ${t.name}'s profile`}
-                      title="View profile"
-                      className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-                    >
-                      <Eye size={16} aria-hidden="true" />
-                    </Link>
-                    <button
-                      type="button"
-                      aria-label={`Edit ${t.name}`}
-                      title="Edit teacher"
-                      onClick={() => openEdit(t)}
-                      className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                    >
-                      <Edit size={15} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Delete ${t.name}`}
-                      title="Delete teacher"
-                      onClick={() => handleDelete(t._id)}
-                      className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                    >
-                      <Trash2 size={15} aria-hidden="true" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+                  {paginated.map((t, i) => (
+                    <tr key={t._id} className="group transition-colors hover:bg-violet-50/30">
+                      <td className="px-2 py-2">
+                        <Link
+                          href={`/teachers/${encodeURIComponent(t._id)}`}
+                          className="group flex min-w-44 items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                        >
+                          <span className="shrink-0 overflow-hidden rounded-full [&_*]:!rounded-md">
+                            <TeacherAvatar
+                              name={t.name}
+                              photo={t.photo}
+                              size={34}
+                              color={COLORS[i % COLORS.length]}
+                            />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-bold text-slate-800 group-hover:text-violet-800">
+                              {t.name}
+                            </span>
+                            <span className="mt-0.5 block truncate text-[10px] text-slate-500">
+                              {t.qualification || 'Faculty member'}
+                            </span>
+                          </span>
+                        </Link>
+                      </td>
+
+                      <td className="px-3 py-2">
+                        <div className="flex items-start gap-2">
+                          <span className="mt-0.5 text-violet-600"><BookOpen size={14} aria-hidden="true" /></span>
+                          <span>
+                            <span className="block text-xs font-semibold text-slate-800">{t.subject || '—'}</span>
+                            <span className="mt-0.5 block text-[10px] text-slate-500">{t.department || 'General faculty'}</span>
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex max-w-40 flex-wrap gap-1">
+                          {(t.classes ?? []).slice(0, 2).map(className => (
+                            <span key={className} className="bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">{className}</span>
+                          ))}
+                          {(t.classes ?? []).length > 2 && (
+                            <span className="bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">+{t.classes.length - 2}</span>
+                          )}
+                          {!t.classes?.length && <span className="text-xs text-slate-400">Not assigned</span>}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="space-y-1">
+                          {t.email ? (
+                            <a href={`mailto:${t.email}`} className="flex max-w-52 items-center gap-1.5 truncate text-[11px] text-slate-600 transition hover:text-violet-700">
+                              <Mail size={12} className="shrink-0 text-slate-400" aria-hidden="true" />{t.email}
+                            </a>
+                          ) : <span className="block text-[11px] text-slate-400">No email</span>}
+                          {t.phone ? (
+                            <a href={`tel:${t.phone}`} className="flex items-center gap-1.5 text-[11px] text-slate-600 transition hover:text-violet-700">
+                              <Phone size={12} className="shrink-0 text-slate-400" aria-hidden="true" />{t.phone}
+                            </a>
+                          ) : <span className="block text-[11px] text-slate-400">No phone</span>}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                          <GraduationCap size={14} className="shrink-0 text-violet-500" aria-hidden="true" />
+                          {t.experience || '—'}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className={`inline-flex items-center rounded-full gap-1 border px-2 py-0.5 text-[11px] font-semibold ${t.status?.toLowerCase() === 'active'
+                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
+                            : t.status?.toLowerCase() === 'on leave'
+                              ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200'
+                              : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200'
+                          }`}>
+                          <span className={`h-1.5 w-1.5 ${t.status?.toLowerCase() === 'active' ? 'bg-emerald-500' : t.status?.toLowerCase() === 'on leave' ? 'bg-amber-500' : 'bg-slate-400'}`} />
+                          {t.status || 'Unknown'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center justify-end gap-1">
+                          <Link
+                            href={`/teachers/${encodeURIComponent(t._id)}`}
+                            aria-label={`View ${t.name}'s profile`}
+                            title="View profile"
+                            className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                          >
+                            <Eye size={16} aria-hidden="true" />
+                          </Link>
+                          <button
+                            type="button"
+                            aria-label={`Edit ${t.name}`}
+                            title="Edit teacher"
+                            onClick={() => openEdit(t)}
+                            className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                          >
+                            <Edit size={15} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${t.name}`}
+                            title="Delete teacher"
+                            onClick={() => handleDelete(t._id)}
+                            className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                          >
+                            <Trash2 size={15} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
-          <PaginationBar
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={filtered.length}
-            itemsPerPage={itemsPerPage}
-            onPageChange={setCurrentPage}
-            onItemsPerPageChange={(size) => { setItemsPerPage(size); setCurrentPage(1) }}
-          />
+            <PaginationBar
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={filtered.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+              onItemsPerPageChange={(size) => { setItemsPerPage(size); setCurrentPage(1) }}
+            />
           </>
         )}
       </section>
@@ -718,11 +731,11 @@ export default function TeachersPage(){
             </div>
             <div className="modal-body" style={{ maxHeight: '65vh', overflowY: 'auto' }}>
               {error && (
-                <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 6, padding: '8px 12px', marginBottom: 12, color: '#dc2626',fontSize:13}}>
+                <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 6, padding: '8px 12px', marginBottom: 12, color: '#dc2626', fontSize: 13 }}>
                   {error}
                 </div>
               )}
-              {activeTab === 'personal' &&(
+              {activeTab === 'personal' && (
                 <>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
                     <TeacherAvatar name={form.name} photo={form.photo} size={72} color="#1e3a5f" />
@@ -790,7 +803,7 @@ export default function TeachersPage(){
             </div>
 
             <div className="modal-footer">
-              <div style={{display:'flex',gap:8,marginRight: 'auto'}}>
+              <div style={{ display: 'flex', gap: 8, marginRight: 'auto' }}>
                 {activeTab !== 'personal' && (
                   <button
                     className="btn btn-outline btn-sm"
