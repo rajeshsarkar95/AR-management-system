@@ -30,6 +30,7 @@ interface DisplayClass {
   teacher: string
   room: string
   students: number
+  maxStudents: number
   subjects: string[]
   isActive: boolean
 }
@@ -60,9 +61,13 @@ interface ApiResponse<T> {
 
 type ModalMode = 'add' | 'edit' | null
 
-const COLORS: string[] = [
-  '#1e3a5f', '#7c3aed', '#0891b2',
-  '#059669', '#d97706', '#db2777',
+const DOT_COLORS: string[] = [
+  'bg-[#1e3a5f]',
+  'bg-violet-600',
+  'bg-cyan-600',
+  'bg-emerald-600',
+  'bg-amber-600',
+  'bg-pink-600',
 ]
 
 const EMPTY_FORM: ClassForm = {
@@ -90,6 +95,7 @@ function toDisplayClass(raw: RawClass): DisplayClass {
     teacher,
     room: raw.roomNumber ?? '—',
     students: raw.studentCount ?? 0,
+    maxStudents: raw.maxStudents ?? 0,
     subjects: (raw.subjects ?? []).map(getSubjectLabel),
     isActive: raw.isActive ?? true,
   }
@@ -173,6 +179,14 @@ export default function ClassesPage() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  const closeModal = (): void => {
+    setModalMode(null)
+    setEditingId(null)
+    setForm(EMPTY_FORM)
+    setFormError(null)
+  }
+
   const handleAdd = async (): Promise<void> => {
     if (!form.name.trim()) { setFormError('Class name is required.'); return }
     setSubmitting(true)
@@ -188,6 +202,7 @@ export default function ClassesPage() {
       setSubmitting(false)
     }
   }
+
   const openEdit = (c: DisplayClass): void => {
     const dashIdx = c.name.lastIndexOf('-')
     const parsedName = dashIdx > -1 ? c.name.slice(0, dashIdx) : c.name
@@ -198,7 +213,7 @@ export default function ClassesPage() {
       roomNumber: c.room === '—' ? '' : c.room,
       session: '',
       classTeacher: c.teacher === '—' ? '' : c.teacher,
-      maxStudents: c.students > 0 ? String(c.students) : '',
+      maxStudents: c.maxStudents > 0 ? String(c.maxStudents) : '',
     })
     setEditingId(c.id)
     setModalMode('edit')
@@ -221,6 +236,7 @@ export default function ClassesPage() {
       setSubmitting(false)
     }
   }
+
   const handleDelete = async (id: string): Promise<void> => {
     setDeleting(true)
     try {
@@ -235,12 +251,7 @@ export default function ClassesPage() {
       setDeleting(false)
     }
   }
-  const closeModal = (): void => {
-    setModalMode(null)
-    setEditingId(null)
-    setForm(EMPTY_FORM)
-    setFormError(null)
-  }
+
   const patch = (key: keyof ClassForm) =>
     (e: React.ChangeEvent<HTMLInputElement>) =>
       setForm(prev => ({ ...prev, [key]: e.target.value }))
@@ -250,181 +261,293 @@ export default function ClassesPage() {
   return (
     <AppLayout title="Classes & Subjects" subtitle="Manage class sections and subject assignments">
       {toast && (
-        <div style={{
-          position: 'fixed', top: 20, right: 20, zIndex: 9999,
-          background: toast.type === 'success' ? '#022c22' : '#450a0a',
-          border: `1px solid ${toast.type === 'success' ? '#16a34a' : '#dc2626'}`,
-          color: toast.type === 'success' ? '#4ade80' : '#f87171',
-          borderRadius: 10, padding: '12px 18px',
-          display: 'flex', alignItems: 'center', gap: 10,
-          fontSize: 13, fontWeight: 500,
-          boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
-          animation: 'slideInRight 0.25s ease',
-        }}>
-          {toast.type === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
-          {toast.message}
+        <div
+          className={`fixed top-5 right-5 z-[9999] flex items-center gap-2.5 rounded-xl border px-4 py-3 text-[13px] font-medium shadow-xl transition-all ${
+            toast.type === 'success'
+              ? 'border-green-600 bg-emerald-950 text-green-400'
+              : 'border-red-600 bg-red-950 text-red-400'
+          }`}
+        >
+          {toast.type === 'success' ? <CheckCircle className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+          <span>{toast.message}</span>
         </div>
       )}
-      <div className="toolbar">
-        <div style={{ flex: 1 }} />
-        <button className="btn btn-outline btn-sm" onClick={load} disabled={loading} title="Refresh">
-          <RefreshCw size={14} className={loading ? 'spin' : ''} />
+
+      <div className="mb-4 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={load}
+          disabled={loading}
+          title="Refresh"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-2xs transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
-        <button className="btn btn-primary" onClick={() => { setForm(EMPTY_FORM); setFormError(null); setModalMode('add') }}>
-          <Plus size={16} /> Add Class
+        <button
+          type="button"
+          onClick={() => { setForm(EMPTY_FORM); setFormError(null); setModalMode('add') }}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1e3a5f] px-3.5 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#162c48]"
+        >
+          <Plus className="h-4 w-4" /> Add Class
         </button>
       </div>
+
       {loading && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200, gap: 10, color: '#64748b' }}>
-          <Loader2 size={20} className="spin" /> Loading classes…
+        <div className="flex min-h-[200px] items-center justify-center gap-2.5 text-sm text-slate-500">
+          <Loader2 className="h-5 w-5 animate-spin" /> Loading classes…
         </div>
       )}
+
       {!loading && error && (
-        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '16px 20px', display: 'flex', gap: 12, alignItems: 'flex-start', color: '#dc2626' }}>
-          <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-600">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
-            <strong>Failed to load classes</strong>
-            <p style={{ margin: '4px 0 0', fontSize: 13 }}>{error}</p>
-            <button className="btn btn-outline btn-sm" style={{ marginTop: 10 }} onClick={load}>Retry</button>
+            <strong className="text-sm font-semibold">Failed to load classes</strong>
+            <p className="mt-1 text-[13px]">{error}</p>
+            <button
+              type="button"
+              onClick={load}
+              className="mt-2.5 inline-flex items-center rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+            >
+              Retry
+            </button>
           </div>
         </div>
       )}
+
       {!loading && !error && classes.length === 0 && (
-        <div style={{ textAlign: 'center', color: '#94a3b8', padding: '60px 20px' }}>
-          <BookOpen size={40} style={{ opacity: 0.4, marginBottom: 12 }} />
-          <p style={{ fontSize: 15 }}>No classes yet. Add your first class to get started.</p>
+        <div className="px-5 py-16 text-center text-slate-400">
+          <BookOpen className="mx-auto mb-3 h-10 w-10 opacity-40" />
+          <p className="text-[15px]">No classes yet. Add your first class to get started.</p>
         </div>
       )}
+
       {!loading && !error && classes.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 18 }}>
-          {classes.map((c, i) => (
-            <div key={c.id} className="card" style={{ overflow: 'hidden', position: 'relative' }}>
-              <div style={{ height: 5, background: COLORS[i % COLORS.length] }} />
-              <div style={{ padding: 20 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <h3 style={{ fontSize: 17, marginBottom: 3 }}>{c.name}</h3>
-                    <p style={{ fontSize: 12.5, color: '#64748b' }}>Room: {c.room} · Teacher: {c.teacher}</p>
-                  </div>
-                  <div style={{ background: COLORS[i % COLORS.length] + '22', color: COLORS[i % COLORS.length], borderRadius: 8, padding: '6px 12px', textAlign: 'center', flexShrink: 0, marginLeft: 10 }}>
-                    <div style={{ fontSize: 20, fontWeight: 800, fontFamily: 'Syne, sans-serif' }}>{c.students}</div>
-                    <div style={{ fontSize: 10, fontWeight: 600 }}>Max</div>
-                  </div>
-                </div>
-                {c.subjects.length > 0 && (
-                  <div style={{ marginBottom: 14 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Subjects</div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {c.subjects.map(s => (
-                        <span key={s} className="badge badge-info" style={{ fontSize: 11 }}>{s}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-                  <div style={{ flex: 1, background: '#f0f4f8', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Users size={14} color="#64748b" />
-                    <span style={{ fontSize: 12, color: '#64748b' }}>{c.students} Max</span>
-                  </div>
-                  <div style={{ flex: 1, background: '#f0f4f8', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <BookOpen size={14} color="#64748b" />
-                    <span style={{ fontSize: 12, color: '#64748b' }}>{c.subjects.length} Subjects</span>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    className="btn btn-outline btn-sm"
-                    style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-                    onClick={() => openEdit(c)}
-                  >
-                    <Pencil size={13} /> Edit
-                  </button>
-                  {deleteConfirmId === c.id ? (
-                    <div style={{ flex: 1, display: 'flex', gap: 4 }}>
-                      <button
-                        className="btn btn-sm"
-                        style={{ flex: 1, background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
-                        onClick={() => handleDelete(c.id)}
-                        disabled={deleting}
-                      >
-                        {deleting ? <Loader2 size={12} className="spin" /> : <><Trash2 size={12} /> Confirm</>}
-                      </button>
-                      <button
-                        className="btn btn-outline btn-sm"
-                        style={{ flex: 1 }}
-                        onClick={() => setDeleteConfirmId(null)}
-                        disabled={deleting}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      className="btn btn-outline btn-sm"
-                      style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: '#dc2626', borderColor: '#fecaca' }}
-                      onClick={() => setDeleteConfirmId(c.id)}
-                    >
-                      <Trash2 size={13} /> Delete
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-2xs">
+          <table className="w-full border-collapse text-left text-[13.5px]">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                <th className="px-4 py-3">Class</th>
+                <th className="px-4 py-3">Room</th>
+                <th className="px-4 py-3">Class Teacher</th>
+                <th className="px-4 py-3">Subjects</th>
+                <th className="px-4 py-3">Capacity</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {classes.map((c, i) => {
+                const dotClass = DOT_COLORS[i % DOT_COLORS.length]
+                return (
+                  <tr key={c.id} className="transition-colors hover:bg-slate-50/70">
+                    <td className="px-4 py-3.5 font-semibold text-slate-900">
+                      <div className="flex items-center gap-2.5">
+                        <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
+                        <span>{c.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-600">{c.room}</td>
+                    <td className="px-4 py-3.5 text-slate-600">{c.teacher}</td>
+                    <td className="px-4 py-3.5">
+                      {c.subjects.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {c.subjects.map(s => (
+                            <span
+                              key={s}
+                              className="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-medium text-sky-700 ring-1 ring-sky-600/15 ring-inset"
+                            >
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap text-slate-600">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5 text-slate-500" />
+                        {c.maxStudents > 0 ? `${c.students} / ${c.maxStudents}` : `${c.students} enrolled`}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(c)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
+                        >
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                        {deleteConfirmId === c.id ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(c.id)}
+                              disabled={deleting}
+                              className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-red-700 disabled:opacity-50"
+                            >
+                              {deleting ? <Loader2 className="h-3 w-3 animate-spin" /> : <><Trash2 className="h-3 w-3" /> Confirm</>}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteConfirmId(null)}
+                              disabled={deleting}
+                              className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteConfirmId(c.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3 w-3" /> Delete
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       )}
+
       {isModalOpen && (
         <div
-          className="modal-overlay"
           onClick={(e: React.MouseEvent<HTMLDivElement>) => e.target === e.currentTarget && closeModal()}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
         >
-          <div className="modal">
-            <div className="modal-header">
-              <h3>{modalMode === 'edit' ? '✏️ Edit Class' : '➕ Add New Class'}</h3>
-              <button className="btn btn-outline btn-sm btn-icon" onClick={closeModal}><X size={16} /></button>
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl ring-1 ring-slate-900/5">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 bg-gradient-to-b from-white to-slate-50/80 px-5 pt-4 pb-3.5">
+              <div>
+                <h3 className="text-base font-bold tracking-tight text-slate-900">
+                  {modalMode === 'edit' ? 'Edit Class' : 'Add New Class'}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {modalMode === 'edit' ? 'Update section, room, teacher, or capacity.' : 'Create a class section and assign capacity.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeModal}
+                aria-label="Close modal"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-            <div className="modal-body">
+
+            <div className="px-5 py-4">
               {formError && (
-                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '10px 14px', marginBottom: 14, color: '#dc2626', fontSize: 13, display: 'flex', gap: 8 }}>
-                  <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} /> {formError}
+                <div className="mb-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12.5px] font-medium text-red-600">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{formError}</span>
                 </div>
               )}
-              <div className="grid-2">
-                <div className="form-group">
-                  <label className="form-label">Class Name <span style={{ color: '#ef4444' }}>*</span></label>
-                  <input className="form-control" placeholder="e.g. 10" value={form.name} onChange={patch('name')} />
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-x-3.5 sm:gap-y-3">
+                <div>
+                  <label className="mb-1 block text-[11.5px] font-semibold tracking-wide text-slate-700">
+                    Class Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 10"
+                    value={form.name}
+                    onChange={patch('name')}
+                    className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 transition focus:border-[#1e3a5f] focus:ring-3 focus:ring-[#1e3a5f]/15 focus:outline-none"
+                  />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Section</label>
-                  <input className="form-control" placeholder="e.g. A" value={form.section} onChange={patch('section')} />
+
+                <div>
+                  <label className="mb-1 block text-[11.5px] font-semibold tracking-wide text-slate-700">
+                    Section
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. A"
+                    value={form.section}
+                    onChange={patch('section')}
+                    className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 transition focus:border-[#1e3a5f] focus:ring-3 focus:ring-[#1e3a5f]/15 focus:outline-none"
+                  />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Room Number</label>
-                  <input className="form-control" placeholder="e.g. 101" value={form.roomNumber} onChange={patch('roomNumber')} />
+
+                <div>
+                  <label className="mb-1 block text-[11.5px] font-semibold tracking-wide text-slate-700">
+                    Room Number
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 101"
+                    value={form.roomNumber}
+                    onChange={patch('roomNumber')}
+                    className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 transition focus:border-[#1e3a5f] focus:ring-3 focus:ring-[#1e3a5f]/15 focus:outline-none"
+                  />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Session</label>
-                  <input className="form-control" placeholder="e.g. 2024-25" value={form.session} onChange={patch('session')} />
+
+                <div>
+                  <label className="mb-1 block text-[11.5px] font-semibold tracking-wide text-slate-700">
+                    Session
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 2024-25"
+                    value={form.session}
+                    onChange={patch('session')}
+                    className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 transition focus:border-[#1e3a5f] focus:ring-3 focus:ring-[#1e3a5f]/15 focus:outline-none"
+                  />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Class Teacher ID</label>
-                  <input className="form-control" placeholder="MongoDB ObjectId" value={form.classTeacher} onChange={patch('classTeacher')} />
+
+                <div>
+                  <label className="mb-1 block text-[11.5px] font-semibold tracking-wide text-slate-700">
+                    Class Teacher ID
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="MongoDB ObjectId"
+                    value={form.classTeacher}
+                    onChange={patch('classTeacher')}
+                    className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 transition focus:border-[#1e3a5f] focus:ring-3 focus:ring-[#1e3a5f]/15 focus:outline-none"
+                  />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Max Students</label>
-                  <input className="form-control" type="number" placeholder="e.g. 60" value={form.maxStudents} onChange={patch('maxStudents')} />
+
+                <div>
+                  <label className="mb-1 block text-[11.5px] font-semibold tracking-wide text-slate-700">
+                    Max Students
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="e.g. 60"
+                    value={form.maxStudents}
+                    onChange={patch('maxStudents')}
+                    className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 transition focus:border-[#1e3a5f] focus:ring-3 focus:ring-[#1e3a5f]/15 focus:outline-none"
+                  />
                 </div>
               </div>
             </div>
-            <div className="modal-footer">
-              <button className="btn btn-outline" onClick={closeModal} disabled={submitting}>Cancel</button>
+
+            <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
               <button
-                className="btn btn-primary"
+                type="button"
+                onClick={closeModal}
+                disabled={submitting}
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 text-[13px] font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
                 onClick={modalMode === 'edit' ? handleUpdate : handleAdd}
                 disabled={submitting}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#1e3a5f] px-4 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#162c48] disabled:opacity-50"
               >
                 {submitting
-                  ? <><Loader2 size={14} className="spin" />{modalMode === 'edit' ? 'Saving…' : 'Creating…'}</>
+                  ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />{modalMode === 'edit' ? 'Saving…' : 'Creating…'}</>
                   : modalMode === 'edit' ? 'Save Changes' : 'Add Class'
                 }
               </button>
@@ -432,12 +555,6 @@ export default function ClassesPage() {
           </div>
         </div>
       )}
-
-      <style>{`
-        @keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
-        .spin { animation: spin 1s linear infinite }
-        @keyframes slideInRight { from { opacity: 0; transform: translateX(20px) } to { opacity: 1; transform: translateX(0) } }
-      `}</style>
     </AppLayout>
   )
 }
