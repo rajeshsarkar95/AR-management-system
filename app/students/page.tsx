@@ -2,7 +2,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import type { SortDescriptor } from 'react-aria-components';
 import AppLayout from '@/components/layout/AppLayout';
+import { Table, TableCard } from '@/components/application/table/table';
 import StudentWorkspace from '@/components/students/StudentWorkspace';
 import { apiRequest } from '@/lib/api';
 import { classDisplayName } from '@/lib/classes';
@@ -483,6 +485,10 @@ export default function StudentsPage() {
   const [search, setSearch] = useState('');
   const [filterFee, setFilterFee] = useState('All');
   const [filterStudentStatus, setFilterStudentStatus] = useState('All');
+  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
+    column: 'name',
+    direction: 'ascending',
+  });
   const [modal, setModal] = useState<'add' | 'edit' | 'view' | null>(null);
   const [selected, setSelected] = useState<Student | null>(null);
   const [form, setForm] = useState<FormState>(initForm);
@@ -613,17 +619,36 @@ export default function StudentsPage() {
       setDeleting(false)
     }
   }
-  const filtered = students.filter(s => {
+  const filtered = useMemo(() => {
     const q = search.toLowerCase()
-    const matchSearch =
-      s.name.toLowerCase().includes(q) ||
-      s.rollNumber.toLowerCase().includes(q) ||
-      (s.admissionNumber ?? '').toLowerCase().includes(q) ||
-      (s.studentNumber ?? '').toLowerCase().includes(q)
-    const matchFee = filterFee === 'All' || s.feeStatus === filterFee
-    const matchStatus = filterStudentStatus === 'All' || s.status === filterStudentStatus
-    return matchSearch && matchFee && matchStatus
-  })
+    return students.filter(s => {
+      const matchSearch =
+        s.name.toLowerCase().includes(q) ||
+        s.rollNumber.toLowerCase().includes(q) ||
+        (s.admissionNumber ?? '').toLowerCase().includes(q) ||
+        (s.studentNumber ?? '').toLowerCase().includes(q)
+      const matchFee = filterFee === 'All' || s.feeStatus === filterFee
+      const matchStatus = filterStudentStatus === 'All' || s.status === filterStudentStatus
+      return matchSearch && matchFee && matchStatus
+    })
+  }, [students, search, filterFee, filterStudentStatus])
+  const sortedStudents = useMemo(() => {
+    const column = String(sortDescriptor.column ?? 'name')
+    const getValue = (student: Student) => {
+      if (column === 'class') return classLabel(student.class, classes)
+      if (column === 'guardian') return student.guardian?.name ?? ''
+      const value = student[column as keyof Student]
+      return Array.isArray(value) ? value.join(', ') : String(value ?? '')
+    }
+
+    return [...filtered].sort((first, second) => {
+      const comparison = getValue(first).localeCompare(getValue(second), 'en', {
+        numeric: true,
+        sensitivity: 'base',
+      })
+      return sortDescriptor.direction === 'descending' ? -comparison : comparison
+    })
+  }, [filtered, classes, sortDescriptor])
 
   // ---- Pagination derived state ----
   const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
@@ -639,8 +664,8 @@ export default function StudentsPage() {
   }, [search, filterFee, filterStudentStatus]);
 
   const paginated = useMemo(
-    () => filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),
-    [filtered, currentPage, itemsPerPage]
+    () => sortedStudents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),
+    [sortedStudents, currentPage, itemsPerPage]
   );
 
   // Navigate pages with the left/right arrow keys when no modal is open
@@ -750,111 +775,180 @@ export default function StudentsPage() {
             </button>
           </div>
         )}
-        <div className="card">
+        <TableCard.Root
+          size="sm"
+          className="rounded-none border border-slate-200 bg-white shadow-none"
+        >
+          <TableCard.Header
+            title="Student directory"
+            badge={`${filtered.length} ${filtered.length === 1 ? 'student' : 'students'}`}
+            description="Enrollment details, contacts and fee status"
+            className="px-3 py-2"
+          />
           {loading ? (
-            <div className="flex items-center justify-center gap-2.5 py-16 text-slate-400">
-              <Loader2 size={20} className="animate-spin" />
+            <div role="status" className="flex min-h-40 items-center justify-center gap-2.5 text-sm text-slate-500">
+              <Loader2 size={20} className="animate-spin text-violet-600" aria-hidden="true" />
               <span>Loading students…</span>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="flex min-h-40 flex-col items-center justify-center px-4 text-center">
+              <p className="text-sm font-semibold text-slate-800">No students found</p>
+              <p className="mt-1 text-xs text-slate-500">Try adjusting your search or filters.</p>
             </div>
           ) : (
             <>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Student</th>
-                      <th>Student No.</th>
-                      <th>Roll No.</th>
-                      <th>Admission No.</th>
-                      <th>Class</th>
-                      <th>Guardian</th>
-                      <th>Phone</th>
-                      <th>Fees</th>
-                      <th>Enrollment</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginated.map((s, i) => (
-                      <tr key={s._id}>
-                        <td style={{ color: '#94a3b8', fontSize: 12 }}>{(currentPage - 1) * itemsPerPage + i + 1}</td>
-                        <td>
-                          <Link
-                            href={`/students/${encodeURIComponent(s._id)}`}
-                            aria-label={`Open ${s.name}'s profile`}
-                            style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}
-                          >
-                            <StudentAvatar name={s.name} photo={s.photo} color={COLORS[i % COLORS.length]} />
-                            <div>
-                              <div style={{ fontWeight: 600, fontSize: 13.5 }}>{s.name}</div>
-                              <div style={{ fontSize: 11.5, color: '#94a3b8' }}>
-                                {s.gender ?? '—'}{s.age != null ? ` · ${s.age}y` : ''}
-                              </div>
-                            </div>
-                          </Link>
-                        </td>
-                        <td>
-                          <code style={{ background: '#fef9c3', color: '#92400e', padding: '2px 6px', borderRadius: 4, fontSize: 12, fontWeight: 600 }}>
-                            {s.studentNumber || '—'}
-                          </code>
-                        </td>
-                        <td>
-                          <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
-                            {s.rollNumber}
-                          </code>
-                        </td>
-                        <td>
-                          <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
-                            {s.admissionNumber || '—'}
-                          </code>
-                        </td>
-                        <td>
-                          <span className="badge badge-info">
-                            {classLabel(s.class, classes)}
-                          </span>
-                        </td>
-                        <td style={{ fontSize: 13 }}>{s.guardian?.name ?? '—'}</td>
-                        <td style={{ fontSize: 13 }}>{s.phone ?? '—'}</td>
-                        <td><span className={`badge badge-${feeColor(s.feeStatus)}`}>{s.feeStatus}</span></td>
-                        <td><span className={`badge badge-${statusColor(s.status)}`}>{s.status}</span></td>
-                        <td>
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            <button className="btn btn-outline btn-sm btn-icon" onClick={() => openView(s)} title="View"><Eye size={14} /></button>
-                            <button className="btn btn-outline btn-sm btn-icon" onClick={() => openEdit(s)} title="Edit"><Edit size={14} /></button>
-                            <button className="btn btn-danger btn-sm btn-icon" onClick={() => setDeleteTarget(s)} title="Delete"><Trash2 size={14} /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {filtered.length === 0 && (
-                      <tr>
-                        <td colSpan={11}>
-                          <div className="empty-state">
-                            <div className="empty-icon">🔍</div>
-                            <h3>No students found</h3>
-                            <p>Try adjusting your search or filters</p>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              <Table
+                aria-label="Student directory"
+                selectionMode="multiple"
+                sortDescriptor={sortDescriptor}
+                onSortChange={setSortDescriptor}
+                size="sm"
+                className="min-w-[1180px] text-left"
+              >
+                <Table.Header>
+                  <Table.Head id="number" label="#" className="w-12" />
+                  <Table.Head id="name" label="Student" isRowHeader allowsSorting className="min-w-52" />
+                  <Table.Head id="studentNumber" label="Student no." allowsSorting />
+                  <Table.Head id="rollNumber" label="Roll no." allowsSorting />
+                  <Table.Head id="admissionNumber" label="Admission no." allowsSorting />
+                  <Table.Head id="class" label="Class" allowsSorting />
+                  <Table.Head id="guardian" label="Guardian" allowsSorting />
+                  <Table.Head id="phone" label="Phone" allowsSorting />
+                  <Table.Head id="feeStatus" label="Fees" allowsSorting />
+                  <Table.Head id="status" label="Enrollment" allowsSorting />
+                  <Table.Head id="actions" />
+                </Table.Header>
+                <Table.Body items={paginated}>
+                  {(student) => {
+                    const rowNumber = (currentPage - 1) * itemsPerPage + sortedStudents.indexOf(student) + 1
+                    const feeTone = student.feeStatus === 'paid'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : student.feeStatus === 'overdue'
+                        ? 'border-rose-200 bg-rose-50 text-rose-700'
+                        : 'border-amber-200 bg-amber-50 text-amber-700'
+                    const statusTone = student.status === 'active'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : student.status === 'graduated'
+                        ? 'border-sky-200 bg-sky-50 text-sky-700'
+                        : student.status === 'transferred'
+                          ? 'border-amber-200 bg-amber-50 text-amber-700'
+                          : 'border-slate-200 bg-slate-100 text-slate-600'
 
-              {filtered.length > 0 && (
-                <PaginationBar
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  totalItems={filtered.length}
-                  itemsPerPage={itemsPerPage}
-                  onPageChange={setCurrentPage}
-                  onItemsPerPageChange={(size) => { setItemsPerPage(size); setCurrentPage(1); }}
-                />
-              )}
+                    return (
+                      <Table.Row id={student._id} size="sm">
+                        <Table.Cell className="w-12 text-xs tabular-nums text-slate-400">
+                          {rowNumber}
+                        </Table.Cell>
+                        <Table.Cell className="px-3 py-2">
+                          <Link
+                            href={`/students/${encodeURIComponent(student._id)}`}
+                            aria-label={`Open ${student.name}'s profile`}
+                            className="group flex min-w-48 items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                          >
+                            <StudentAvatar
+                              name={student.name}
+                              photo={student.photo}
+                              size={34}
+                              color={COLORS[students.indexOf(student) % COLORS.length]}
+                            />
+                            <span className="min-w-0">
+                              <span className="block truncate text-xs font-semibold text-slate-800 group-hover:text-violet-800">
+                                {student.name}
+                              </span>
+                              <span className="mt-0.5 block text-[10px] text-slate-500">
+                                {student.gender ?? '—'}{student.age != null ? ` · ${student.age}y` : ''}
+                              </span>
+                            </span>
+                          </Link>
+                        </Table.Cell>
+                        <Table.Cell className="whitespace-nowrap">
+                          <span className="bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800">
+                            {student.studentNumber || '—'}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell className="whitespace-nowrap font-mono text-xs">
+                          {student.rollNumber || '—'}
+                        </Table.Cell>
+                        <Table.Cell className="whitespace-nowrap font-mono text-xs">
+                          {student.admissionNumber || '—'}
+                        </Table.Cell>
+                        <Table.Cell className="whitespace-nowrap">
+                          <span className="border border-violet-100 bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-700">
+                            {classLabel(student.class, classes)}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <div className="min-w-32">
+                            <p className="text-xs font-medium text-slate-700">{student.guardian?.name || '—'}</p>
+                            {student.guardian?.relation && (
+                              <p className="mt-0.5 text-[10px] text-slate-500">{student.guardian.relation}</p>
+                            )}
+                          </div>
+                        </Table.Cell>
+                        <Table.Cell className="whitespace-nowrap">
+                          {student.phone ? (
+                            <a href={`tel:${student.phone}`} className="text-xs text-slate-600 hover:text-violet-700">
+                              {student.phone}
+                            </a>
+                          ) : <span className="text-xs text-slate-400">—</span>}
+                        </Table.Cell>
+                        <Table.Cell>
+                          <span className={`inline-flex border px-1.5 py-0.5 text-[11px] font-semibold capitalize ${feeTone}`}>
+                            {student.feeStatus}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <span className={`inline-flex border px-1.5 py-0.5 text-[11px] font-semibold capitalize ${statusTone}`}>
+                            {student.status}
+                          </span>
+                        </Table.Cell>
+                        <Table.Cell className="px-3">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              aria-label={`View ${student.name}`}
+                              title="View profile"
+                              onClick={() => openView(student)}
+                              className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                            >
+                              <Eye size={14} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Edit ${student.name}`}
+                              title="Edit student"
+                              onClick={() => openEdit(student)}
+                              className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                            >
+                              <Edit size={14} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete ${student.name}`}
+                              title="Delete student"
+                              onClick={() => setDeleteTarget(student)}
+                              className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </Table.Cell>
+                      </Table.Row>
+                    )
+                  }}
+                </Table.Body>
+              </Table>
+              <PaginationBar
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={filtered.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={setCurrentPage}
+                onItemsPerPageChange={(size) => { setItemsPerPage(size); setCurrentPage(1); }}
+              />
             </>
           )}
-        </div>
+        </TableCard.Root>
 
         {/* ============================ Add / Edit modal ============================ */}
         {(modal === 'add' || modal === 'edit') && (

@@ -1,7 +1,9 @@
 'use client'
 import Link from 'next/link'
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import type { SortDescriptor } from 'react-aria-components'
 import AppLayout from '@/components/layout/AppLayout'
+import { Table, TableCard } from '@/components/application/table/table'
 import { apiRequest } from '@/lib/api'
 import { COLORS } from '@/lib/data'
 import {
@@ -332,6 +334,10 @@ export default function TeachersPage() {
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
   const [search, setSearch] = useState('')
+  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
+    column: 'status',
+    direction: 'ascending',
+  })
   const [modal, setModal] = useState<'add' | 'edit' | null>(null)
   const [selected, setSelected] = useState<Teacher | null>(null)
   const [form, setForm] = useState<TeacherForm>(initForm)
@@ -377,10 +383,29 @@ export default function TeachersPage() {
     return () => { active = false }
   }, [])
   const searchTerm = search.trim().toLowerCase()
-  const filtered = teachers.filter(t =>
-    [t.name, t.subject, t.department, t.email, t.phone]
-      .some(value => (value ?? '').toLowerCase().includes(searchTerm))
+  const filtered = useMemo(
+    () => teachers.filter(t =>
+      [t.name, t.subject, t.department, t.email, t.phone]
+        .some(value => (value ?? '').toLowerCase().includes(searchTerm))
+    ),
+    [teachers, searchTerm]
   )
+  const sortedTeachers = useMemo(() => {
+    const column = String(sortDescriptor.column ?? 'name')
+    const getValue = (teacher: Teacher) => {
+      if (column === 'classes') return (teacher.classes ?? []).join(', ')
+      const value = teacher[column as keyof Teacher]
+      return Array.isArray(value) ? value.join(', ') : String(value ?? '')
+    }
+
+    return [...filtered].sort((first, second) => {
+      const comparison = getValue(first).localeCompare(getValue(second), 'en', {
+        numeric: true,
+        sensitivity: 'base',
+      })
+      return sortDescriptor.direction === 'descending' ? -comparison : comparison
+    })
+  }, [filtered, sortDescriptor])
 
   // ---- Pagination derived state ----
   const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage))
@@ -396,8 +421,8 @@ export default function TeachersPage() {
   }, [search])
 
   const paginated = useMemo(
-    () => filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),
-    [filtered, currentPage, itemsPerPage]
+    () => sortedTeachers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),
+    [sortedTeachers, currentPage, itemsPerPage]
   )
 
   // Navigate pages with the left/right arrow keys when no modal is open
@@ -641,14 +666,16 @@ export default function TeachersPage() {
           <Plus size={17} /> Add Teacher
         </button>
       </div>
-      <section className="overflow-hidden rounded-md border-y border-slate-200 bg-white">
-        <div className="flex flex-col gap-0.5 border-b border-slate-200 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">Faculty directory</h2>
-            <p className="text-[11px] text-slate-500">Contact details, teaching assignments and staff status</p>
-          </div>
-          <span className="text-xs text-slate-500">{filtered.length} {filtered.length === 1 ? 'teacher' : 'teachers'}</span>
-        </div>
+      <TableCard.Root
+        size="sm"
+        className="rounded-none border border-slate-200 bg-white shadow-none ring-0"
+      >
+        <TableCard.Header
+          title="Faculty directory"
+          badge={`${filtered.length} ${filtered.length === 1 ? 'teacher' : 'teachers'}`}
+          description="Contact details, teaching assignments and staff status"
+          className="px-3 py-2"
+        />
         {loading ? (
           <div role="status" className="flex min-h-40 flex-col items-center justify-center gap-2 text-sm text-slate-500">
             <Loader2 size={22} className="animate-spin text-violet-600" aria-hidden="true" />
@@ -666,132 +693,131 @@ export default function TeachersPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full rounded-md min-w-[960px] border-collapse text-left">
-                <thead>
-                  <tr className="bg-slate-50 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-                    <th scope="col" className="px-3 py-2">Teacher</th>
-                    <th scope="col" className="px-3 py-2">Subject & department</th>
-                    <th scope="col" className="px-3 py-2">Classes</th>
-                    <th scope="col" className="px-3 py-2">Contact</th>
-                    <th scope="col" className="px-3 py-2">Experience</th>
-                    <th scope="col" className="px-3 py-2">Status</th>
-                    <th scope="col" className="px-3 py-2 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {paginated.map((t, i) => (
-                    <tr key={t._id} className="group transition-colors hover:bg-violet-50/30">
-                      <td className="px-2 py-2">
-                        <Link
-                          href={`/teachers/${encodeURIComponent(t._id)}`}
-                          className="group flex min-w-44 items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-                        >
-                          <span className="shrink-0 overflow-hidden rounded-full [&_*]:!rounded-md">
-                            <TeacherAvatar
-                              name={t.name}
-                              photo={t.photo}
-                              size={34}
-                              color={COLORS[i % COLORS.length]}
-                            />
+            <Table
+              aria-label="Teacher directory"
+              selectionMode="multiple"
+              sortDescriptor={sortDescriptor}
+              onSortChange={setSortDescriptor}
+              size="sm"
+              className="min-w-[1080px] text-left"
+            >
+              <Table.Header>
+                <Table.Head id="name" label="Teacher" isRowHeader allowsSorting className="min-w-56" />
+                <Table.Head id="status" label="Status" allowsSorting />
+                <Table.Head id="subject" label="Subject / department" allowsSorting />
+                <Table.Head id="email" label="Email address" allowsSorting />
+                <Table.Head id="phone" label="Phone" allowsSorting />
+                <Table.Head id="classes" label="Classes" allowsSorting />
+                <Table.Head id="experience" label="Experience" allowsSorting />
+                <Table.Head id="actions" />
+              </Table.Header>
+              <Table.Body items={paginated}>
+                {(teacher) => (
+                  <Table.Row id={teacher._id} size="sm">
+                    <Table.Cell className="px-3 py-2">
+                      <Link
+                        href={`/teachers/${encodeURIComponent(teacher._id)}`}
+                        className="group flex min-w-44 items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                      >
+                        <TeacherAvatar
+                          name={teacher.name}
+                          photo={teacher.photo}
+                          size={34}
+                          color={COLORS[teachers.indexOf(teacher) % COLORS.length]}
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-bold text-slate-800 group-hover:text-violet-800">
+                            {teacher.name}
                           </span>
-                          <span className="min-w-0">
-                            <span className="block truncate text-xs font-bold text-slate-800 group-hover:text-violet-800">
-                              {t.name}
-                            </span>
-                            <span className="mt-0.5 block truncate text-[10px] text-slate-500">
-                              {t.qualification || 'Faculty member'}
-                            </span>
+                          <span className="mt-0.5 block truncate text-[10px] text-slate-500">
+                            {teacher.qualification || 'Faculty member'}
                           </span>
-                        </Link>
-                      </td>
-
-                      <td className="px-3 py-2">
-                        <div className="flex items-start gap-2">
-                          <span className="mt-0.5 text-violet-600"><BookOpen size={14} aria-hidden="true" /></span>
-                          <span>
-                            <span className="block text-xs font-semibold text-slate-800">{t.subject || '—'}</span>
-                            <span className="mt-0.5 block text-[10px] text-slate-500">{t.department || 'General faculty'}</span>
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex max-w-40 flex-wrap gap-1">
-                          {(t.classes ?? []).slice(0, 2).map(className => (
-                            <span key={className} className="bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">{className}</span>
-                          ))}
-                          {(t.classes ?? []).length > 2 && (
-                            <span className="bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">+{t.classes.length - 2}</span>
-                          )}
-                          {!t.classes?.length && <span className="text-xs text-slate-400">Not assigned</span>}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="space-y-1">
-                          {t.email ? (
-                            <a href={`mailto:${t.email}`} className="flex max-w-52 items-center gap-1.5 truncate text-[11px] text-slate-600 transition hover:text-violet-700">
-                              <Mail size={12} className="shrink-0 text-slate-400" aria-hidden="true" />{t.email}
-                            </a>
-                          ) : <span className="block text-[11px] text-slate-400">No email</span>}
-                          {t.phone ? (
-                            <a href={`tel:${t.phone}`} className="flex items-center gap-1.5 text-[11px] text-slate-600 transition hover:text-violet-700">
-                              <Phone size={12} className="shrink-0 text-slate-400" aria-hidden="true" />{t.phone}
-                            </a>
-                          ) : <span className="block text-[11px] text-slate-400">No phone</span>}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                          <GraduationCap size={14} className="shrink-0 text-violet-500" aria-hidden="true" />
-                          {t.experience || '—'}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <span className={`inline-flex items-center rounded-full gap-1 border px-2 py-0.5 text-[11px] font-semibold ${t.status?.toLowerCase() === 'active'
-                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
-                            : t.status?.toLowerCase() === 'on leave'
-                              ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200'
-                              : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200'
-                          }`}>
-                          <span className={`h-1.5 w-1.5 ${t.status?.toLowerCase() === 'active' ? 'bg-emerald-500' : t.status?.toLowerCase() === 'on leave' ? 'bg-amber-500' : 'bg-slate-400'}`} />
-                          {t.status || 'Unknown'}
                         </span>
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center justify-end gap-1">
-                          <Link
-                            href={`/teachers/${encodeURIComponent(t._id)}`}
-                            aria-label={`View ${t.name}'s profile`}
-                            title="View profile"
-                            className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-                          >
-                            <Eye size={16} aria-hidden="true" />
-                          </Link>
-                          <button
-                            type="button"
-                            aria-label={`Edit ${t.name}`}
-                            title="Edit teacher"
-                            onClick={() => openEdit(t)}
-                            className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                          >
-                            <Edit size={15} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Delete ${t.name}`}
-                            title="Delete teacher"
-                            onClick={() => setDeleteTarget(t)}
-                            className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                          >
-                            <Trash2 size={15} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      </Link>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[11px] font-semibold ${
+                        teacher.status?.toLowerCase() === 'active'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : teacher.status?.toLowerCase() === 'on leave'
+                            ? 'border-amber-200 bg-amber-50 text-amber-700'
+                            : 'border-slate-200 bg-slate-100 text-slate-600'
+                      }`}>
+                        {teacher.status || 'Unknown'}
+                      </span>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <div className="min-w-36">
+                        <p className="text-xs font-semibold text-slate-800">{teacher.subject || '—'}</p>
+                        <p className="mt-0.5 text-[10px] text-slate-500">{teacher.department || 'General faculty'}</p>
+                      </div>
+                    </Table.Cell>
+                    <Table.Cell className="whitespace-nowrap">
+                      {teacher.email ? (
+                        <a href={`mailto:${teacher.email}`} className="text-xs text-slate-600 hover:text-violet-700">
+                          {teacher.email}
+                        </a>
+                      ) : <span className="text-xs text-slate-400">—</span>}
+                    </Table.Cell>
+                    <Table.Cell className="whitespace-nowrap">
+                      {teacher.phone ? (
+                        <a href={`tel:${teacher.phone}`} className="text-xs text-slate-600 hover:text-violet-700">
+                          {teacher.phone}
+                        </a>
+                      ) : <span className="text-xs text-slate-400">—</span>}
+                    </Table.Cell>
+                    <Table.Cell>
+                      <div className="flex max-w-40 flex-wrap gap-1">
+                        {(teacher.classes ?? []).slice(0, 3).map(className => (
+                          <span key={className} className="bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                            {className}
+                          </span>
+                        ))}
+                        {(teacher.classes ?? []).length > 3 && (
+                          <span className="bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
+                            +{teacher.classes.length - 3}
+                          </span>
+                        )}
+                        {!teacher.classes?.length && <span className="text-xs text-slate-400">—</span>}
+                      </div>
+                    </Table.Cell>
+                    <Table.Cell className="whitespace-nowrap text-xs">
+                      {teacher.experience || '—'}
+                    </Table.Cell>
+                    <Table.Cell className="px-3">
+                      <div className="flex items-center justify-end gap-1">
+                        <Link
+                          href={`/teachers/${encodeURIComponent(teacher._id)}`}
+                          aria-label={`View ${teacher.name}'s profile`}
+                          title="View profile"
+                          className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                        >
+                          <Eye size={15} aria-hidden="true" />
+                        </Link>
+                        <button
+                          type="button"
+                          aria-label={`Edit ${teacher.name}`}
+                          title="Edit teacher"
+                          onClick={() => openEdit(teacher)}
+                          className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                        >
+                          <Edit size={14} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${teacher.name}`}
+                          title="Delete teacher"
+                          onClick={() => setDeleteTarget(teacher)}
+                          className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </Table.Cell>
+                  </Table.Row>
+                )}
+              </Table.Body>
+            </Table>
             <PaginationBar
               currentPage={currentPage}
               totalPages={totalPages}
@@ -802,7 +828,7 @@ export default function TeachersPage() {
             />
           </>
         )}
-      </section>
+      </TableCard.Root>
 
       {/* ============================ Add / Edit modal ============================ */}
       {(modal === 'add' || modal === 'edit') && (
