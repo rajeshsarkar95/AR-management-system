@@ -4,7 +4,10 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import { apiRequest } from '@/lib/api'
 import { COLORS } from '@/lib/data'
-import { Plus, Search, Edit, Eye, Trash2, X, Mail, Phone, Loader2, User, BookOpen, GraduationCap, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import {
+  Plus, Search, Edit, Eye, Trash2, X, Mail, Phone, Loader2, User, BookOpen, GraduationCap,
+  ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Camera, AlertTriangle, AlertCircle, Check,
+} from 'lucide-react'
 
 interface Teacher {
   _id: string
@@ -49,6 +52,10 @@ interface TeacherForm {
   status: string
 }
 interface Department { _id: string; name: string; isActive: boolean }
+
+type TabKey = 'personal' | 'contact' | 'academic'
+type FieldDef = { label: string; key: string; type: string; placeholder: string; required?: boolean }
+
 const initForm: TeacherForm = {
   photo: '',
   name: '',
@@ -81,32 +88,48 @@ const formatDobForInput = (dob: string): string => {
   }
 }
 
-const PERSONAL_FIELDS = [
+const PERSONAL_FIELDS: FieldDef[] = [
   { label: 'Full Name', key: 'name', type: 'text', placeholder: 'Teacher full name', required: true },
-  { label: 'Father\'s Name', key: 'fatherName', type: 'text', placeholder: 'Father\'s full name' },
-  { label: 'Mother\'s Name', key: 'motherName', type: 'text', placeholder: 'Mother\'s full name' },
+  { label: "Father's Name", key: 'fatherName', type: 'text', placeholder: "Father's full name" },
+  { label: "Mother's Name", key: 'motherName', type: 'text', placeholder: "Mother's full name" },
   { label: 'Date of Birth', key: 'dob', type: 'date', placeholder: '' },
   { label: 'Caste', key: 'caste', type: 'text', placeholder: 'e.g. General, OBC, SC, ST' },
   { label: 'Religion', key: 'religion', type: 'text', placeholder: 'e.g. Hindu, Muslim, Christian' },
   { label: 'Aadhaar Number', key: 'aadharNumber', type: 'text', placeholder: '12-digit Aadhaar number' },
 ]
 
-const CONTACT_FIELDS = [
+const CONTACT_FIELDS: FieldDef[] = [
   { label: 'Phone', key: 'phone', type: 'text', placeholder: '10-digit number' },
   { label: 'Email', key: 'email', type: 'email', placeholder: 'teacher@school.edu' },
 ]
-const ACADEMIC_FIELDS = [
+const ACADEMIC_FIELDS: FieldDef[] = [
   { label: 'Subject', key: 'subject', type: 'text', placeholder: 'e.g. Mathematics', required: true },
   { label: 'Classes', key: 'classes', type: 'text', placeholder: 'e.g. 9A, 10B (comma-separated)' },
   { label: 'Qualification', key: 'qualification', type: 'text', placeholder: 'e.g. M.Sc. Math' },
   { label: 'Experience', key: 'experience', type: 'text', placeholder: 'e.g. 5 years' },
 ]
 
+const TABS: { key: TabKey; label: string; icon: typeof User }[] = [
+  { key: 'personal', label: 'Personal', icon: User },
+  { key: 'contact', label: 'Contact', icon: Phone },
+  { key: 'academic', label: 'Academic', icon: BookOpen },
+]
+
 const PAGE_SIZE_OPTIONS = [25, 50, 100]
+
+// ---- Shared Tailwind class strings for modals -------------------------------
+const labelClass = 'mb-1.5 block text-xs font-semibold text-slate-700'
+const inputClass =
+  'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-100'
+const btnSecondary =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50'
+const btnPrimary =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60'
+const btnDanger =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60'
 
 // ---- Photo helpers ----------------------------------------------------------
 /** Crops to a square and shrinks the image so the saved photo stays small */
-
 const resizeImage = (file: File, size = 320): Promise<string> =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
@@ -282,6 +305,29 @@ const PaginationBar = ({
   )
 }
 
+// ---- Reusable modal shell ---------------------------------------------------
+type ModalShellProps = {
+  onClose: () => void
+  maxWidth?: string
+  labelledBy: string
+  children: React.ReactNode
+}
+const ModalShell = ({ onClose, maxWidth = 'max-w-2xl', labelledBy, children }: ModalShellProps) => (
+  <div
+    className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+    onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={labelledBy}
+      className={`flex max-h-[92vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl ring-1 ring-slate-900/10 sm:rounded-2xl`}
+    >
+      {children}
+    </div>
+  </div>
+)
+
 export default function TeachersPage() {
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
@@ -292,11 +338,17 @@ export default function TeachersPage() {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'personal' | 'contact' | 'academic'>('personal')
+  const [activeTab, setActiveTab] = useState<TabKey>('personal')
+
+  // ---- Delete confirmation modal state ----
+  const [deleteTarget, setDeleteTarget] = useState<Teacher | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   // ---- Pagination state ----
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(25)
+
+  const anyModalOpen = modal !== null || deleteTarget !== null
 
   const fetchTeachers = useCallback(async () => {
     setLoading(true)
@@ -348,9 +400,9 @@ export default function TeachersPage() {
     [filtered, currentPage, itemsPerPage]
   )
 
-  // Extra touch: navigate pages with the left/right arrow keys when no modal is open
+  // Navigate pages with the left/right arrow keys when no modal is open
   useEffect(() => {
-    if (modal) return
+    if (anyModalOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
@@ -359,12 +411,41 @@ export default function TeachersPage() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [modal, totalPages])
+  }, [anyModalOpen, totalPages])
+
+  const closeFormModal = useCallback(() => {
+    if (saving) return
+    setModal(null)
+    setError(null)
+  }, [saving])
+
+  const closeDeleteModal = useCallback(() => {
+    if (deleting) return
+    setDeleteTarget(null)
+  }, [deleting])
+
+  // Close modals with Escape + lock background scroll while a modal is open
+  useEffect(() => {
+    if (!anyModalOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (deleteTarget) closeDeleteModal()
+      else closeFormModal()
+    }
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [anyModalOpen, deleteTarget, closeDeleteModal, closeFormModal])
 
   const openAdd = () => {
     setForm(initForm)
     setSelected(null)
     setActiveTab('personal')
+    setError(null)
     setModal('add')
   }
   useEffect(() => {
@@ -399,10 +480,23 @@ export default function TeachersPage() {
       status: t.status ?? 'Active',
     })
     setActiveTab('personal')
+    setError(null)
     setModal('edit')
   }
 
   const handleSave = async () => {
+    // Lightweight required-field check so the user lands on the right tab
+    if (!form.name.trim()) {
+      setActiveTab('personal')
+      setError('Full name is required.')
+      return
+    }
+    if (!form.subject.trim()) {
+      setActiveTab('academic')
+      setError('Subject is required.')
+      return
+    }
+
     setSaving(true)
     setError(null)
     const payload = {
@@ -448,17 +542,23 @@ export default function TeachersPage() {
     }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Delete this teacher?')) return
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      await apiRequest(`/teachers/${encodeURIComponent(id)}`, { method: 'DELETE' })
-      setTeachers(prev => prev.filter(t => t._id !== id))
+      await apiRequest(`/teachers/${encodeURIComponent(deleteTarget._id)}`, { method: 'DELETE' })
+      setTeachers(prev => prev.filter(t => t._id !== deleteTarget._id))
+      setDeleteTarget(null)
     } catch (err: unknown) {
+      setDeleteTarget(null)
       setError(err instanceof Error ? err.message : 'Failed to delete teacher')
+    } finally {
+      setDeleting(false)
     }
   }
+
   const f = (key: string) => (form as any)[key]
-  const setF = (key: string, val: string) => setForm(prev => ({ ...prev, [key]: val }));
+  const setF = (key: string, val: string) => setForm(prev => ({ ...prev, [key]: val }))
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -473,15 +573,17 @@ export default function TeachersPage() {
       setError(err instanceof Error ? err.message : 'Could not read the image.')
     }
   }
-  const renderFields = (fields: typeof PERSONAL_FIELDS) =>
+
+  const renderFields = (fields: FieldDef[]) =>
     fields.map(field => (
-      <div key={field.key} className="form-group">
-        <label className="form-label">
+      <div key={field.key}>
+        <label htmlFor={`field-${field.key}`} className={labelClass}>
           {field.label}
-          {field.required && <span style={{ color: '#ef4444', marginLeft: 2 }}>*</span>}
+          {field.required && <span className="ml-0.5 text-rose-500">*</span>}
         </label>
         <input
-          className="form-control"
+          id={`field-${field.key}`}
+          className={inputClass}
           type={field.type}
           placeholder={field.placeholder}
           value={f(field.key)}
@@ -489,32 +591,24 @@ export default function TeachersPage() {
         />
       </div>
     ))
-  const tabStyle = (tab: string) => ({
-    padding: '8px 16px',
-    borderRadius: 8,
-    border: 'none',
-    cursor: 'pointer',
-    fontSize: 13,
-    fontWeight: 600,
-    background: activeTab === tab ? '#1e3a5f' : 'transparent',
-    color: activeTab === tab ? '#fff' : '#64748b',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 6,
-    transition: 'all 0.15s',
-  } as React.CSSProperties)
+
+  const tabIndex = TABS.findIndex(t => t.key === activeTab)
+  const isLast = tabIndex === TABS.length - 1
 
   return (
     <AppLayout title="Teachers" subtitle="Manage teaching staff records">
-      {error && (
-        <div style={{
-          background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 8,
-          padding: '10px 16px', marginBottom: 16, color: '#dc2626',
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          fontSize: 13,
-        }}>
-          {error}
-          <button onClick={() => setError(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
+      {/* Page-level error banner (hidden while a modal is open; modal shows its own) */}
+      {error && !anyModalOpen && (
+        <div role="alert" className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
+          <span className="flex items-start gap-2">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            {error}
+          </span>
+          <button
+            onClick={() => setError(null)}
+            aria-label="Dismiss error"
+            className="rounded p-0.5 text-rose-500 transition hover:bg-rose-100 hover:text-rose-700"
+          >
             <X size={14} />
           </button>
         </div>
@@ -544,7 +638,7 @@ export default function TeachersPage() {
           className="inline-flex min-h-9 rounded-md shrink-0 items-center justify-center gap-1.5 bg-violet-700 px-3.5 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
           onClick={openAdd}
         >
-          <Plus size={17} /> Add Teacher  
+          <Plus size={17} /> Add Teacher
         </button>
       </div>
       <section className="overflow-hidden rounded-md border-y border-slate-200 bg-white">
@@ -686,7 +780,7 @@ export default function TeachersPage() {
                             type="button"
                             aria-label={`Delete ${t.name}`}
                             title="Delete teacher"
-                            onClick={() => handleDelete(t._id)}
+                            onClick={() => setDeleteTarget(t)}
                             className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                           >
                             <Trash2 size={15} aria-hidden="true" />
@@ -709,132 +803,230 @@ export default function TeachersPage() {
           </>
         )}
       </section>
+
+      {/* ============================ Add / Edit modal ============================ */}
       {(modal === 'add' || modal === 'edit') && (
-        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setModal(null)}>
-          <div className="modal" style={{ maxWidth: 680, width: '95vw' }}>
-            <div className="modal-header">
-              <h3>{modal === 'add' ? '➕ Add Teacher' : '✏️ Edit Teacher'}</h3>
-              <button className="btn btn-outline btn-sm btn-icon" onClick={() => setModal(null)}>
-                <X size={16} />
-              </button>
+        <ModalShell onClose={closeFormModal} labelledBy="teacher-modal-title" maxWidth="max-w-2xl">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-700">
+                {modal === 'add' ? <Plus size={20} aria-hidden="true" /> : <Edit size={18} aria-hidden="true" />}
+              </span>
+              <div>
+                <h3 id="teacher-modal-title" className="text-base font-bold text-slate-900">
+                  {modal === 'add' ? 'Add Teacher' : 'Edit Teacher'}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {modal === 'add'
+                    ? 'Fill in the details to add a new faculty member.'
+                    : `Update the record for ${selected?.name ?? 'this teacher'}.`}
+                </p>
+              </div>
             </div>
-            <div style={{ display: 'flex', gap: 4, padding: '12px 20px 0', borderBottom: '1px solid #e2e8f0' }}>
-              <button style={tabStyle('personal')} onClick={() => setActiveTab('personal')}>
-                <User size={14} /> Personal
-              </button>
-              <button style={tabStyle('contact')} onClick={() => setActiveTab('contact')}>
-                <Phone size={14} /> Contact
-              </button>
-              <button style={tabStyle('academic')} onClick={() => setActiveTab('academic')}>
-                <BookOpen size={14} /> Academic
-              </button>
-            </div>
-            <div className="modal-body" style={{ maxHeight: '65vh', overflowY: 'auto' }}>
-              {error && (
-                <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: 6, padding: '8px 12px', marginBottom: 12, color: '#dc2626', fontSize: 13 }}>
-                  {error}
-                </div>
-              )}
-              {activeTab === 'personal' && (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
+            <button
+              type="button"
+              onClick={closeFormModal}
+              aria-label="Close"
+              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          {/* Tabs */}
+          <div role="tablist" aria-label="Teacher form sections" className="flex gap-1 border-b border-slate-200 bg-slate-50/70 px-4 pt-2">
+            {TABS.map((tab, idx) => {
+              const Icon = tab.icon
+              const active = tab.key === activeTab
+              return (
+                <button
+                  key={tab.key}
+                  role="tab"
+                  type="button"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`-mb-px inline-flex items-center gap-2 rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 ${active
+                    ? 'border-violet-600 bg-white text-violet-700'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                    }`}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                  {tab.label}
+                  <span className={`hidden h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold sm:grid ${active ? 'bg-violet-100 text-violet-700' : 'bg-slate-200 text-slate-500'}`}>
+                    {idx + 1}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Body */}
+          <div className="flex-1 overflow-y-auto px-6 py-5">
+            {error && (
+              <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span className="flex-1">{error}</span>
+                <button type="button" onClick={() => setError(null)} aria-label="Dismiss error" className="rounded p-0.5 text-rose-500 hover:bg-rose-100">
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+
+            {activeTab === 'personal' && (
+              <div className="space-y-5">
+                {/* Photo uploader */}
+                <div className="flex items-center gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+                  <div className="relative shrink-0 overflow-hidden rounded-xl ring-2 ring-white shadow-md [&_*]:!rounded-xl">
                     <TeacherAvatar name={form.name} photo={form.photo} size={72} color="#1e3a5f" />
-                    <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>
-                      {form.photo ? 'Change photo' : 'Upload photo'}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} style={{ display: 'none' }} />
-                    </label>
-                    {form.photo && (
-                      <button type="button" className="btn btn-outline btn-sm" onClick={() => setF('photo', '')}>Remove</button>
-                    )}
                   </div>
-                  <div className="grid-2">
-                    {renderFields(PERSONAL_FIELDS)}
-                    <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-                      <label className="form-label">Address</label>
-                      <textarea
-                        className="form-control"
-                        placeholder="Full residential address"
-                        value={form.address}
-                        rows={2}
-                        onChange={e => setF('address', e.target.value)}
-                        style={{ resize: 'vertical' }}
-                      />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-slate-800">Profile photo</p>
+                    <p className="mt-0.5 text-xs text-slate-500">JPG, PNG or WebP. Max 5 MB. Cropped to a square.</p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <label className={`${btnSecondary} cursor-pointer !px-3 !py-1.5 text-xs`}>
+                        <Camera size={14} aria-hidden="true" />
+                        {form.photo ? 'Change photo' : 'Upload photo'}
+                        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} className="sr-only" />
+                      </label>
+                      {form.photo && (
+                        <button
+                          type="button"
+                          onClick={() => setF('photo', '')}
+                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                        >
+                          <Trash2 size={13} aria-hidden="true" /> Remove
+                        </button>
+                      )}
                     </div>
                   </div>
-                </>
-              )}
-              {activeTab === 'contact' && (
-                <div className="grid-2">
-                  {renderFields(CONTACT_FIELDS)}
-                  <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-                    <label className="form-label">Address</label>
-                    <textarea
-                      className="form-control"
-                      placeholder="Full residential address"
-                      value={form.address}
-                      rows={3}
-                      onChange={e => setF('address', e.target.value)}
-                      style={{ resize: 'vertical' }}
-                    />
-                  </div>
                 </div>
-              )}
 
-              {activeTab === 'academic' && (
-                <div className="grid-2">
-                  {renderFields(ACADEMIC_FIELDS)}
-                  <div className="form-group">
-                    <label className="form-label">Department</label>
-                    <select className="form-control" value={form.department} onChange={e => setF('department', e.target.value)}>
-                      <option value="">Select department</option>
-                      {departments.filter(department => department.isActive || department.name === form.department).map(department => <option key={department._id} value={department.name}>{department.name}</option>)}
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Status</label>
-                    <select className="form-control" value={form.status} onChange={e => setF('status', e.target.value)}>
-                      <option value="Active">Active</option>
-                      <option value="On Leave">On Leave</option>
-                      <option value="Inactive">Inactive</option>
-                    </select>
-                  </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {renderFields(PERSONAL_FIELDS)}
                 </div>
-              )}
-            </div>
-
-            <div className="modal-footer">
-              <div style={{ display: 'flex', gap: 8, marginRight: 'auto' }}>
-                {activeTab !== 'personal' && (
-                  <button
-                    className="btn btn-outline btn-sm"
-                    onClick={() => setActiveTab(activeTab === 'academic' ? 'contact' : 'personal')}
-                    disabled={saving}
-                  >
-                    ← Back
-                  </button>
-                )}
-                {activeTab !== 'academic' && (
-                  <button
-                    className="btn btn-outline btn-sm"
-                    onClick={() => setActiveTab(activeTab === 'personal' ? 'contact' : 'academic')}
-                    disabled={saving}
-                  >
-                    Next →
-                  </button>
-                )}
               </div>
-              <button className="btn btn-outline" onClick={() => setModal(null)} disabled={saving}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-                {saving
-                  ? <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Saving…</>
-                  : modal === 'add' ? 'Add Teacher' : 'Save Changes'
-                }
+            )}
+
+            {activeTab === 'contact' && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {renderFields(CONTACT_FIELDS)}
+                <div className="sm:col-span-2">
+                  <label htmlFor="field-address" className={labelClass}>Address</label>
+                  <textarea
+                    id="field-address"
+                    className={`${inputClass} resize-y`}
+                    placeholder="Full residential address"
+                    value={form.address}
+                    rows={4}
+                    onChange={e => setF('address', e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'academic' && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {renderFields(ACADEMIC_FIELDS)}
+                <div>
+                  <label htmlFor="field-department" className={labelClass}>Department</label>
+                  <select
+                    id="field-department"
+                    className={inputClass}
+                    value={form.department}
+                    onChange={e => setF('department', e.target.value)}
+                  >
+                    <option value="">Select department</option>
+                    {departments
+                      .filter(department => department.isActive || department.name === form.department)
+                      .map(department => <option key={department._id} value={department.name}>{department.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="field-status" className={labelClass}>Status</label>
+                  <select
+                    id="field-status"
+                    className={inputClass}
+                    value={form.status}
+                    onChange={e => setF('status', e.target.value)}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="On Leave">On Leave</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className={btnSecondary}
+                onClick={() => setActiveTab(TABS[Math.max(0, tabIndex - 1)].key)}
+                disabled={saving || tabIndex === 0}
+              >
+                <ChevronLeft size={15} aria-hidden="true" /> Back
+              </button>
+              <button
+                type="button"
+                className={btnSecondary}
+                onClick={() => setActiveTab(TABS[Math.min(TABS.length - 1, tabIndex + 1)].key)}
+                disabled={saving || isLast}
+              >
+                Next <ChevronRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex gap-2 sm:justify-end">
+              <button type="button" className={`${btnSecondary} flex-1 sm:flex-none`} onClick={closeFormModal} disabled={saving}>
+                Cancel
+              </button>
+              <button type="button" className={`${btnPrimary} flex-1 sm:flex-none`} onClick={handleSave} disabled={saving}>
+                {saving ? (
+                  <><Loader2 size={15} className="animate-spin" aria-hidden="true" /> Saving…</>
+                ) : (
+                  <><Check size={15} aria-hidden="true" /> {modal === 'add' ? 'Add Teacher' : 'Save Changes'}</>
+                )}
               </button>
             </div>
           </div>
-        </div>
+        </ModalShell>
       )}
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+
+      {/* ========================== Delete confirmation modal ========================== */}
+      {deleteTarget && (
+        <ModalShell onClose={closeDeleteModal} labelledBy="delete-modal-title" maxWidth="max-w-md">
+          <div className="px-6 pb-5 pt-6">
+            <div className="flex items-start gap-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-rose-100 text-rose-600">
+                <AlertTriangle size={22} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h3 id="delete-modal-title" className="text-base font-bold text-slate-900">Delete teacher?</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                  You are about to permanently delete{' '}
+                  <strong className="font-semibold text-slate-900">{deleteTarget.name}</strong>
+                  {deleteTarget.subject ? <> ({deleteTarget.subject})</> : null}. This action cannot be undone.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5 sm:flex-row sm:justify-end">
+            <button type="button" className={btnSecondary} onClick={closeDeleteModal} disabled={deleting}>
+              Cancel
+            </button>
+            <button type="button" className={btnDanger} onClick={confirmDelete} disabled={deleting}>
+              {deleting ? (
+                <><Loader2 size={15} className="animate-spin" aria-hidden="true" /> Deleting…</>
+              ) : (
+                <><Trash2 size={15} aria-hidden="true" /> Delete teacher</>
+              )}
+            </button>
+          </div>
+        </ModalShell>
+      )}
     </AppLayout>
   )
 }
