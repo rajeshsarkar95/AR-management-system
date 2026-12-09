@@ -57,9 +57,9 @@ export const ModernTemplate = forwardRef<HTMLDivElement, Props>(function ModernT
     <CardShell forwardedRef={ref} className="bg-white">
       <div className="flex h-[52px] items-center justify-between bg-modern-base px-3.5">
         <div className="flex items-center gap-1.5">
-          {school.logoDataUrl ? (
+          {school.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={school.logoDataUrl} alt="" className="h-6 w-6 rounded-full object-cover" />
+            <img src={school.logoUrl} alt={`${school.name} emblem`} className="h-6 w-6 rounded-full object-cover" />
           ) : (
             <div className="flex h-6 w-6 items-center justify-center rounded-full border border-modern-gold text-[9px] font-bold text-modern-gold">
               {school.name.charAt(0)}

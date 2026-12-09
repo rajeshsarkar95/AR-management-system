@@ -9,7 +9,7 @@ export interface SchoolInfo {
   phone: string;
   website: string;
   sessionLabel: string; // e.g. "2026 – 2027"
-  logoDataUrl?: string; // base64, optional
+  logoUrl?: string;
   signatureLabel: string; // e.g. "Principal"
 }
 
@@ -49,12 +49,13 @@ export const emptyStudent = (): Student => ({
 });
 
 export const defaultSchoolInfo: SchoolInfo = {
-  name: "Greenfield Academy",
+  name: "A.R. Public School",
   tagline: "Learning Today, Leading Tomorrow",
   address: "14 Meridian Road, Meerut, Uttar Pradesh",
   phone: "+91 98765 43210",
   website: "www.greenfieldacademy.edu",
   sessionLabel: "2026 – 2027",
+  logoUrl: "/images/school-logo.jpeg",
   signatureLabel: "Principal",
 };
 

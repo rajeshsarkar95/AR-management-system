@@ -55,9 +55,9 @@ export const ClassicTemplate = forwardRef<HTMLDivElement, Props>(function Classi
       <div className="absolute inset-1 border border-classic-line/60" />
       <div className="relative flex h-full flex-col items-center px-3 pt-2 text-center">
         <div className="flex items-center gap-1.5">
-          {school.logoDataUrl ? (
+          {school.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={school.logoDataUrl} alt="" className="h-6 w-6 rounded-full object-cover" />
+            <img src={school.logoUrl} alt={`${school.name} emblem`} className="h-6 w-6 rounded-full object-cover" />
           ) : (
             <div className="flex h-6 w-6 items-center justify-center rounded-full bg-classic-base text-[9px] font-bold text-classic-cream">
               {school.name.charAt(0)}
