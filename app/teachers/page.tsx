@@ -94,7 +94,6 @@ const CONTACT_FIELDS = [
   { label: 'Phone', key: 'phone', type: 'text', placeholder: '10-digit number'},
   { label: 'Email', key: 'email', type: 'email', placeholder: 'teacher@school.edu'},
 ]
-
 const ACADEMIC_FIELDS = [
   {label:'Subject',key:'subject',type:'text',placeholder:'e.g. Mathematics', required: true},
   {label:'Classes',key:'classes',type:'text',placeholder:'e.g. 9A, 10B (comma-separated)' },
@@ -105,8 +104,8 @@ const ACADEMIC_FIELDS = [
 const PAGE_SIZE_OPTIONS = [8, 12, 24, 48]
 
 // ---- Photo helpers ----------------------------------------------------------
-
 /** Crops to a square and shrinks the image so the saved photo stays small */
+
 const resizeImage = (file: File, size = 320): Promise<string> =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
@@ -142,14 +141,12 @@ const TeacherAvatar = ({ name, photo, size = 48, color }: {
   )
 
 // ---- Pagination helpers ----------------------------------------------------
-
 /** Builds a compact page-number list with ellipses, e.g. [1, '…', 4, 5, 6, '…', 42] */
 const getPageNumbers = (current: number, total: number, delta = 1): (number | string)[] => {
   if (total <= 1) return [1]
   const range: (number | string)[] = []
   const left = Math.max(2, current - delta)
   const right = Math.min(total - 1, current + delta)
-
   range.push(1)
   if (left > 2) range.push('…')
   for (let i = left; i <= right; i++) range.push(i)
@@ -158,7 +155,6 @@ const getPageNumbers = (current: number, total: number, delta = 1): (number | st
 
   return range
 }
-
 type PaginationBarProps = {
   currentPage: number
   totalPages: number
@@ -168,7 +164,6 @@ type PaginationBarProps = {
   onPageChange: (page: number) => void
   onItemsPerPageChange: (size: number) => void
 }
-
 const PaginationBar = ({
   currentPage, totalPages, totalItems, itemsPerPage, pageSizeOptions = PAGE_SIZE_OPTIONS,
   onPageChange, onItemsPerPageChange,
@@ -181,7 +176,7 @@ const PaginationBar = ({
   const handleJump = (e: React.FormEvent) => {
     e.preventDefault()
     const n = Number(jumpValue)
-    if (Number.isFinite(n) && n >= 1 && n <= totalPages) {
+    if (Number.isFinite(n) && n >= 1 && n <= totalPages){
       onPageChange(n)
     }
     setJumpValue('')
@@ -314,8 +309,6 @@ const PaginationBar = ({
     </div>
   )
 }
-
-// -----------------------------------------------------------------------------
 
 export default function TeachersPage(){
   const [teachers, setTeachers] = useState<Teacher[]>([])
@@ -481,7 +474,8 @@ export default function TeachersPage(){
       setSaving(false)
     }
   }
-  const handleDelete = async (id: string) => {
+
+  const handleDelete = async (id:string) =>{
     if (!confirm('Delete this teacher?')) return
     try {
       await apiRequest(`/teachers/${encodeURIComponent(id)}`, { method: 'DELETE' })
@@ -506,8 +500,7 @@ export default function TeachersPage(){
       setError(err instanceof Error ? err.message : 'Could not read the image.')
     }
   }
-
-  const renderFields = (fields: typeof PERSONAL_FIELDS) =>
+  const renderFields = (fields: typeof PERSONAL_FIELDS)=>
     fields.map(field => (
       <div key={field.key} className="form-group">
         <label className="form-label">
@@ -523,7 +516,6 @@ export default function TeachersPage(){
         />
       </div>
     ))
-
   const tabStyle = (tab:string) => ({
     padding: '8px 16px',
     borderRadius: 8,
@@ -642,7 +634,6 @@ export default function TeachersPage(){
               </div>
             ))}
           </div>
-
           <PaginationBar
             currentPage={currentPage}
             totalPages={totalPages}
@@ -723,6 +714,7 @@ export default function TeachersPage(){
                   </div>
                 </div>
               )}
+
               {activeTab === 'academic' && (
                 <div className="grid-2">
                   {renderFields(ACADEMIC_FIELDS)}
@@ -744,6 +736,7 @@ export default function TeachersPage(){
                 </div>
               )}
             </div>
+
             <div className="modal-footer">
               <div style={{display:'flex',gap:8,marginRight: 'auto'}}>
                 {activeTab !== 'personal' && (

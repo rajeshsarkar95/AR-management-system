@@ -21,9 +21,8 @@ const FIELDS: { key: keyof Student; label: string; placeholder: string }[] = [
   { key: "guardianPhone", label: "Guardian phone", placeholder: "+91 98110 22334" },
   { key: "validThrough", label: "Valid through", placeholder: "06/2027" },
 ];
-
-export function StudentForm({ student, onChange }: Props) {
-  const set = (key: keyof Student, value: string) =>
+export function StudentForm({ student, onChange }: Props){
+  const set = (key: keyof Student, value: string)=>
     onChange({ ...student, [key]: value });
 
   return (
@@ -37,7 +36,6 @@ export function StudentForm({ student, onChange }: Props) {
           photoPublicId: photo?.publicId,
         })}
       />
-
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <div key={f.key} className={f.key === "name" ? "sm:col-span-2" : ""}>
@@ -54,7 +52,6 @@ export function StudentForm({ student, onChange }: Props) {
           </div>
         ))}
       </div>
-
       <div>
         <label htmlFor="student-address" className="mb-1.5 block text-xs font-semibold text-slate-700">Address</label>
         <textarea

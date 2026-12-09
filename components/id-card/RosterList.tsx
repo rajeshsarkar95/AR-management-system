@@ -25,7 +25,7 @@ export function RosterList({ students, selectedId, onSelect, onAdd, onRemove }: 
           onClick={onAdd}
           className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
         >
-          <Plus size={14} aria-hidden="true" />
+          <Plus size={14} aria-hidden="true"/>
           Add student
         </button>
       </div>

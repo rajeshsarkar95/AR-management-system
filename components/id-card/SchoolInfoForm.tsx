@@ -8,16 +8,16 @@ interface Props {
 }
 
 const FIELDS: { key: keyof SchoolInfo; label: string }[] = [
-  { key: "name", label: "School name" },
-  { key: "tagline", label: "Tagline" },
-  { key: "sessionLabel", label: "Session" },
-  { key: "address", label: "Address" },
-  { key: "phone", label: "Phone" },
-  { key: "website", label: "Website" },
-  { key: "signatureLabel", label: "Signatory title" },
+  { key: "name", label: "School name"},
+  { key: "tagline", label: "Tagline"},
+  { key: "sessionLabel", label: "Session"},
+  { key: "address", label: "Address"},
+  { key: "phone", label: "Phone"},
+  { key: "website", label: "Website"},
+  { key: "signatureLabel", label: "Signatory title"},
 ];
 
-export function SchoolInfoForm({ school, onChange }: Props) {
+export function SchoolInfoForm({ school, onChange }: Props){
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {FIELDS.map((f) => (
