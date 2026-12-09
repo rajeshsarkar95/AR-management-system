@@ -1,21 +1,25 @@
 'use client'
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {useState,useEffect,useCallback,useMemo} from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import StudentWorkspace from '@/components/students/StudentWorkspace';
 import { apiRequest } from '@/lib/api';
 import { classDisplayName } from '@/lib/classes';
-import {COLORS} from '@/lib/data';
-import {Plus,Search,Edit,Trash2,Eye,X,Loader2,AlertCircle,RefreshCw,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Users,UserCheck,GraduationCap,CreditCard,Clock3} from 'lucide-react';
+import { COLORS } from '@/lib/data';
+import {
+  Plus, Search, Edit, Trash2, Eye, X, Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronRight,
+  ChevronsLeft, ChevronsRight, Users, UserCheck, GraduationCap, CreditCard, Clock3, Camera,
+  AlertTriangle, Check, Hash, User, BookOpen, MapPin, Shield, StickyNote, UserPlus,
+} from 'lucide-react';
 
 const isObjectId = (v: string) => /^[a-f\d]{24}$/i.test(v);
 
 type Address = {
-  street:string
-  city:string
-  state:string
-  pincode:string
+  street: string
+  city: string
+  state: string
+  pincode: string
 }
 
 type Guardian = {
@@ -27,37 +31,37 @@ type Guardian = {
   annualIncome: number
 }
 type PopulatedClass = {
-  _id:string
-  name:string
-  section?:string
+  _id: string
+  name: string
+  section?: string
 }
 type Student = {
-  _id:string
-  studentNumber:string
-  name:string
-  rollNumber:string
-  admissionNumber:string
-  dateOfBirth:string
-  gender:string
-  photo:string | null
-  bloodGroup:string
-  religion:string
-  category:string
-  address:Address | null
-  phone:string
-  guardian:Guardian
-  class:string | PopulatedClass | null
-  section:string
-  session:string
-  feeStatus:'paid' | 'pending' | 'overdue'
-  status:'active' | 'inactive' | 'transferred' | 'graduated'
-  previousSchool:string
-  notes:string
-  isDeleted:boolean
+  _id: string
+  studentNumber: string
+  name: string
+  rollNumber: string
+  admissionNumber: string
+  dateOfBirth: string
+  gender: string
+  photo: string | null
+  bloodGroup: string
+  religion: string
+  category: string
+  address: Address | null
+  phone: string
+  guardian: Guardian
+  class: string | PopulatedClass | null
+  section: string
+  session: string
+  feeStatus: 'paid' | 'pending' | 'overdue'
+  status: 'active' | 'inactive' | 'transferred' | 'graduated'
+  previousSchool: string
+  notes: string
+  isDeleted: boolean
   admissionDate: string
-  age?:number
-  createdAt:string
-  updatedAt:string
+  age?: number
+  createdAt: string
+  updatedAt: string
 }
 type ApiResponse = {
   success: boolean
@@ -69,90 +73,91 @@ type ApiResponse = {
 }
 
 type ClassOption = {
-  _id:string
-  name:string
-  section?:string
+  _id: string
+  name: string
+  section?: string
 }
 
-const SECTION_OPTIONS = ['A','B','C','D'];
-const CATEGORY_OPTIONS = ['General','OBC','SC','ST','EWS'];
-const SESSION_OPTIONS = ['2024-25','2025-26','2026-27'];
-const BLOOD_GROUP_OPTIONS = ['A+','A-','B+','B-','AB+','AB-','O+','O-'];
-const GUARDIAN_RELATION_OPTIONS = ['Father','Mother','Guardian'];
-const STATUS_OPTIONS = ['active','inactive','transferred','graduated'] as const;
+const SECTION_OPTIONS = ['A', 'B', 'C', 'D'];
+const CATEGORY_OPTIONS = ['General', 'OBC', 'SC', 'ST', 'EWS'];
+const SESSION_OPTIONS = ['2024-25', '2025-26', '2026-27'];
+const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const GUARDIAN_RELATION_OPTIONS = ['Father', 'Mother', 'Guardian'];
+const STATUS_OPTIONS = ['active', 'inactive', 'transferred', 'graduated'] as const;
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
-const EMPTY_ADDRESS:Address = {street:'',city:'',state:'',pincode:''}
+const EMPTY_ADDRESS: Address = { street: '', city: '', state: '', pincode: '' }
 
-const EMPTY_GUARDIAN:Guardian = {
-name:'',relation:'Father',phone:'',email:'',occupation:'',annualIncome:0};
+const EMPTY_GUARDIAN: Guardian = {
+  name: '', relation: 'Father', phone: '', email: '', occupation: '', annualIncome: 0
+};
 const initForm = {
-  photo:'',
-  studentNumber:'',
-  name:'',
-  rollNumber:'',
-  admissionNumber:'',
+  photo: '',
+  studentNumber: '',
+  name: '',
+  rollNumber: '',
+  admissionNumber: '',
   class: '',
   section: 'A',
-  dateOfBirth:'',
-  gender:'Male',
-  phone:'',
-  bloodGroup:'',
-  religion:'',
-  category:'General',
-  session:'2024-25',
-  feeStatus:'pending' as 'paid' | 'pending' | 'overdue',
-  status:'active' as 'active' | 'inactive' | 'transferred' | 'graduated',
-  previousSchool:'',
-  notes:'',
-  address:EMPTY_ADDRESS,
-  guardian:EMPTY_GUARDIAN,
+  dateOfBirth: '',
+  gender: 'Male',
+  phone: '',
+  bloodGroup: '',
+  religion: '',
+  category: 'General',
+  session: '2024-25',
+  feeStatus: 'pending' as 'paid' | 'pending' | 'overdue',
+  status: 'active' as 'active' | 'inactive' | 'transferred' | 'graduated',
+  previousSchool: '',
+  notes: '',
+  address: EMPTY_ADDRESS,
+  guardian: EMPTY_GUARDIAN,
 }
 
 type FormState = typeof initForm
-const feeColor = (f:string)=>
+const feeColor = (f: string) =>
   f === 'paid' ? 'success' : f === 'overdue' ? 'danger' : 'warning'
-const statusColor = (s:string)=>
+const statusColor = (s: string) =>
   s === 'active' ? 'success' : s === 'graduated' ? 'info' : s === 'transferred' ? 'warning' : 'danger'
-const formatDate = (iso:string) =>{
+const formatDate = (iso: string) => {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})
+  return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
-const classLabel = (classVal:string | PopulatedClass | null, classes: ClassOption[]):string =>{
+const classLabel = (classVal: string | PopulatedClass | null, classes: ClassOption[]): string => {
   if (!classVal) return '—'
   if (typeof classVal === 'object') return classDisplayName(classVal, true)
   const found = classes.find(c => c._id === classVal)
   return found ? classDisplayName(found, true) : classVal
 }
-const classId = (classVal:string | PopulatedClass | null): string =>{
+const classId = (classVal: string | PopulatedClass | null): string => {
   if (!classVal) return ''
   if (typeof classVal === 'object') return classVal._id
   return classVal
 }
-const toPayload = (form: FormState)=>({
+const toPayload = (form: FormState) => ({
   studentNumber: form.studentNumber || undefined,
   name: form.name,
   rollNumber: form.rollNumber,
   admissionNumber: form.admissionNumber || undefined,
   class: isObjectId(form.class) ? form.class : null,
-  section:form.section,
-  dateOfBirth:form.dateOfBirth || undefined,
-  gender:form.gender,
-  phone:form.phone || undefined,
-  bloodGroup:form.bloodGroup || undefined,
-  religion:form.religion || undefined,
-  category:form.category,
-  session:form.session,
-  feeStatus:form.feeStatus,
-  status:form.status,
+  section: form.section,
+  dateOfBirth: form.dateOfBirth || undefined,
+  gender: form.gender,
+  phone: form.phone || undefined,
+  bloodGroup: form.bloodGroup || undefined,
+  religion: form.religion || undefined,
+  category: form.category,
+  session: form.session,
+  feeStatus: form.feeStatus,
+  status: form.status,
   previousSchool: form.previousSchool || undefined,
-  notes:form.notes || undefined,
-  address:form.address,
-  guardian:{
+  notes: form.notes || undefined,
+  address: form.address,
+  guardian: {
     ...form.guardian,
     annualIncome: Number(form.guardian.annualIncome),
   },
 })
-const toForm = (s:Student):FormState =>({
+const toForm = (s: Student): FormState => ({
   photo: s.photo ?? '',
   studentNumber: s.studentNumber ?? '',
   name: s.name ?? '',
@@ -172,16 +177,85 @@ const toForm = (s:Student):FormState =>({
   previousSchool: s.previousSchool ?? '',
   notes: s.notes ?? '',
   address: s.address ?? EMPTY_ADDRESS,
-  guardian:{
-  ...EMPTY_GUARDIAN,
-  ...(s.guardian ?? {}),
+  guardian: {
+    ...EMPTY_GUARDIAN,
+    ...(s.guardian ?? {}),
     annualIncome: s.guardian?.annualIncome ?? 0,
   },
 });
-const InfoCard = ({label,value}:{label: string; value: string | number | undefined | null })=>(
-  <div style={{background:'#f8fafc',borderRadius:8,padding:'10px 14px'}}>
-    <div style={{fontSize:11, color: '#94a3b8', fontWeight: 600,marginBottom:2}}>{label}</div>
-    <div style={{fontSize:13.5, fontWeight: 600 }}>{value || '—'}</div>
+
+// ---- Shared Tailwind class strings for modals -------------------------------
+const labelClass = 'mb-1.5 block text-xs font-semibold text-slate-700'
+const inputClass =
+  'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-100'
+const btnSecondary =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50'
+const btnPrimary =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60'
+const btnDanger =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60'
+
+const BADGE_TONES: Record<string, string> = {
+  success: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  danger: 'bg-rose-50 text-rose-700 ring-rose-200',
+  warning: 'bg-amber-50 text-amber-700 ring-amber-200',
+  info: 'bg-sky-50 text-sky-700 ring-sky-200',
+}
+const Pill = ({ tone, children }: { tone: string; children: React.ReactNode }) => (
+  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset ${BADGE_TONES[tone] ?? BADGE_TONES.info}`}>
+    {children}
+  </span>
+)
+
+const InfoCard = ({ label, value }: { label: string; value: string | number | undefined | null }) => (
+  <div className="rounded-lg border border-slate-100 bg-slate-50 px-3.5 py-2.5">
+    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
+    <div className="mt-0.5 break-words text-sm font-semibold text-slate-800">{value || '—'}</div>
+  </div>
+)
+
+/** Section heading used inside the long form / profile modals */
+const SectionTitle = ({ icon: Icon, title, first = false }: { icon: typeof User; title: string; first?: boolean }) => (
+  <div className={`flex items-center gap-2 border-b border-slate-100 pb-2 ${first ? '' : 'mt-7'} mb-4`}>
+    <span className="grid h-6 w-6 place-items-center rounded-md bg-violet-50 text-violet-600">
+      <Icon size={14} aria-hidden="true" />
+    </span>
+    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">{title}</h4>
+  </div>
+)
+
+const Field = ({ id, label, required, children, className = '' }: {
+  id: string; label: string; required?: boolean; children: React.ReactNode; className?: string
+}) => (
+  <div className={className}>
+    <label htmlFor={id} className={labelClass}>
+      {label}
+      {required && <span className="ml-0.5 text-rose-500">*</span>}
+    </label>
+    {children}
+  </div>
+)
+
+// ---- Reusable modal shell ---------------------------------------------------
+type ModalShellProps = {
+  onClose: () => void
+  maxWidth?: string
+  labelledBy: string
+  children: React.ReactNode
+}
+const ModalShell = ({ onClose, maxWidth = 'max-w-3xl', labelledBy, children }: ModalShellProps) => (
+  <div
+    className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+    onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={labelledBy}
+      className={`flex max-h-[92vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl ring-1 ring-slate-900/10 sm:rounded-2xl`}
+    >
+      {children}
+    </div>
   </div>
 )
 
@@ -257,7 +331,7 @@ const PaginationBar = ({
   const to = Math.min(currentPage * itemsPerPage, totalItems)
   const pages = useMemo(() => getPageNumbers(currentPage, totalPages), [currentPage, totalPages])
 
-  const handleJump = (e: React.FormEvent)=>{
+  const handleJump = (e: React.FormEvent) => {
     e.preventDefault()
     const n = Number(jumpValue)
     if (Number.isFinite(n) && n >= 1 && n <= totalPages) {
@@ -397,13 +471,14 @@ const PaginationBar = ({
 
 // -----------------------------------------------------------------------------
 
-export default function StudentsPage(){
+export default function StudentsPage() {
   const router = useRouter();
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [classesError, setClassesError] = useState(false);
   const [search, setSearch] = useState('');
   const [filterFee, setFilterFee] = useState('All');
@@ -413,11 +488,17 @@ export default function StudentsPage(){
   const [form, setForm] = useState<FormState>(initForm);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
 
+  // ---- Delete confirmation modal state ----
+  const [deleteTarget, setDeleteTarget] = useState<Student | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
   // ---- Pagination state ----
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  const fetchStudents = useCallback(async ()=>{
+  const anyModalOpen = modal !== null || deleteTarget !== null;
+
+  const fetchStudents = useCallback(async () => {
     setLoading(true);
     setError(null);
     setClassesError(false);
@@ -434,46 +515,75 @@ export default function StudentsPage(){
       setStudents([...firstPage.data, ...pages.flatMap((page) => page.data)]);
       setClasses(classResponse.data);
       setClassesError(classResponse.data.length === 0);
-    } catch (err:unknown){
+    } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to fetch students')
     } finally {
       setLoading(false)
     }
-  },[])
+  }, [])
 
-  useEffect(() => { fetchStudents() },[fetchStudents])
+  useEffect(() => { fetchStudents() }, [fetchStudents])
 
-  const handleSave = async () =>{
-    if (!form.name.trim() || !form.rollNumber.trim()){
-      alert('Name and Roll Number are required.'); return;
+  const closeFormModal = useCallback(() => {
+    if (saving) return
+    setModal(null)
+    setFormError(null)
+  }, [saving])
+
+  const closeDeleteModal = useCallback(() => {
+    if (deleting) return
+    setDeleteTarget(null)
+  }, [deleting])
+
+  // Close modals with Escape + lock background scroll while a modal is open
+  useEffect(() => {
+    if (!anyModalOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (deleteTarget) closeDeleteModal()
+      else closeFormModal()
     }
-    if (!form.guardian.name.trim() || !form.guardian.phone.trim()){
-      alert('Guardian name and phone are required.'); return;
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [anyModalOpen, deleteTarget, closeDeleteModal, closeFormModal])
+
+  const handleSave = async () => {
+    if (!form.name.trim() || !form.rollNumber.trim()) {
+      setFormError('Name and Roll Number are required.'); return;
+    }
+    if (!form.guardian.name.trim() || !form.guardian.phone.trim()) {
+      setFormError('Guardian name and phone are required.'); return;
     }
     if (form.class && !isObjectId(form.class)) {
-      alert('Select a valid class or choose No Class Assigned.'); return;
+      setFormError('Select a valid class or choose No Class Assigned.'); return;
     }
     setSaving(true)
+    setFormError(null)
     try {
-      if (modal === 'add'){
+      if (modal === 'add') {
         const body = new FormData();
         body.set('payload', JSON.stringify(toPayload(form)));
         body.set('removePhoto', String(!form.photo && !photoFile));
         if (photoFile) body.set('photo', photoFile);
-        const json = await apiRequest<{ data?: Student }>('/students',{
+        const json = await apiRequest<{ data?: Student }>('/students', {
           method: 'POST',
           body,
         })
         const created = json.data
         if (!created) throw new Error('The server did not return the created student.')
         setStudents(prev => [...prev, created])
-      } else if (modal === 'edit' && selected){
+      } else if (modal === 'edit' && selected) {
         const body = new FormData();
         body.set('payload', JSON.stringify(toPayload(form)));
         body.set('removePhoto', String(!form.photo && !photoFile));
         if (photoFile) body.set('photo', photoFile);
-        const json = await apiRequest<{ data?: Student }>(`/students/${encodeURIComponent(selected._id)}`,{
-          method:'PUT',
+        const json = await apiRequest<{ data?: Student }>(`/students/${encodeURIComponent(selected._id)}`, {
+          method: 'PUT',
           body,
         })
         const updated = json.data
@@ -482,22 +592,28 @@ export default function StudentsPage(){
       }
       setPhotoFile(null);
       setModal(null)
-    } catch (err: unknown){
-      alert(err instanceof Error ? err.message : 'Save failed');
+    } catch (err: unknown) {
+      setFormError(err instanceof Error ? err.message : 'Save failed');
     } finally {
       setSaving(false)
     }
   }
-  const handleDelete = async (id:string)=>{
-    if (!confirm('Delete this student?')) return;
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true)
     try {
-      await apiRequest(`/students/${encodeURIComponent(id)}`,{method:'DELETE'});
-      setStudents(prev => prev.filter(s =>s._id !== id));
-    } catch (err: unknown){
-      alert(err instanceof Error ? err.message : 'Delete failed');
+      await apiRequest(`/students/${encodeURIComponent(deleteTarget._id)}`, { method: 'DELETE' });
+      setStudents(prev => prev.filter(s => s._id !== deleteTarget._id));
+      setDeleteTarget(null)
+    } catch (err: unknown) {
+      setDeleteTarget(null)
+      setError(err instanceof Error ? err.message : 'Delete failed');
+    } finally {
+      setDeleting(false)
     }
   }
-  const filtered = students.filter(s=>{
+  const filtered = students.filter(s => {
     const q = search.toLowerCase()
     const matchSearch =
       s.name.toLowerCase().includes(q) ||
@@ -527,9 +643,9 @@ export default function StudentsPage(){
     [filtered, currentPage, itemsPerPage]
   );
 
-  // Extra touch: navigate pages with the left/right arrow keys when no modal is open
+  // Navigate pages with the left/right arrow keys when no modal is open
   useEffect(() => {
-    if (modal) return;
+    if (anyModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -538,9 +654,9 @@ export default function StudentsPage(){
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modal, totalPages]);
+  }, [anyModalOpen, totalPages]);
 
-  const openAdd = () => { setForm(initForm); setPhotoFile(null); setModal('add')}
+  const openAdd = () => { setForm(initForm); setPhotoFile(null); setFormError(null); setModal('add') }
   useEffect(() => {
     if (window.location.search.includes('register=1')) {
       setForm(initForm)
@@ -549,7 +665,7 @@ export default function StudentsPage(){
       window.history.replaceState(null, '', '/students')
     }
   }, [])
-  const openEdit = (s: Student) => { setSelected(s); setForm(toForm(s)); setPhotoFile(null); setModal('edit') }
+  const openEdit = (s: Student) => { setSelected(s); setForm(toForm(s)); setPhotoFile(null); setFormError(null); setModal('edit') }
   const openView = (s: Student) => router.push(`/students/${encodeURIComponent(s._id)}`)
 
   const setField = <K extends keyof FormState>(key: K, val: FormState[K]) =>
@@ -563,417 +679,465 @@ export default function StudentsPage(){
     const file = e.target.files?.[0]
     e.target.value = '' // lets you pick the same file again
     if (!file) return
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { alert('Please choose a JPG, PNG, or WebP image.'); return }
-    if (file.size > 5 * 1024 * 1024) { alert('Image must be under 5 MB.'); return }
+    setFormError(null)
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setFormError('Please choose a JPG, PNG, or WebP image.'); return }
+    if (file.size > 5 * 1024 * 1024) { setFormError('Image must be under 5 MB.'); return }
     try {
       setField('photo', await resizeImage(file))
       setPhotoFile(file)
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Could not read the image.')
+      setFormError(err instanceof Error ? err.message : 'Could not read the image.')
     }
   }
-
-  const sectionLabel = (title: string, mt = false) => (
-    <p style={{ fontWeight: 700, fontSize: 12, color: '#64748b', textTransform: 'uppercase', letterSpacing: 1, margin: mt ? '16px 0 10px' : '0 0 10px' }}>{title}</p>
-  )
 
   return (
     <AppLayout title="Students" subtitle="Manage all student records">
       <StudentWorkspace>
-      <section aria-label="Student statistics" className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
-        {[
-          { label: 'Total students', value: students.length, icon: Users, tone: 'bg-blue-50 text-blue-700' },
-          { label: 'Active', value: students.filter(s => s.status === 'active').length, icon: UserCheck, tone: 'bg-emerald-50 text-emerald-700' },
-          { label: 'Graduated', value: students.filter(s => s.status === 'graduated').length, icon: GraduationCap, tone: 'bg-cyan-50 text-cyan-700' },
-          { label: 'Fee paid', value: students.filter(s => s.feeStatus === 'paid').length, icon: CreditCard, tone: 'bg-violet-50 text-violet-700' },
-          { label: 'Pending fees', value: students.filter(s => s.feeStatus === 'pending').length, icon: Clock3, tone: 'bg-amber-50 text-amber-700' },
-          { label: 'Overdue fees', value: students.filter(s => s.feeStatus === 'overdue').length, icon: AlertCircle, tone: 'bg-rose-50 text-rose-700' },
-        ].map(({ label, value, icon: Icon, tone }) => (
-          <div key={label} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none">
-            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon size={18} aria-hidden="true" /></span>
-            <div className="min-w-0">
-              {loading ? <div role="status" aria-label={`Loading ${label.toLowerCase()}`} className="h-7 w-12 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /> : <p className="text-xl font-bold tracking-tight text-slate-900">{value}</p>}
-              <p className="truncate text-xs font-medium text-slate-500">{label}</p>
+        <section aria-label="Student statistics" className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+          {[
+            { label: 'Total students', value: students.length, icon: Users, tone: 'bg-blue-50 text-blue-700' },
+            { label: 'Active', value: students.filter(s => s.status === 'active').length, icon: UserCheck, tone: 'bg-emerald-50 text-emerald-700' },
+            { label: 'Graduated', value: students.filter(s => s.status === 'graduated').length, icon: GraduationCap, tone: 'bg-cyan-50 text-cyan-700' },
+            { label: 'Fee paid', value: students.filter(s => s.feeStatus === 'paid').length, icon: CreditCard, tone: 'bg-violet-50 text-violet-700' },
+            { label: 'Pending fees', value: students.filter(s => s.feeStatus === 'pending').length, icon: Clock3, tone: 'bg-amber-50 text-amber-700' },
+            { label: 'Overdue fees', value: students.filter(s => s.feeStatus === 'overdue').length, icon: AlertCircle, tone: 'bg-rose-50 text-rose-700' },
+          ].map(({ label, value, icon: Icon, tone }) => (
+            <div key={label} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none">
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon size={18} aria-hidden="true" /></span>
+              <div className="min-w-0">
+                {loading ? <div role="status" aria-label={`Loading ${label.toLowerCase()}`} className="h-7 w-12 animate-pulse rounded bg-slate-100 motion-reduce:animate-none" /> : <p className="text-xl font-bold tracking-tight text-slate-900">{value}</p>}
+                <p className="truncate text-xs font-medium text-slate-500">{label}</p>
+              </div>
             </div>
-          </div>
-        ))}
-      </section>
-      <div className="toolbar">
-        <div className="search-bar">
-          <Search size={16} className="search-icon" />
-          <input
-            placeholder="Search name, roll no, adm no, student no…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
-        </div>
-        <select className="form-control" style={{ width: 'auto' }} value={filterStudentStatus} onChange={e => setFilterStudentStatus(e.target.value)}>
-          <option value="All">All Statuses</option>
-          {STATUS_OPTIONS.map(v => (
-            <option key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)}</option>
           ))}
-        </select>
-        <select className="form-control" style={{ width: 'auto' }} value={filterFee} onChange={e => setFilterFee(e.target.value)}>
-          {['All', 'paid', 'pending', 'overdue'].map(v => (
-            <option key={v} value={v}>{v === 'All' ? 'All Fees' : v.charAt(0).toUpperCase() + v.slice(1)}</option>
-          ))}
-        </select>
-        <button className="btn btn-outline btn-sm" onClick={fetchStudents} title="Refresh" disabled={loading}>
-          <RefreshCw size={14} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
-        </button>
-        <button className="btn btn-primary" onClick={openAdd}><Plus size={16} />Add Student</button>
-      </div>
-      {error && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fee2e2', border: '1px solid #fca5a5', borderRadius: 8, padding: '10px 16px', marginBottom: 16, color: '#dc2626', fontSize: 13 }}>
-          <AlertCircle size={16} />
-          <span>{error}</span>
-          <button className="btn btn-outline btn-sm" style={{ marginLeft: 'auto' }} onClick={fetchStudents}>Retry</button>
-        </div>
-      )}
-      <div className="card">
-        {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '60px 0', color: '#94a3b8' }}>
-            <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} />
-            <span>Loading students…</span>
+        </section>
+        <div className="toolbar">
+          <div className="search-bar">
+            <Search size={16} className="search-icon" />
+            <input
+              placeholder="Search name, roll no, adm no, student no…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
           </div>
-        ) : (
-          <>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Student</th>
-                    <th>Student No.</th>
-                    <th>Roll No.</th>
-                    <th>Admission No.</th>
-                    <th>Class</th>
-                    <th>Guardian</th>
-                    <th>Phone</th>
-                    <th>Fees</th>
-                    <th>Enrollment</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginated.map((s,i) =>(
-                    <tr key={s._id}>
-                      <td style={{ color: '#94a3b8', fontSize: 12 }}>{(currentPage - 1) * itemsPerPage + i + 1}</td>
-                      <td>
-                        <Link
-                          href={`/students/${encodeURIComponent(s._id)}`}
-                          aria-label={`Open ${s.name}'s profile`}
-                          style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}
-                        >
-                          <StudentAvatar name={s.name} photo={s.photo} color={COLORS[i % COLORS.length]} />
-                          <div>
-                            <div style={{ fontWeight: 600, fontSize: 13.5 }}>{s.name}</div>
-                            <div style={{ fontSize: 11.5, color: '#94a3b8' }}>
-                              {s.gender ?? '—'}{s.age != null ? ` · ${s.age}y` : ''}
-                            </div>
-                          </div>
-                        </Link>
-                      </td>
-                      <td>
-                        <code style={{ background: '#fef9c3', color: '#92400e', padding: '2px 6px', borderRadius: 4, fontSize: 12, fontWeight: 600 }}>
-                          {s.studentNumber || '—'}
-                        </code>
-                      </td>
-                      <td>
-                        <code style={{background:'#f1f5f9', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
-                          {s.rollNumber}
-                        </code>
-                      </td>
-                      <td>
-                        <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
-                          {s.admissionNumber || '—'}
-                        </code>
-                      </td>
-                      <td>
-                        <span className="badge badge-info">
-                          {classLabel(s.class, classes)}
-                        </span>
-                      </td>
-                      <td style={{ fontSize: 13 }}>{s.guardian?.name ?? '—'}</td>
-                      <td style={{ fontSize: 13 }}>{s.phone ?? '—'}</td>
-                      <td><span className={`badge badge-${feeColor(s.feeStatus)}`}>{s.feeStatus}</span></td>
-                      <td><span className={`badge badge-${statusColor(s.status)}`}>{s.status}</span></td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <button className="btn btn-outline btn-sm btn-icon" onClick={() => openView(s)} title="View"><Eye size={14} /></button>
-                          <button className="btn btn-outline btn-sm btn-icon" onClick={() => openEdit(s)} title="Edit"><Edit size={14} /></button>
-                          <button className="btn btn-danger btn-sm btn-icon" onClick={() => handleDelete(s._id)} title="Delete"><Trash2 size={14} /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {filtered.length === 0 && (
-                    <tr>
-                      <td colSpan={11}>
-                        <div className="empty-state">
-                          <div className="empty-icon">🔍</div>
-                          <h3>No students found</h3>
-                          <p>Try adjusting your search or filters</p>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {filtered.length > 0 && (
-              <PaginationBar
-                currentPage={currentPage}
-                totalPages={totalPages}
-                totalItems={filtered.length}
-                itemsPerPage={itemsPerPage}
-                onPageChange={setCurrentPage}
-                onItemsPerPageChange={(size) => { setItemsPerPage(size); setCurrentPage(1); }}
-              />
-            )}
-          </>
+          <select className="form-control" style={{ width: 'auto' }} value={filterStudentStatus} onChange={e => setFilterStudentStatus(e.target.value)}>
+            <option value="All">All Statuses</option>
+            {STATUS_OPTIONS.map(v => (
+              <option key={v} value={v}>{v.charAt(0).toUpperCase() + v.slice(1)}</option>
+            ))}
+          </select>
+          <select className="form-control" style={{ width: 'auto' }} value={filterFee} onChange={e => setFilterFee(e.target.value)}>
+            {['All', 'paid', 'pending', 'overdue'].map(v => (
+              <option key={v} value={v}>{v === 'All' ? 'All Fees' : v.charAt(0).toUpperCase() + v.slice(1)}</option>
+            ))}
+          </select>
+          <button className="btn btn-outline btn-sm" onClick={fetchStudents} title="Refresh" disabled={loading}>
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          </button>
+          <button className="btn btn-primary" onClick={openAdd}><Plus size={16} />Add Student</button>
+        </div>
+        {error && (
+          <div role="alert" className="my-4 flex items-center gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
+            <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
+            <span className="flex-1">{error}</span>
+            <button className="btn btn-outline btn-sm" onClick={fetchStudents}>Retry</button>
+            <button
+              onClick={() => setError(null)}
+              aria-label="Dismiss error"
+              className="rounded p-0.5 text-rose-500 transition hover:bg-rose-100 hover:text-rose-700"
+            >
+              <X size={14} />
+            </button>
+          </div>
         )}
-      </div>
-      {(modal === 'add' || modal === 'edit') && (
-        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setModal(null)}>
-          <div className="modal" style={{ maxWidth: 700 }}>
-            <div className="modal-header">
-              <h3>{modal === 'add' ? '➕ Add New Student' : '✏️ Edit Student'}</h3>
-              <button className="btn btn-outline btn-sm btn-icon" onClick={() => setModal(null)}><X size={16} /></button>
+        <div className="card">
+          {loading ? (
+            <div className="flex items-center justify-center gap-2.5 py-16 text-slate-400">
+              <Loader2 size={20} className="animate-spin" />
+              <span>Loading students…</span>
             </div>
-            <div className="modal-body" style={{ maxHeight: '65vh', overflowY: 'auto' }}>
-
-              {sectionLabel('Photo')}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 18 }}>
-                <StudentAvatar name={form.name} photo={form.photo} size={72} fontSize={28} color="#1e3a5f" />
-                <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>
-                  {form.photo ? 'Change photo' : 'Upload photo'}
-                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} style={{ display: 'none' }} />
-                </label>
-                {form.photo && (
-                  <button type="button" className="btn btn-outline btn-sm" onClick={() => { setField('photo', ''); setPhotoFile(null) }}>Remove</button>
-                )}
+          ) : (
+            <>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Student</th>
+                      <th>Student No.</th>
+                      <th>Roll No.</th>
+                      <th>Admission No.</th>
+                      <th>Class</th>
+                      <th>Guardian</th>
+                      <th>Phone</th>
+                      <th>Fees</th>
+                      <th>Enrollment</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginated.map((s, i) => (
+                      <tr key={s._id}>
+                        <td style={{ color: '#94a3b8', fontSize: 12 }}>{(currentPage - 1) * itemsPerPage + i + 1}</td>
+                        <td>
+                          <Link
+                            href={`/students/${encodeURIComponent(s._id)}`}
+                            aria-label={`Open ${s.name}'s profile`}
+                            style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}
+                          >
+                            <StudentAvatar name={s.name} photo={s.photo} color={COLORS[i % COLORS.length]} />
+                            <div>
+                              <div style={{ fontWeight: 600, fontSize: 13.5 }}>{s.name}</div>
+                              <div style={{ fontSize: 11.5, color: '#94a3b8' }}>
+                                {s.gender ?? '—'}{s.age != null ? ` · ${s.age}y` : ''}
+                              </div>
+                            </div>
+                          </Link>
+                        </td>
+                        <td>
+                          <code style={{ background: '#fef9c3', color: '#92400e', padding: '2px 6px', borderRadius: 4, fontSize: 12, fontWeight: 600 }}>
+                            {s.studentNumber || '—'}
+                          </code>
+                        </td>
+                        <td>
+                          <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
+                            {s.rollNumber}
+                          </code>
+                        </td>
+                        <td>
+                          <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
+                            {s.admissionNumber || '—'}
+                          </code>
+                        </td>
+                        <td>
+                          <span className="badge badge-info">
+                            {classLabel(s.class, classes)}
+                          </span>
+                        </td>
+                        <td style={{ fontSize: 13 }}>{s.guardian?.name ?? '—'}</td>
+                        <td style={{ fontSize: 13 }}>{s.phone ?? '—'}</td>
+                        <td><span className={`badge badge-${feeColor(s.feeStatus)}`}>{s.feeStatus}</span></td>
+                        <td><span className={`badge badge-${statusColor(s.status)}`}>{s.status}</span></td>
+                        <td>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button className="btn btn-outline btn-sm btn-icon" onClick={() => openView(s)} title="View"><Eye size={14} /></button>
+                            <button className="btn btn-outline btn-sm btn-icon" onClick={() => openEdit(s)} title="Edit"><Edit size={14} /></button>
+                            <button className="btn btn-danger btn-sm btn-icon" onClick={() => setDeleteTarget(s)} title="Delete"><Trash2 size={14} /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {filtered.length === 0 && (
+                      <tr>
+                        <td colSpan={11}>
+                          <div className="empty-state">
+                            <div className="empty-icon">🔍</div>
+                            <h3>No students found</h3>
+                            <p>Try adjusting your search or filters</p>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
 
-              {sectionLabel('Identity Numbers')}
-              <div className="grid-2">
-                <div className="form-group">
-                  <label className="form-label">Student Number</label>
-                  <input
-                    className="form-control"
-                    value={form.studentNumber}
-                    onChange={e => setField('studentNumber', e.target.value)}
-                    placeholder="e.g. STN-2024-001"
-                  />
+              {filtered.length > 0 && (
+                <PaginationBar
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  totalItems={filtered.length}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={setCurrentPage}
+                  onItemsPerPageChange={(size) => { setItemsPerPage(size); setCurrentPage(1); }}
+                />
+              )}
+            </>
+          )}
+        </div>
+
+        {/* ============================ Add / Edit modal ============================ */}
+        {(modal === 'add' || modal === 'edit') && (
+          <ModalShell onClose={closeFormModal} labelledBy="student-modal-title" maxWidth="max-w-3xl">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-700">
+                  {modal === 'add' ? <UserPlus size={20} aria-hidden="true" /> : <Edit size={18} aria-hidden="true" />}
+                </span>
+                <div>
+                  <h3 id="student-modal-title" className="text-base font-bold text-slate-900">
+                    {modal === 'add' ? 'Add New Student' : 'Edit Student'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {modal === 'add'
+                      ? 'Enter the student’s details. Fields marked * are required.'
+                      : `Update the record for ${selected?.name ?? 'this student'}.`}
+                  </p>
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Roll Number *</label>
-                  <input className="form-control" value={form.rollNumber} onChange={e => setField('rollNumber', e.target.value)} placeholder="e.g. STU101" />
+              </div>
+              <button
+                type="button"
+                onClick={closeFormModal}
+                aria-label="Close"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-6 py-5">
+              {formError && (
+                <div role="alert" className="mb-5 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span className="flex-1">{formError}</span>
+                  <button type="button" onClick={() => setFormError(null)} aria-label="Dismiss error" className="rounded p-0.5 text-rose-500 hover:bg-rose-100">
+                    <X size={14} />
+                  </button>
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Admission Number</label>
-                  <input className="form-control" value={form.admissionNumber} onChange={e => setField('admissionNumber', e.target.value)} placeholder="e.g. ADM2024001" />
+              )}
+
+              {/* Photo */}
+              <div className="flex items-center gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+                <div className="shrink-0 overflow-hidden rounded-full shadow-md ring-2 ring-white">
+                  <StudentAvatar name={form.name} photo={form.photo} size={72} fontSize={28} color="#1e3a5f" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-slate-800">Student photo</p>
+                  <p className="mt-0.5 text-xs text-slate-500">JPG, PNG or WebP. Max 5 MB. Cropped to a square.</p>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <label className={`${btnSecondary} cursor-pointer !px-3 !py-1.5 text-xs`}>
+                      <Camera size={14} aria-hidden="true" />
+                      {form.photo ? 'Change photo' : 'Upload photo'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} className="sr-only" />
+                    </label>
+                    {form.photo && (
+                      <button
+                        type="button"
+                        onClick={() => { setField('photo', ''); setPhotoFile(null) }}
+                        className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                      >
+                        <Trash2 size={13} aria-hidden="true" /> Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {sectionLabel('Personal Info', true)}
-              <div className="grid-2">
-                <div className="form-group">
-                  <label className="form-label">Full Name *</label>
-                  <input className="form-control" value={form.name} onChange={e => setField('name', e.target.value)} placeholder="Student name" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Date of Birth</label>
-                  <input className="form-control" type="date" value={form.dateOfBirth} onChange={e => setField('dateOfBirth', e.target.value)} />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Gender</label>
-                  <select className="form-control" value={form.gender} onChange={e => setField('gender', e.target.value)}>
+              {/* Identity */}
+              <SectionTitle icon={Hash} title="Identity Numbers" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field id="studentNumber" label="Student Number">
+                  <input id="studentNumber" className={inputClass} value={form.studentNumber} onChange={e => setField('studentNumber', e.target.value)} placeholder="e.g. STN-2024-001" />
+                </Field>
+                <Field id="rollNumber" label="Roll Number" required>
+                  <input id="rollNumber" className={inputClass} value={form.rollNumber} onChange={e => setField('rollNumber', e.target.value)} placeholder="e.g. STU101" />
+                </Field>
+                <Field id="admissionNumber" label="Admission Number">
+                  <input id="admissionNumber" className={inputClass} value={form.admissionNumber} onChange={e => setField('admissionNumber', e.target.value)} placeholder="e.g. ADM2024001" />
+                </Field>
+              </div>
+
+              {/* Personal */}
+              <SectionTitle icon={User} title="Personal Info" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field id="name" label="Full Name" required>
+                  <input id="name" className={inputClass} value={form.name} onChange={e => setField('name', e.target.value)} placeholder="Student name" />
+                </Field>
+                <Field id="dateOfBirth" label="Date of Birth">
+                  <input id="dateOfBirth" className={inputClass} type="date" value={form.dateOfBirth} onChange={e => setField('dateOfBirth', e.target.value)} />
+                </Field>
+                <Field id="gender" label="Gender">
+                  <select id="gender" className={inputClass} value={form.gender} onChange={e => setField('gender', e.target.value)}>
                     <option>Male</option><option>Female</option><option>Other</option>
                   </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Blood Group</label>
-                  <select className="form-control" value={form.bloodGroup} onChange={e => setField('bloodGroup', e.target.value)}>
+                </Field>
+                <Field id="bloodGroup" label="Blood Group">
+                  <select id="bloodGroup" className={inputClass} value={form.bloodGroup} onChange={e => setField('bloodGroup', e.target.value)}>
                     <option value="">— Select —</option>
                     {BLOOD_GROUP_OPTIONS.map(b => <option key={b}>{b}</option>)}
                   </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Religion</label>
-                  <input className="form-control" value={form.religion} onChange={e => setField('religion', e.target.value)} placeholder="e.g. Hindu, Muslim, Christian" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Category</label>
-                  <select className="form-control" value={form.category} onChange={e => setField('category', e.target.value)}>
+                </Field>
+                <Field id="religion" label="Religion">
+                  <input id="religion" className={inputClass} value={form.religion} onChange={e => setField('religion', e.target.value)} placeholder="e.g. Hindu, Muslim, Christian" />
+                </Field>
+                <Field id="category" label="Category">
+                  <select id="category" className={inputClass} value={form.category} onChange={e => setField('category', e.target.value)}>
                     {CATEGORY_OPTIONS.map(c => <option key={c}>{c}</option>)}
                   </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Phone</label>
-                  <input className="form-control" value={form.phone} onChange={e => setField('phone', e.target.value)} placeholder="10-digit number" />
-                </div>
+                </Field>
+                <Field id="phone" label="Phone">
+                  <input id="phone" className={inputClass} value={form.phone} onChange={e => setField('phone', e.target.value)} placeholder="10-digit number" />
+                </Field>
               </div>
 
-              {sectionLabel('Academic Info', true)}
-              <div className="grid-2">
-                <div className="form-group">
-                  <label className="form-label">Class</label>
-                  <select className="form-control" value={form.class} onChange={e => setField('class', e.target.value)}>
+              {/* Academic */}
+              <SectionTitle icon={BookOpen} title="Academic Info" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field id="class" label="Class">
+                  <select id="class" className={inputClass} value={form.class} onChange={e => setField('class', e.target.value)}>
                     <option value="">— No Class Assigned —</option>
                     {classes.length > 0
                       ? classes.map(c => <option key={c._id} value={c._id}>{classDisplayName(c)}</option>)
                       : <option disabled>No classes available</option>
                     }
                   </select>
-
                   {classesError && (
-                    <p style={{ fontSize: 11, color: '#f59e0b', marginTop: 4 }}>⚠ Classes could not be loaded.</p>
+                    <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-600">
+                      <AlertTriangle size={12} aria-hidden="true" /> Classes could not be loaded.
+                    </p>
                   )}
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Section</label>
-                  <select className="form-control" value={form.section} onChange={e => setField('section', e.target.value)}>
+                </Field>
+                <Field id="section" label="Section">
+                  <select id="section" className={inputClass} value={form.section} onChange={e => setField('section', e.target.value)}>
                     {SECTION_OPTIONS.map(s => <option key={s}>{s}</option>)}
                   </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Session</label>
-                  <select className="form-control" value={form.session} onChange={e => setField('session', e.target.value)}>
+                </Field>
+                <Field id="session" label="Session">
+                  <select id="session" className={inputClass} value={form.session} onChange={e => setField('session', e.target.value)}>
                     {SESSION_OPTIONS.map(s => <option key={s}>{s}</option>)}
                   </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Previous School</label>
-                  <input className="form-control" value={form.previousSchool} onChange={e => setField('previousSchool', e.target.value)} placeholder="Previous school name" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Fee Status</label>
-                  <select className="form-control" value={form.feeStatus} onChange={e => setField('feeStatus', e.target.value as FormState['feeStatus'])}>
+                </Field>
+                <Field id="previousSchool" label="Previous School">
+                  <input id="previousSchool" className={inputClass} value={form.previousSchool} onChange={e => setField('previousSchool', e.target.value)} placeholder="Previous school name" />
+                </Field>
+                <Field id="feeStatus" label="Fee Status">
+                  <select id="feeStatus" className={inputClass} value={form.feeStatus} onChange={e => setField('feeStatus', e.target.value as FormState['feeStatus'])}>
                     <option value="paid">Paid</option>
                     <option value="pending">Pending</option>
                     <option value="overdue">Overdue</option>
                   </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Status</label>
-                  <select className="form-control" value={form.status} onChange={e => setField('status', e.target.value as FormState['status'])}>
+                </Field>
+                <Field id="status" label="Status">
+                  <select id="status" className={inputClass} value={form.status} onChange={e => setField('status', e.target.value as FormState['status'])}>
                     {STATUS_OPTIONS.map(s => (
                       <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
                     ))}
                   </select>
-                </div>
+                </Field>
               </div>
 
-              {sectionLabel('Address', true)}
-              <div className="grid-2">
-                <div className="form-group">
-                  <label className="form-label">Street</label>
-                  <input className="form-control" value={form.address.street} onChange={e => setAddress('street', e.target.value)} placeholder="Street / Mohalla" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">City</label>
-                  <input className="form-control" value={form.address.city} onChange={e => setAddress('city', e.target.value)} placeholder="City" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">State</label>
-                  <input className="form-control" value={form.address.state} onChange={e => setAddress('state', e.target.value)} placeholder="State" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Pincode</label>
-                  <input className="form-control" value={form.address.pincode} onChange={e => setAddress('pincode', e.target.value)} placeholder="6-digit pincode" />
-                </div>
+              {/* Address */}
+              <SectionTitle icon={MapPin} title="Address" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field id="street" label="Street">
+                  <input id="street" className={inputClass} value={form.address.street} onChange={e => setAddress('street', e.target.value)} placeholder="Street / Mohalla" />
+                </Field>
+                <Field id="city" label="City">
+                  <input id="city" className={inputClass} value={form.address.city} onChange={e => setAddress('city', e.target.value)} placeholder="City" />
+                </Field>
+                <Field id="state" label="State">
+                  <input id="state" className={inputClass} value={form.address.state} onChange={e => setAddress('state', e.target.value)} placeholder="State" />
+                </Field>
+                <Field id="pincode" label="Pincode">
+                  <input id="pincode" className={inputClass} value={form.address.pincode} onChange={e => setAddress('pincode', e.target.value)} placeholder="6-digit pincode" />
+                </Field>
               </div>
 
-              {sectionLabel('Guardian', true)}
-              <div className="grid-2">
-                <div className="form-group">
-                  <label className="form-label">Name *</label>
-                  <input className="form-control" value={form.guardian.name} onChange={e => setGuardian('name', e.target.value)} placeholder="Guardian name" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Relation</label>
-                  <select className="form-control" value={form.guardian.relation} onChange={e => setGuardian('relation', e.target.value)}>
+              {/* Guardian */}
+              <SectionTitle icon={Shield} title="Guardian" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field id="guardianName" label="Name" required>
+                  <input id="guardianName" className={inputClass} value={form.guardian.name} onChange={e => setGuardian('name', e.target.value)} placeholder="Guardian name" />
+                </Field>
+                <Field id="guardianRelation" label="Relation">
+                  <select id="guardianRelation" className={inputClass} value={form.guardian.relation} onChange={e => setGuardian('relation', e.target.value)}>
                     {GUARDIAN_RELATION_OPTIONS.map(r => <option key={r}>{r}</option>)}
                   </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Phone *</label>
-                  <input className="form-control" value={form.guardian.phone} onChange={e => setGuardian('phone', e.target.value)} placeholder="Guardian phone" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Email</label>
-                  <input className="form-control" type="email" value={form.guardian.email} onChange={e => setGuardian('email', e.target.value)} placeholder="Guardian email" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Occupation</label>
-                  <input className="form-control" value={form.guardian.occupation} onChange={e => setGuardian('occupation', e.target.value)} placeholder="e.g. Farmer, Teacher" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Annual Income (₹)</label>
-                  <input className="form-control" type="number" min="0" value={form.guardian.annualIncome} onChange={e => setGuardian('annualIncome', e.target.value)} placeholder="e.g. 200000" />
-                </div>
+                </Field>
+                <Field id="guardianPhone" label="Phone" required>
+                  <input id="guardianPhone" className={inputClass} value={form.guardian.phone} onChange={e => setGuardian('phone', e.target.value)} placeholder="Guardian phone" />
+                </Field>
+                <Field id="guardianEmail" label="Email">
+                  <input id="guardianEmail" className={inputClass} type="email" value={form.guardian.email} onChange={e => setGuardian('email', e.target.value)} placeholder="Guardian email" />
+                </Field>
+                <Field id="guardianOccupation" label="Occupation">
+                  <input id="guardianOccupation" className={inputClass} value={form.guardian.occupation} onChange={e => setGuardian('occupation', e.target.value)} placeholder="e.g. Farmer, Teacher" />
+                </Field>
+                <Field id="guardianIncome" label="Annual Income (₹)">
+                  <input id="guardianIncome" className={inputClass} type="number" min="0" value={form.guardian.annualIncome} onChange={e => setGuardian('annualIncome', e.target.value)} placeholder="e.g. 200000" />
+                </Field>
               </div>
 
-              {sectionLabel('Notes', true)}
-              <div className="form-group">
-                <textarea
-                  className="form-control"
-                  rows={3}
-                  value={form.notes}
-                  onChange={e => setField('notes', e.target.value)}
-                  placeholder="Any additional notes about the student…"
-                  style={{ resize: 'vertical' }}
-                />
-              </div>
-
+              {/* Notes */}
+              <SectionTitle icon={StickyNote} title="Notes" />
+              <textarea
+                id="notes"
+                aria-label="Notes"
+                className={`${inputClass} resize-y`}
+                rows={3}
+                value={form.notes}
+                onChange={e => setField('notes', e.target.value)}
+                placeholder="Any additional notes about the student…"
+              />
             </div>
-            <div className="modal-footer">
-              <button className="btn btn-outline" onClick={() => setModal(null)} disabled={saving}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-                {saving
-                  ? <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Saving…</>
-                  : modal === 'add' ? 'Add Student' : 'Save Changes'}
+
+            {/* Footer */}
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-end">
+              <button type="button" className={btnSecondary} onClick={closeFormModal} disabled={saving}>
+                Cancel
+              </button>
+              <button type="button" className={btnPrimary} onClick={handleSave} disabled={saving}>
+                {saving ? (
+                  <><Loader2 size={15} className="animate-spin" aria-hidden="true" /> Saving…</>
+                ) : (
+                  <><Check size={15} aria-hidden="true" /> {modal === 'add' ? 'Add Student' : 'Save Changes'}</>
+                )}
               </button>
             </div>
-          </div>
-        </div>
-      )}
-      {modal === 'view' && selected && (
-        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setModal(null)}>
-          <div className="modal" style={{ maxWidth: 600 }}>
-            <div className="modal-header">
-              <h3>👤 Student Profile</h3>
-              <button className="btn btn-outline btn-sm btn-icon" onClick={() => setModal(null)}><X size={16} /></button>
-            </div>
-            <div className="modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+          </ModalShell>
+        )}
 
-              <div style={{ textAlign: 'center', marginBottom: 20 }}>
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-                  <StudentAvatar name={selected.name} photo={selected.photo} size={64} fontSize={28} color="#1e3a5f" />
+        {/* ============================== Profile (view) modal ============================== */}
+        {modal === 'view' && selected && (
+          <ModalShell onClose={closeFormModal} labelledBy="student-view-title" maxWidth="max-w-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-700">
+                  <User size={20} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 id="student-view-title" className="text-base font-bold text-slate-900">Student Profile</h3>
+                  <p className="text-xs text-slate-500">Read-only summary of the student record.</p>
                 </div>
-                <h3 style={{ marginBottom: 6 }}>{selected.name}</h3>
-                <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <span className="badge badge-info">
+              </div>
+              <button
+                type="button"
+                onClick={closeFormModal}
+                aria-label="Close"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-5">
+              <div className="mb-6 flex flex-col items-center rounded-xl bg-gradient-to-b from-violet-50 to-white px-4 py-5 text-center ring-1 ring-inset ring-violet-100">
+                <div className="mb-3 overflow-hidden rounded-full shadow-md ring-4 ring-white">
+                  <StudentAvatar name={selected.name} photo={selected.photo} size={72} fontSize={28} color="#1e3a5f" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900">{selected.name}</h3>
+                <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                  <Pill tone="info">
                     {selected.class ? `Class ${classLabel(selected.class, classes)}` : 'No Class'}
                     {selected.section ? ` · ${selected.section}` : ''}
                     {` · ${selected.session}`}
-                  </span>
-                  <span className={`badge badge-${statusColor(selected.status)}`}>{selected.status}</span>
-                  <span className={`badge badge-${feeColor(selected.feeStatus)}`}>{selected.feeStatus}</span>
+                  </Pill>
+                  <Pill tone={statusColor(selected.status)}>{selected.status}</Pill>
+                  <Pill tone={feeColor(selected.feeStatus)}>{selected.feeStatus}</Pill>
                 </div>
               </div>
-              <p style={{ fontWeight: 700, fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Identity Numbers</p>
-              <div className="grid-2" style={{ gap: 10, marginBottom: 16 }}>
+
+              <SectionTitle icon={Hash} title="Identity Numbers" first />
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <InfoCard label="Student No" value={selected.studentNumber} />
                 <InfoCard label="Roll No" value={selected.rollNumber} />
                 <InfoCard label="Admission No" value={selected.admissionNumber} />
               </div>
 
-              <p style={{ fontWeight: 700, fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Personal Details</p>
-              <div className="grid-2" style={{ gap: 10, marginBottom: 16 }}>
+              <SectionTitle icon={User} title="Personal Details" />
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <InfoCard label="Date of Birth" value={formatDate(selected.dateOfBirth)} />
                 <InfoCard label="Age" value={selected.age != null ? `${selected.age} years` : null} />
                 <InfoCard label="Gender" value={selected.gender} />
@@ -984,18 +1148,20 @@ export default function StudentsPage(){
                 <InfoCard label="Admission Date" value={formatDate(selected.admissionDate)} />
                 <InfoCard label="Previous School" value={selected.previousSchool} />
               </div>
+
               {selected.address && Object.values(selected.address).some(Boolean) && (
                 <>
-                  <p style={{ fontWeight: 700, fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Address</p>
-                  <div style={{ background: '#f8fafc', borderRadius: 8, padding: '10px 14px', fontSize: 13, marginBottom: 16 }}>
+                  <SectionTitle icon={MapPin} title="Address" />
+                  <div className="rounded-lg border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800">
                     {[selected.address.street, selected.address.city, selected.address.state, selected.address.pincode].filter(Boolean).join(', ')}
                   </div>
                 </>
               )}
+
               {selected.guardian && (
                 <>
-                  <p style={{ fontWeight: 700, fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Guardian</p>
-                  <div className="grid-2" style={{ gap: 10, marginBottom: 16 }}>
+                  <SectionTitle icon={Shield} title="Guardian" />
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <InfoCard label="Name" value={selected.guardian.name} />
                     <InfoCard label="Relation" value={selected.guardian.relation} />
                     <InfoCard label="Phone" value={selected.guardian.phone} />
@@ -1008,23 +1174,62 @@ export default function StudentsPage(){
                   </div>
                 </>
               )}
+
               {selected.notes && (
                 <>
-                  <p style={{ fontWeight: 700, fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Notes</p>
-                  <div style={{ background: '#f8fafc', borderRadius: 8, padding: '10px 14px', fontSize: 13, lineHeight: 1.6 }}>
+                  <SectionTitle icon={StickyNote} title="Notes" />
+                  <div className="rounded-lg border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-sm leading-relaxed text-slate-800">
                     {selected.notes}
                   </div>
                 </>
               )}
             </div>
-            <div className="modal-footer">
-              <button className="btn btn-outline" onClick={() => setModal(null)}>Close</button>
-              <button className="btn btn-primary" onClick={() => { setForm(toForm(selected)); setModal('edit') }}>Edit</button>
+
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5 sm:flex-row sm:justify-end">
+              <button type="button" className={btnSecondary} onClick={closeFormModal}>Close</button>
+              <button
+                type="button"
+                className={btnPrimary}
+                onClick={() => { setForm(toForm(selected)); setFormError(null); setModal('edit') }}
+              >
+                <Edit size={15} aria-hidden="true" /> Edit
+              </button>
             </div>
-          </div>
-        </div>
-      )}
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+          </ModalShell>
+        )}
+
+        {/* ========================== Delete confirmation modal ========================== */}
+        {deleteTarget && (
+          <ModalShell onClose={closeDeleteModal} labelledBy="delete-student-title" maxWidth="max-w-md">
+            <div className="px-6 pb-5 pt-6">
+              <div className="flex items-start gap-4">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-rose-100 text-rose-600">
+                  <AlertTriangle size={22} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h3 id="delete-student-title" className="text-base font-bold text-slate-900">Delete student?</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                    You are about to permanently delete{' '}
+                    <strong className="font-semibold text-slate-900">{deleteTarget.name}</strong>
+                    {deleteTarget.rollNumber ? <> (Roll No. {deleteTarget.rollNumber})</> : null}. This action cannot be undone.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5 sm:flex-row sm:justify-end">
+              <button type="button" className={btnSecondary} onClick={closeDeleteModal} disabled={deleting}>
+                Cancel
+              </button>
+              <button type="button" className={btnDanger} onClick={confirmDelete} disabled={deleting}>
+                {deleting ? (
+                  <><Loader2 size={15} className="animate-spin" aria-hidden="true" /> Deleting…</>
+                ) : (
+                  <><Trash2 size={15} aria-hidden="true" /> Delete student</>
+                )}
+              </button>
+            </div>
+          </ModalShell>
+        )}
       </StudentWorkspace>
     </AppLayout>
   )
