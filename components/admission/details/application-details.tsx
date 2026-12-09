@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/admission/status-badge";
 import { StudentAvatar } from "@/components/admission/student-avatar";
 import { formatDate, formatScore } from "@/lib/admission/format";
 import { useAdmissions } from "@/lib/admission/store";
+import { fileSrc } from "@/lib/admission/api";
 import { DocumentsCard } from "./documents-card";
 import { InfoCard, InfoGrid } from "./info-grid";
 import { StatusCard } from "./status-card";
@@ -85,7 +86,7 @@ export function ApplicationDetails() {
       <div className="no-print">{back}</div>
       <Card className="mb-6 gap-0 overflow-hidden rounded-2xl py-0 shadow-sm">
         <div className="flex items-start gap-4 p-5 sm:items-center sm:p-6">
-          <StudentAvatar name={app.fullName} src={app.photo?.dataUrl} className="size-16 shrink-0 text-lg sm:size-20 sm:text-xl" />
+          <StudentAvatar name={app.fullName} src={fileSrc(app.photo)} className="size-16 shrink-0 text-lg sm:size-20 sm:text-xl" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <h1 className="break-words text-xl font-semibold tracking-tight sm:text-2xl">{app.fullName}</h1>

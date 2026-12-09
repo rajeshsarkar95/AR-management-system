@@ -70,7 +70,7 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
         const restored = { ...emptyFormValues, ...d.values, declaration: false };
         let lostFiles = false;
         for (const k of DOCUMENT_KEYS) if (restored[k]) { restored[k] = null; lostFiles = true; }
-        if (restored.photo && !restored.photo.dataUrl) { restored.photo = null; lostFiles = true; }
+        if (restored.photo) { restored.photo = null; lostFiles = true; }
         methods.reset(restored);
         if (lostFiles) toast.info("Please re-attach your documents", { description: "Uploaded files aren't kept in drafts." });
         setStep(Math.min(d.step ?? 0, LAST));
@@ -224,8 +224,8 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
   const body = [
     <PersonalStep key="p" />,
     <ParentStep key="pa" />,
-    <AcademicStep key="a" />,
     <CourseStep key="c" />,
+    <AcademicStep key="a" />,
     <DocumentsStep key="d" />,
     <ReviewStep key="r" goTo={editSection} />,
   ][step];

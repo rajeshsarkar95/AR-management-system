@@ -13,7 +13,20 @@ export const CURRENT_SESSION = "2026-27";
 
 export const GENDERS = ["Male", "Female", "Other"] as const;
 export const ADMISSION_TYPES = ["Regular", "Lateral Entry", "Transfer", "Management Quota", "Scholarship"] as const;
-export const QUALIFICATIONS = ["10th / Secondary", "12th / Higher Secondary", "Diploma", "Bachelor's Degree", "Master's Degree"] as const;
+export const SCHOOL_CLASSES = [
+  "Nursery",
+  "LKG",
+  "UKG",
+  ...Array.from({ length: 12 }, (_, index) => `Class ${index + 1}`),
+] as const;
+export const QUALIFICATIONS = [
+  ...SCHOOL_CLASSES,
+  "10th / Secondary",
+  "12th / Higher Secondary",
+  "Diploma",
+  "Bachelor's Degree",
+  "Master's Degree",
+] as const;
 export const GRADE_TYPES = ["Percentage", "CGPA"] as const;
 
 export interface CourseDef {
@@ -25,7 +38,8 @@ export interface CourseDef {
   termType: "Semester" | "Year";
 }
 
-export const DEPARTMENTS = ["Engineering", "Commerce & Management", "Science", "Arts & Humanities", "Computer Applications"] as const;
+export const SCHOOL_DEPARTMENT = "School Education";
+export const DEPARTMENTS = ["Engineering", "Commerce & Management", "Science", "Arts & Humanities", "Computer Applications", SCHOOL_DEPARTMENT] as const;
 
 export const COURSES: CourseDef[] = [
   { name: "B.Tech Computer Science", code: "BTCS", department: "Engineering", terms: 8, termType: "Semester" },

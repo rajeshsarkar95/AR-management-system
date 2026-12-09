@@ -30,8 +30,8 @@ export function PersonalStep() {
       <fieldset className="min-w-0">
         <legend className={LEGEND}>Contact</legend>
         <div className="grid items-start gap-5 sm:grid-cols-2">
-          <TextField name="email" label="Email address" type="email" placeholder="student@example.com" />
-          <TextField name="mobile" label="Mobile number" inputMode="numeric" maxLength={10} placeholder="10-digit number" hint="Indian mobile number starting with 6–9" />
+          <TextField name="email" label="Parent/guardian email address" type="email" placeholder="parent@example.com" />
+          <TextField name="mobile" label="Parent/guardian mobile number" inputMode="numeric" maxLength={10} placeholder="10-digit number" hint="Indian mobile number starting with 6–9" />
         </div>
       </fieldset>
 
@@ -50,7 +50,7 @@ export function PersonalStep() {
               value={field.value}
               onChange={field.onChange}
               error={(errors.photo as { message?: string } | undefined)?.message}
-              fieldKey={""}
+              fieldKey="photo"
             />
           )}
         />

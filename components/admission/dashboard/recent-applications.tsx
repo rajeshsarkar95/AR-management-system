@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { EmptyState, TableSkeleton } from "@/components/admission/states";
 import { StatusBadge } from "@/components/admission/status-badge";
 import { StudentAvatar } from "@/components/admission/student-avatar";
+import { fileSrc } from "@/lib/admission/api";
 import { formatDate } from "@/lib/admission/format";
 import type { Application } from "@/lib/admission/types";
 
@@ -60,7 +61,7 @@ export function RecentApplications({ apps, loading }: { apps: Application[]; loa
               <TableRow key={a.id} className="group transition-colors hover:bg-muted/40">
                 <TableCell className="py-3 pl-4 sm:pl-6">
                   <Link href={`/admission/${a.id}`} className="flex items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <StudentAvatar name={a.fullName} src={a.photo?.dataUrl} />
+                    <StudentAvatar name={a.fullName} src={fileSrc(a.photo)} />
                     <div className="min-w-0 max-w-36 sm:max-w-56">
                       <div className="truncate font-medium text-foreground group-hover:text-primary">{a.fullName}</div>
                       <div className="truncate font-mono text-xs text-muted-foreground">{a.id}</div>

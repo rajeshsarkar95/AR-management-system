@@ -9,6 +9,8 @@ import {
   GENDERS,
   GRADE_TYPES,
   QUALIFICATIONS,
+  SCHOOL_CLASSES,
+  SCHOOL_DEPARTMENT,
   courseByName,
   termsForCourse,
 } from "./constants";
@@ -76,7 +78,7 @@ const requiredEnum = <T extends readonly [string, ...string[]]>(
     z.enum(values, { message })
   );
 
-const MIN_AGE = 14;
+const MIN_AGE = 3;
 const MAX_AGE = 60;
 function ageFrom(dob: string) {
   const date = new Date(`${dob}T00:00:00`);
@@ -187,80 +189,70 @@ export const parentSchema = z.object({
 
 const thisYear = new Date().getFullYear();
 
-export const academicSchema = z
-  .object({
-    previousSchool: requiredString(
-      "Previous school/college",
-      3,
-      120
-    ),
+const optionalAcademicString = (max: number) =>
+  z.preprocess(
+    (value) => value ?? "",
+    z.string().trim().max(max, "This field is too long")
+  );
 
-    qualification: requiredEnum(
-      QUALIFICATIONS,
-      "Select a qualification"
-    ),
+export const academicSchema = z.object({
+  previousSchool: optionalAcademicString(120),
+  qualification: z.preprocess(
+    (value) => value ?? "",
+    z.union([z.enum(QUALIFICATIONS), z.literal("")])
+  ),
+  board: optionalAcademicString(120),
+  passingYear: optionalAcademicString(4),
+  gradeType: requiredEnum(GRADE_TYPES, "Select a grade type"),
+  score: optionalAcademicString(20),
+});
 
-    board: requiredString(
-      "Board/University",
-      2,
-      120
-    ),
+function validateAcademic(
+  value: {
+    course?: string;
+    previousSchool: string;
+    qualification: string;
+    board: string;
+    passingYear: string;
+    gradeType: string;
+    score: string;
+  },
+  ctx: z.RefinementCtx
+) {
+  if (["Nursery", "LKG", "UKG"].includes(value.course ?? "")) return;
 
-    passingYear: z.preprocess(
-      (value) => value ?? "",
-      z.string()
-        .regex(/^\d{4}$/, "Enter a 4-digit year")
-        .refine(
-          (value) =>
-            Number(value) >= 1990 &&
-            Number(value) <= thisYear,
-          `Year must be between 1990 and ${thisYear}`
-        )
-    ),
+  if (value.previousSchool.length < 3) {
+    ctx.addIssue({ code: "custom", path: ["previousSchool"], message: "Previous school/college is required" });
+  }
+  if (!(QUALIFICATIONS as readonly string[]).includes(value.qualification)) {
+    ctx.addIssue({ code: "custom", path: ["qualification"], message: "Select a qualification" });
+  }
+  if (value.board.length < 2) {
+    ctx.addIssue({ code: "custom", path: ["board"], message: "Board/University is required" });
+  }
+  if (!/^\d{4}$/.test(value.passingYear) || Number(value.passingYear) < 1990 || Number(value.passingYear) > thisYear) {
+    ctx.addIssue({ code: "custom", path: ["passingYear"], message: `Year must be between 1990 and ${thisYear}` });
+  }
+  if (!(GRADE_TYPES as readonly string[]).includes(value.gradeType)) {
+    ctx.addIssue({ code: "custom", path: ["gradeType"], message: "Select a grade type" });
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(value.score)) {
+    ctx.addIssue({ code: "custom", path: ["score"], message: "Enter a valid score (maximum 2 decimals)" });
+    return;
+  }
 
-    gradeType: requiredEnum(
-      GRADE_TYPES,
-      "Select a grade type"
-    ),
+  const score = Number(value.score);
+  if (value.gradeType === "Percentage" && (score < 33 || score > 100)) {
+    ctx.addIssue({ code: "custom", path: ["score"], message: "Percentage must be between 33 and 100" });
+  }
+  if (value.gradeType === "CGPA" && (score < 3 || score > 10)) {
+    ctx.addIssue({ code: "custom", path: ["score"], message: "CGPA must be between 3 and 10" });
+  }
+}
 
-    score: z.preprocess(
-      (value) => value ?? "",
-      z.string()
-        .trim()
-        .min(1, "Score is required")
-        .regex(
-          /^\d+(\.\d{1,2})?$/,
-          "Enter a valid number (maximum 2 decimals)"
-        )
-    ),
-  })
-  .superRefine((value, ctx) => {
-    const score = Number(value.score);
-
-    if (Number.isNaN(score)) return;
-
-    if (
-      value.gradeType === "Percentage" &&
-      (score < 33 || score > 100)
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["score"],
-        message: "Percentage must be between 33 and 100",
-      });
-    }
-
-    if (
-      value.gradeType === "CGPA" &&
-      (score < 3 || score > 10)
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["score"],
-        message: "CGPA must be between 3 and 10",
-      });
-    }
-  });
+const academicStepSchema = z
+  .object({ ...academicSchema.shape, course: z.string().optional() })
+  .superRefine(validateAcademic);
 
 export const courseSchema = z
   .object({
@@ -296,7 +288,9 @@ export const courseSchema = z
 
     if (
       value.course &&
-      (!course || course.department !== value.department)
+      (value.department === SCHOOL_DEPARTMENT
+        ? !SCHOOL_CLASSES.includes(value.course as (typeof SCHOOL_CLASSES)[number])
+        : !course || course.department !== value.department)
     ) {
       ctx.addIssue({
         code: "custom",
@@ -306,7 +300,18 @@ export const courseSchema = z
     }
 
     if (
+      value.department === SCHOOL_DEPARTMENT &&
       value.course &&
+      value.term !== value.course
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["term"],
+        message: "Select a valid class",
+      });
+    } else if (
+      value.course &&
+      value.department !== SCHOOL_DEPARTMENT &&
       value.term &&
       !termsForCourse(value.course).includes(value.term)
     ) {
@@ -325,7 +330,7 @@ export const courseSchema = z
 export const documentsSchema = z.object({
   photo: requiredFile("Student photograph is required"),
 
-  marksheet: requiredFile("Previous marksheet is required"),
+  marksheet: optionalFile,
 
   transferCertificate: optionalFile,
 
@@ -335,6 +340,23 @@ export const documentsSchema = z.object({
 
   addressProof: requiredFile("Address proof is required"),
 });
+
+function validateDocuments(
+  value: { course?: string; marksheet: FileMeta | null },
+  ctx: z.RefinementCtx
+) {
+  if (!["Nursery", "LKG", "UKG"].includes(value.course ?? "") && !value.marksheet) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["marksheet"],
+      message: "Previous marksheet is required",
+    });
+  }
+}
+
+const documentsStepSchema = z
+  .object({ ...documentsSchema.shape, course: z.string().optional() })
+  .superRefine(validateDocuments);
 
 /* =========================================
    DECLARATION
@@ -354,14 +376,19 @@ export const reviewSchema = z.object({
    COMPLETE ADMISSION FORM
 ========================================= */
 
-export const admissionFormSchema = z.object({
-  ...personalSchema.shape,
-  ...parentSchema.shape,
-  ...academicSchema.shape,
-  ...courseSchema.shape,
-  ...documentsSchema.shape,
-  ...reviewSchema.shape,
-});
+export const admissionFormSchema = z
+  .object({
+    ...personalSchema.shape,
+    ...parentSchema.shape,
+    ...academicSchema.shape,
+    ...courseSchema.shape,
+    ...documentsSchema.shape,
+    ...reviewSchema.shape,
+  })
+  .superRefine((value, ctx) => {
+    validateAcademic(value, ctx);
+    validateDocuments(value, ctx);
+  });
 
 /* =========================================
    TYPESCRIPT TYPES
@@ -463,16 +490,9 @@ export const FORM_STEPS = [
     fields: Object.keys(parentSchema.shape),
   },
   {
-    id: "academic",
-    title: "Academic",
-    description: "Previous education",
-    schema: academicSchema,
-    fields: Object.keys(academicSchema.shape),
-  },
-  {
     id: "course",
-    title: "Course",
-    description: "Program selection",
+    title: "Class",
+    description: "School class selection",
     schema: courseSchema,
     fields: [
       "session",
@@ -483,10 +503,17 @@ export const FORM_STEPS = [
     ],
   },
   {
+    id: "academic",
+    title: "Academic",
+    description: "Previous education",
+    schema: academicStepSchema,
+    fields: Object.keys(academicSchema.shape),
+  },
+  {
     id: "documents",
     title: "Documents",
     description: "Document uploads",
-    schema: documentsSchema,
+    schema: documentsStepSchema,
     fields: Object.keys(documentsSchema.shape),
   },
   {

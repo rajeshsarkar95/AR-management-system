@@ -13,7 +13,9 @@ export function DocumentsStep() {
   const err = (k: keyof AdmissionFormValues) => (errors[k] as { message?: string } | undefined)?.message;
 
   // Display only: how many required files have been chosen so far.
-  const requiredKeys = ["photo" as const, ...DOCUMENT_KEYS.filter((k) => DOCUMENT_META[k].required)];
+  const course = useWatch({ control, name: "course" });
+  const earlyEntry = ["Nursery", "LKG", "UKG"].includes(course);
+  const requiredKeys = ["photo" as const, ...DOCUMENT_KEYS.filter((k) => DOCUMENT_META[k].required && !(earlyEntry && k === "marksheet"))];
   const requiredValues = useWatch({ control, name: requiredKeys });
   const added = requiredValues.filter(Boolean).length;
 
@@ -33,7 +35,7 @@ export function DocumentsStep() {
           control={control}
           name="photo"
           render={({ field }) => (
-            <FileUpload id="photo-docs" variant="photo" label="Student photograph" required hint="Passport-size" value={field.value} onChange={field.onChange} error={err("photo")} fieldKey={""} />
+            <FileUpload id="photo-docs" variant="photo" label="Student photograph" required hint="Passport-size" value={field.value} onChange={field.onChange} error={err("photo")} fieldKey="photo" />
           )}
         />
         {DOCUMENT_KEYS.map((k) => (
@@ -45,12 +47,12 @@ export function DocumentsStep() {
               <FileUpload
                 id={`doc-${k}`}
                 label={DOCUMENT_META[k].label}
-                required={DOCUMENT_META[k].required}
+                required={DOCUMENT_META[k].required && !(earlyEntry && k === "marksheet")}
                 hint={DOCUMENT_META[k].hint}
                 value={field.value}
                 onChange={field.onChange}
                 error={err(k)}
-                fieldKey={""}
+                fieldKey={k}
               />
             )}
           />

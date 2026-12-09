@@ -3,7 +3,7 @@ import { CalendarRange, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ACADEMIC_SESSIONS, COURSES, STATUSES, STATUS_META } from "@/lib/admission/constants";
+import { ACADEMIC_SESSIONS, COURSES, SCHOOL_CLASSES, STATUSES, STATUS_META } from "@/lib/admission/constants";
 
 export interface Filters {
   q: string;
@@ -63,7 +63,12 @@ export function FilterBar({ filters, onChange, onClear }: { filters: Filters; on
             <SelectValue placeholder="Course" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All courses</SelectItem>
+            <SelectItem value="all">All classes</SelectItem>
+            {SCHOOL_CLASSES.map((schoolClass) => (
+              <SelectItem key={schoolClass} value={schoolClass}>
+                {schoolClass}
+              </SelectItem>
+            ))}
             {COURSES.map((c) => (
               <SelectItem key={c.code} value={c.name}>
                 {c.name}

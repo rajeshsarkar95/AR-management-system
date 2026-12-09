@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DOCUMENT_KEYS, DOCUMENT_META } from "@/lib/admission/constants";
+import { fileSrc } from "@/lib/admission/api";
 import { formatFileSize } from "@/lib/admission/format";
 import type { FileMeta } from "@/lib/admission/schema";
 import type { Application } from "@/lib/admission/types";
@@ -17,7 +18,12 @@ export function DocumentsCard({ app }: { app: Application }) {
 
   const rows: { key: string; label: string; required: boolean; file: FileMeta | null }[] = [
     { key: "photo", label: "Student Photograph", required: true, file: app.photo },
-    ...DOCUMENT_KEYS.map((k) => ({ key: k, label: DOCUMENT_META[k].label, required: DOCUMENT_META[k].required, file: app[k] })),
+    ...DOCUMENT_KEYS.map((k) => ({
+      key: k,
+      label: DOCUMENT_META[k].label,
+      required: DOCUMENT_META[k].required && !(["Nursery", "LKG", "UKG"].includes(app.course) && k === "marksheet"),
+      file: app[k],
+    })),
   ];
 
   const required = rows.filter((r) => r.required);
@@ -25,10 +31,9 @@ export function DocumentsCard({ app }: { app: Application }) {
   const missing = required.length - provided;
 
   function open(label: string, file: FileMeta) {
-    const href = file.dataUrl;
+    const href = fileSrc(file);
     if (href && file.type.startsWith("image/")) setPreview({ label, file });
     else if (href) window.open(href, "_blank", "noopener,noreferrer");
-    else if (file.dataUrl) setPreview({ label, file });
     else toast.info("No file attached", { description: "Only the details were saved for this document. Edit the application and upload the file again." });
   }
 
@@ -88,9 +93,9 @@ export function DocumentsCard({ app }: { app: Application }) {
             <DialogTitle className="text-base font-semibold tracking-tight">{preview?.label}</DialogTitle>
             <DialogDescription className="break-all">{preview ? `${preview.file.name} · ${formatFileSize(preview.file.size)}` : ""}</DialogDescription>
           </DialogHeader>
-          {preview?.file.dataUrl && (
+          {preview && fileSrc(preview.file) && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview.file.dataUrl} alt={preview.label} className="max-h-[60vh] w-full rounded-xl border bg-muted object-contain p-2" />
+            <img src={fileSrc(preview.file)} alt={preview.label} className="max-h-[60vh] w-full rounded-xl border bg-muted object-contain p-2" />
           )}
         </DialogContent>
       </Dialog>

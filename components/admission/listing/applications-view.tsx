@@ -11,7 +11,8 @@ import { PageHeader } from "@/components/admission/page-header";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/admission/states";
 import { StatusBadge } from "@/components/admission/status-badge";
 import { StudentAvatar } from "@/components/admission/student-avatar";
-import { ACADEMIC_SESSIONS, COURSES, STATUSES } from "@/lib/admission/constants";
+import { ACADEMIC_SESSIONS, COURSES, SCHOOL_CLASSES, STATUSES } from "@/lib/admission/constants";
+import { fileSrc } from "@/lib/admission/api";
 import { formatDate } from "@/lib/admission/format";
 import { useAdmissions } from "@/lib/admission/store";
 import type { Application } from "@/lib/admission/types";
@@ -45,7 +46,7 @@ function initialFilters(params: URLSearchParams): Filters {
     ...DEFAULT_FILTERS,
     q: params.get("q") ?? "",
     status: status && (STATUSES as readonly string[]).includes(status) ? status : "all",
-    course: course && COURSES.some((c) => c.name === course) ? course : "all",
+    course: course && (SCHOOL_CLASSES.includes(course as (typeof SCHOOL_CLASSES)[number]) || COURSES.some((c) => c.name === course)) ? course : "all",
     session: session && (ACADEMIC_SESSIONS as readonly string[]).includes(session) ? session : "all",
   };
 }
@@ -195,7 +196,7 @@ export function ApplicationsView(){
                       <TableCell className="font-mono text-[13px] text-muted-foreground">{a.id}</TableCell>
                       <TableCell>
                         <Link href={`/admission/${a.id}`} className="group flex items-center gap-3">
-                          <StudentAvatar name={a.fullName} src={a.photo?.dataUrl} />
+                          <StudentAvatar name={a.fullName} src={fileSrc(a.photo)} />
                           <span className="font-medium group-hover:text-primary">{a.fullName}</span>
                         </Link>
                       </TableCell>
@@ -218,7 +219,7 @@ export function ApplicationsView(){
               {rows.map((a) => (
                 <li key={a.id} className="space-y-3 p-4">
                   <div className="flex items-start gap-3">
-                    <StudentAvatar name={a.fullName} src={a.photo?.dataUrl} className="size-10" />
+                    <StudentAvatar name={a.fullName} src={fileSrc(a.photo)} className="size-10" />
                     <div className="min-w-0 flex-1">
                       <Link href={`/admission/${a.id}`} className="block truncate font-medium">
                         {a.fullName}
