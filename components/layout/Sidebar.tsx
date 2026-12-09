@@ -234,7 +234,7 @@ export default function Sidebar() {
     <aside className="sidebar-v2">
       <div className="sidebar-v2-logo">
         <img
-          src="/images/school-logo.jpeg"
+          src="/images/ARPS_Public_School_logo.svg"
           alt="A.R. Public School emblem"
           className="logo-icon"
           style={{ objectFit: 'cover', borderRadius: '50%', background: '#fff' }}
