@@ -287,7 +287,6 @@ const PaginationBar = ({
         >
           <ChevronsRight size={14} />
         </button>
-
         <form onSubmit={handleJump} style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 8 }}>
           <input
             value={jumpValue}
@@ -436,6 +435,7 @@ export default function TeachersPage(){
     setActiveTab('personal')
     setModal('edit')
   }
+  
   const handleSave = async () => {
     setSaving(true)
     setError(null)
