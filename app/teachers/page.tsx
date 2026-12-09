@@ -519,7 +519,7 @@ export default function TeachersPage() {
           </button>
         </div>
       )}
-      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-1.5 border-y border-slate-200 bg-white px-3 py-2">
+      <div className="mb-4 flex flex-wrap rounded-sm items-center gap-x-6 gap-y-1.5 border-y border-slate-200 bg-white px-3 py-2">
         {[
           { label: 'Total faculty', value: teachers.length },
           { label: 'Active', value: teachers.filter(t => t.status?.toLowerCase() === 'active').length },
@@ -537,17 +537,17 @@ export default function TeachersPage() {
             placeholder="Search name, subject, department or contact…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="h-9 w-full border border-slate-300 bg-white pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+            className="h-9 w-full rounded-sm  bg-white pl-10 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
           />
         </label>
         <button
           className="inline-flex min-h-9 rounded-md shrink-0 items-center justify-center gap-1.5 bg-violet-700 px-3.5 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1"
           onClick={openAdd}
         >
-          <Plus size={17} /> Add Teacher
+          <Plus size={17} /> Add Teacher  
         </button>
       </div>
-      <section className="overflow-hidden border-y border-slate-200 bg-white">
+      <section className="overflow-hidden rounded-md border-y border-slate-200 bg-white">
         <div className="flex flex-col gap-0.5 border-b border-slate-200 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-bold text-slate-900">Faculty directory</h2>
@@ -573,7 +573,7 @@ export default function TeachersPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[960px] border-collapse text-left">
+              <table className="w-full rounded-md min-w-[960px] border-collapse text-left">
                 <thead>
                   <tr className="bg-slate-50 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
                     <th scope="col" className="px-3 py-2">Teacher</th>
