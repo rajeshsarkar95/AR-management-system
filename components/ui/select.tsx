@@ -17,7 +17,6 @@ export function Select(props: React.ComponentProps<"select"> & { onValueChange?:
     });
   };
   findItems(children);
-
   const trigger = React.Children.toArray(children).find((child) => React.isValidElement(child) && child.type === SelectTrigger) as React.ReactElement | undefined;
   const triggerProps = trigger?.props as React.ComponentProps<"div"> | undefined;
 
@@ -33,6 +32,7 @@ export function Select(props: React.ComponentProps<"select"> & { onValueChange?:
     </select>
   );
 }
+
 export function SelectTrigger({ className, ...props }: React.ComponentProps<"div">) {
   return <div className={cn("h-10 rounded-md border border-slate-300", className)} {...props} />;
 }
