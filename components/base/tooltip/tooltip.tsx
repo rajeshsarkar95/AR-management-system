@@ -10,13 +10,7 @@ import { Button as AriaButton, OverlayArrow as AriaOverlayArrow, Tooltip as Aria
 import { cx } from "@/utils/cx";
 
 export interface TooltipProps extends AriaTooltipTriggerComponentProps, Omit<AriaTooltipProps, "children"> {
-    /**
-     * The title of the tooltip.
-     */
     title: ReactNode;
-    /**
-     * The description of the tooltip.
-     */
     description?: ReactNode;
     /**
      * Whether to show the arrow on the tooltip.
@@ -99,7 +93,6 @@ export const Tooltip = ({
 };
 
 type TooltipTriggerProps = AriaButtonProps;
-
 export const TooltipTrigger = ({ children, className, ...buttonProps }: TooltipTriggerProps) => {
     return (
         <AriaButton {...buttonProps} className={(values) => cx("h-max w-max outline-hidden", typeof className === "function" ? className(values) : className)}>

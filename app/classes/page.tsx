@@ -83,7 +83,6 @@ function getSubjectLabel(s: RawSubject): string {
   if (typeof s === 'object' && s !== null) return s.name ?? s._id
   return s
 }
-
 function toDisplayClass(raw: RawClass): DisplayClass {
   const teacher =
     typeof raw.classTeacher === 'object' && raw.classTeacher !== null
@@ -530,7 +529,6 @@ export default function ClassesPage() {
                 </div>
               </div>
             </div>
-
             <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
               <button
                 type="button"
