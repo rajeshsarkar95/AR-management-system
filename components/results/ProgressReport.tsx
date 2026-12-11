@@ -1,6 +1,4 @@
-import { useMemo, useState } from 'react'
-import { Download, FileText, Printer } from 'lucide-react'
-import { downloadProgressReportDocx, downloadProgressReportPdf } from '@/lib/progress-report-export'
+import { useMemo } from 'react'
 
 export interface ProgressReportStudent {
   name: string
@@ -10,26 +8,10 @@ export interface ProgressReportStudent {
   dateOfBirth?: string
   gender?: string
   photo?: string | null
-  bloodGroup?: string
-  religion?: string
-  category?: string
   phone?: string
   address?: { street?: string; city?: string; state?: string; pincode?: string } | null
-  guardian?: {
-    name?: string
-    relation?: string
-    phone?: string
-    email?: string
-    occupation?: string
-    annualIncome?: number
-  }
+  guardian?: { name?: string; relation?: string; phone?: string }
   session?: string
-  age?: number
-  previousSchool?: string
-  admissionDate?: string
-  status?: string
-  feeStatus?: string
-  notes?: string
 }
 
 export interface ProgressReportResult {
@@ -73,8 +55,6 @@ function score(result: ProgressReportResult) {
 }
 
 export default function ProgressReport({ student, className, results }: ProgressReportProps) {
-  const [exporting, setExporting] = useState<'pdf' | 'docx' | null>(null)
-  const [exportError, setExportError] = useState('')
   const grouped = useMemo(() => {
     const subjects = new Map<string, { name: string; term1: ProgressReportResult[]; term2: ProgressReportResult[] }>()
     const other: ProgressReportResult[] = []
@@ -108,34 +88,9 @@ export default function ProgressReport({ student, className, results }: Progress
   const term2Marks = grouped.subjects.flatMap((subject) => subject.term2)
   const total = (entries: ProgressReportResult[]) => entries.reduce((sum, entry) => sum + entry.marks, 0)
   const maximum = (entries: ProgressReportResult[]) => entries.reduce((sum, entry) => sum + entry.maxMarks, 0)
-  const exportData = { student, className, results }
-  const exportReport = async (format: 'pdf' | 'docx') => {
-    setExporting(format)
-    setExportError('')
-    try {
-      if (format === 'pdf') await downloadProgressReportPdf(exportData)
-      else await downloadProgressReportDocx(exportData)
-    } catch (error) {
-      setExportError(error instanceof Error ? error.message : `Failed to create ${format.toUpperCase()} report.`)
-    } finally {
-      setExporting(null)
-    }
-  }
 
   return (
     <div className="progress-report">
-      <div className="progress-report-actions no-print">
-        <button className="btn btn-outline" onClick={() => void exportReport('pdf')} disabled={exporting !== null}>
-          <Download size={15} /> {exporting === 'pdf' ? 'Preparing PDF…' : 'Download PDF'}
-        </button>
-        <button className="btn btn-outline" onClick={() => void exportReport('docx')} disabled={exporting !== null}>
-          <FileText size={15} /> {exporting === 'docx' ? 'Preparing DOCX…' : 'Download DOCX'}
-        </button>
-        <button className="btn btn-primary" onClick={() => window.print()} disabled={exporting !== null}>
-          <Printer size={15} /> Print
-        </button>
-        {exportError && <p className="progress-report-export-error" role="alert">{exportError}</p>}
-      </div>
       <article className="progress-report-page">
         <header className="progress-report-school">
           <img src="/images/ARPS_Public_School_logo.svg" alt="A.R. Public School emblem" />
@@ -160,21 +115,8 @@ export default function ProgressReport({ student, className, results }: Progress
             <div><span>Admission Number</span><b>{display(student.admissionNumber)}</b></div>
             <div><span>Date of Birth</span><b>{dateLabel(student.dateOfBirth)}</b></div>
             <div><span>Gender</span><b>{display(student.gender)}</b></div>
-            <div><span>Age</span><b>{student.age ?? '—'}</b></div>
-            <div><span>Blood Group</span><b>{display(student.bloodGroup)}</b></div>
-            <div><span>Religion</span><b>{display(student.religion)}</b></div>
-            <div><span>Category</span><b>{display(student.category)}</b></div>
             <div><span>Parent / Guardian Contact</span><b>{display(student.guardian?.phone || student.phone)}</b></div>
-            <div><span>Guardian Relation</span><b>{display(student.guardian?.relation)}</b></div>
-            <div><span>Guardian Email</span><b>{display(student.guardian?.email)}</b></div>
-            <div><span>Guardian Occupation</span><b>{display(student.guardian?.occupation)}</b></div>
-            <div><span>Guardian Annual Income</span><b>{student.guardian?.annualIncome != null ? `₹${student.guardian.annualIncome.toLocaleString('en-IN')}` : '—'}</b></div>
-            <div><span>Previous School</span><b>{display(student.previousSchool)}</b></div>
-            <div><span>Admission Date</span><b>{dateLabel(student.admissionDate)}</b></div>
-            <div><span>Student Status</span><b>{display(student.status)}</b></div>
-            <div><span>Fee Status</span><b>{display(student.feeStatus)}</b></div>
             <div className="progress-report-address"><span>Address</span><b>{display(address)}</b></div>
-            {student.notes && <div className="progress-report-address"><span>Notes</span><b>{student.notes}</b></div>}
           </div>
           <div className="progress-report-photo">
             {student.photo
@@ -267,21 +209,6 @@ export default function ProgressReport({ student, className, results }: Progress
           </section>
         )}
 
-        <section className="progress-report-section progress-report-full-assessments">
-          <h2>All Recorded Assessment Details</h2>
-          <table className="progress-report-table">
-            <thead><tr><th>Exam</th><th>Subject</th><th>Marks</th><th>Maximum</th><th>Grade</th><th>Remarks</th></tr></thead>
-            <tbody>
-              {results.length ? results.map((result, index) => (
-                <tr key={`${result.exam}-${result.subject}-${index}`}>
-                  <td>{result.exam}</td><td>{result.subject}</td><td>{result.marks}</td>
-                  <td>{result.maxMarks}</td><td>{display(result.grade)}</td><td>{display(result.remarks)}</td>
-                </tr>
-              )) : <tr><td colSpan={6} className="progress-report-empty">No results have been recorded.</td></tr>}
-            </tbody>
-          </table>
-        </section>
-
         <section className="progress-report-section">
           <h2>Co-Scholastic Development</h2>
           <table className="progress-report-table progress-report-activities">
@@ -293,7 +220,6 @@ export default function ProgressReport({ student, className, results }: Progress
             </tbody>
           </table>
         </section>
-
         <div className="progress-report-summary">
           <div><span>Attendance</span><b>Present: ______ / Working days: ______</b></div>
           <div><span>Teacher&apos;s Remarks</span><b className="progress-report-blank"></b></div>
