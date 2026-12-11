@@ -11,7 +11,7 @@ import { COLORS } from '@/lib/data';
 import {
   Plus, Search, Edit, Trash2, Eye, X, Loader2, AlertCircle, RefreshCw, ChevronLeft, ChevronRight,
   ChevronsLeft, ChevronsRight, Users, UserCheck, GraduationCap, CreditCard, Clock3, Camera,
-  AlertTriangle, Check, Hash, User, BookOpen, MapPin, Shield, StickyNote, UserPlus,
+  AlertTriangle, Check, Hash, User, BookOpen, MapPin, Shield, StickyNote, UserPlus, Phone,
 } from 'lucide-react';
 
 const isObjectId = (v: string) => /^[a-f\d]{24}$/i.test(v);
@@ -751,111 +751,157 @@ export default function StudentsPage() {
             </button>
           </div>
         )}
-        <div className="card">
+        <section className="overflow-hidden rounded-md border-y border-slate-200 bg-white">
+          <div className="flex flex-col gap-0.5 border-b border-slate-200 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Student directory</h2>
+              <p className="text-[11px] text-slate-500">Student records, class placement, guardian contacts and enrollment status</p>
+            </div>
+            <span className="text-xs text-slate-500">{filtered.length} {filtered.length === 1 ? 'student' : 'students'}</span>
+          </div>
           {loading ? (
-            <div className="flex items-center justify-center gap-2.5 py-16 text-slate-400">
-              <Loader2 size={20} className="animate-spin" />
-              <span>Loading students…</span>
+            <div role="status" className="flex min-h-40 flex-col items-center justify-center gap-2 text-sm text-slate-500">
+              <Loader2 size={22} className="animate-spin text-violet-600" aria-hidden="true" />
+              Loading student directory…
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="flex min-h-40 flex-col items-center justify-center px-4 text-center">
+              <p className="text-sm font-semibold text-slate-800">{search ? 'No students match your search' : 'No students found'}</p>
+              <p className="mt-1 text-xs text-slate-500">{search ? 'Try another student name or identifier, or adjust the filters.' : 'Add a student to start building the directory.'}</p>
+              {!search && (
+                <button onClick={openAdd} className="mt-3 inline-flex items-center gap-1.5 bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-800">
+                  <Plus size={16} /> Add Student
+                </button>
+              )}
             </div>
           ) : (
             <>
-              <div className="table-wrap">
-                <table>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[980px] border-collapse text-left">
                   <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Student</th>
-                      <th>Student No.</th>
-                      <th>Roll No.</th>
-                      <th>Admission No.</th>
-                      <th>Class</th>
-                      <th>Guardian</th>
-                      <th>Phone</th>
-                      <th>Fees</th>
-                      <th>Enrollment</th>
-                      <th>Actions</th>
+                    <tr className="bg-slate-50 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                      <th scope="col" className="px-3 py-2">Student</th>
+                      <th scope="col" className="px-3 py-2">Student identifiers</th>
+                      <th scope="col" className="px-3 py-2">Class</th>
+                      <th scope="col" className="px-3 py-2">Guardian &amp; contact</th>
+                      <th scope="col" className="px-3 py-2">Fees</th>
+                      <th scope="col" className="px-3 py-2">Enrollment</th>
+                      <th scope="col" className="px-3 py-2 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-slate-100">
                     {paginated.map((s, i) => (
-                      <tr key={s._id}>
-                        <td style={{ color: '#94a3b8', fontSize: 12 }}>{(currentPage - 1) * itemsPerPage + i + 1}</td>
-                        <td>
+                      <tr key={s._id} className="group transition-colors hover:bg-violet-50/30">
+                        <td className="px-2 py-2">
                           <Link
                             href={`/students/${encodeURIComponent(s._id)}`}
                             aria-label={`Open ${s.name}'s profile`}
-                            style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}
+                            className="flex min-w-44 items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                           >
-                            <StudentAvatar name={s.name} photo={s.photo} color={COLORS[i % COLORS.length]} />
-                            <div>
-                              <div style={{ fontWeight: 600, fontSize: 13.5 }}>{s.name}</div>
-                              <div style={{ fontSize: 11.5, color: '#94a3b8' }}>
-                                {s.gender ?? '—'}{s.age != null ? ` · ${s.age}y` : ''}
-                              </div>
-                            </div>
+                            <span className="shrink-0 overflow-hidden rounded-full [&_*]:!rounded-md">
+                              <StudentAvatar name={s.name} photo={s.photo} size={34} color={COLORS[i % COLORS.length]} />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block truncate text-xs font-bold text-slate-800 group-hover:text-violet-800">{s.name}</span>
+                              <span className="mt-0.5 block truncate text-[10px] text-slate-500">
+                                {s.gender ?? '—'}{s.age != null ? ` · ${s.age} years` : ''}
+                              </span>
+                            </span>
                           </Link>
                         </td>
-                        <td>
-                          <code style={{ background: '#fef9c3', color: '#92400e', padding: '2px 6px', borderRadius: 4, fontSize: 12, fontWeight: 600 }}>
-                            {s.studentNumber || '—'}
-                          </code>
+                        <td className="px-3 py-2">
+                          <div className="space-y-1 text-[10px]">
+                            <div><span className="text-slate-400">Student: </span><code className="font-semibold text-slate-700">{s.studentNumber || '—'}</code></div>
+                            <div><span className="text-slate-400">Roll: </span><code className="text-slate-600">{s.rollNumber || '—'}</code></div>
+                            <div><span className="text-slate-400">Admission: </span><code className="text-slate-600">{s.admissionNumber || '—'}</code></div>
+                          </div>
                         </td>
-                        <td>
-                          <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
-                            {s.rollNumber}
-                          </code>
-                        </td>
-                        <td>
-                          <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
-                            {s.admissionNumber || '—'}
-                          </code>
-                        </td>
-                        <td>
-                          <span className="badge badge-info">
+                        <td className="px-3 py-2">
+                          <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
                             {classLabel(s.class, classes)}
                           </span>
                         </td>
-                        <td style={{ fontSize: 13 }}>{s.guardian?.name ?? '—'}</td>
-                        <td style={{ fontSize: 13 }}>{s.phone ?? '—'}</td>
-                        <td><span className={`badge badge-${feeColor(s.feeStatus)}`}>{s.feeStatus}</span></td>
-                        <td><span className={`badge badge-${statusColor(s.status)}`}>{s.status}</span></td>
-                        <td>
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            <button className="btn btn-outline btn-sm btn-icon" onClick={() => openView(s)} title="View"><Eye size={14} /></button>
-                            <button className="btn btn-outline btn-sm btn-icon" onClick={() => openEdit(s)} title="Edit"><Edit size={14} /></button>
-                            <button className="btn btn-danger btn-sm btn-icon" onClick={() => setDeleteTarget(s)} title="Delete"><Trash2 size={14} /></button>
+                        <td className="px-3 py-2">
+                          <div className="space-y-1">
+                            <span className="block max-w-48 truncate text-xs font-semibold text-slate-800">{s.guardian?.name || 'No guardian listed'}</span>
+                            {s.guardian?.phone || s.phone ? (
+                              <a href={`tel:${s.guardian?.phone || s.phone}`} className="flex items-center gap-1.5 text-[11px] text-slate-600 transition hover:text-violet-700">
+                                <Phone size={12} className="shrink-0 text-slate-400" aria-hidden="true" />
+                                {s.guardian?.phone || s.phone}
+                              </a>
+                            ) : <span className="text-[11px] text-slate-400">No phone listed</span>}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${s.feeStatus === 'paid'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : s.feeStatus === 'overdue'
+                              ? 'border-rose-200 bg-rose-50 text-rose-700'
+                              : 'border-amber-200 bg-amber-50 text-amber-700'
+                            }`}>
+                            {s.feeStatus || 'Unknown'}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${s.status === 'active'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : s.status === 'graduated'
+                              ? 'border-blue-200 bg-blue-50 text-blue-700'
+                              : s.status === 'transferred'
+                                ? 'border-amber-200 bg-amber-50 text-amber-700'
+                                : 'border-slate-200 bg-slate-100 text-slate-600'
+                            }`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${s.status === 'active' ? 'bg-emerald-500' : s.status === 'graduated' ? 'bg-blue-500' : s.status === 'transferred' ? 'bg-amber-500' : 'bg-slate-400'}`} aria-hidden="true" />
+                            {s.status || 'Unknown'}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              aria-label={`View ${s.name}`}
+                              title="View student"
+                              onClick={() => openView(s)}
+                              className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                            >
+                              <Eye size={16} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Edit ${s.name}`}
+                              title="Edit student"
+                              onClick={() => openEdit(s)}
+                              className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                            >
+                              <Edit size={15} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete ${s.name}`}
+                              title="Delete student"
+                              onClick={() => setDeleteTarget(s)}
+                              className="grid h-7 w-7 place-items-center border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                            >
+                              <Trash2 size={15} aria-hidden="true" />
+                            </button>
                           </div>
                         </td>
                       </tr>
                     ))}
-                    {filtered.length === 0 && (
-                      <tr>
-                        <td colSpan={11}>
-                          <div className="empty-state">
-                            <div className="empty-icon">🔍</div>
-                            <h3>No students found</h3>
-                            <p>Try adjusting your search or filters</p>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
                   </tbody>
                 </table>
               </div>
-
-              {filtered.length > 0 && (
-                <PaginationBar
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  totalItems={filtered.length}
-                  itemsPerPage={itemsPerPage}
-                  onPageChange={setCurrentPage}
-                  onItemsPerPageChange={(size) => { setItemsPerPage(size); setCurrentPage(1); }}
-                />
-              )}
+              <PaginationBar
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={filtered.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={setCurrentPage}
+                onItemsPerPageChange={(size) => { setItemsPerPage(size); setCurrentPage(1); }}
+              />
             </>
           )}
-        </div>
+        </section>
 
         {/* ============================ Add / Edit modal ============================ */}
         {(modal === 'add' || modal === 'edit') && (
