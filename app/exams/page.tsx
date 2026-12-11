@@ -4,6 +4,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import { apiRequest } from '@/lib/api';
 import { classDisplayName } from '@/lib/classes';
 import { Plus, X, Pencil, Trash2, AlertTriangle } from 'lucide-react';
+import ProgressReport, { type ProgressReportResult, type ProgressReportStudent } from '@/components/results/ProgressReport';
 
 
 interface Exam {
@@ -51,7 +52,11 @@ interface ResultRow {
   remarks?: string;
 }
 interface ResultLookups {
-  students: Array<{ _id: string; name: string; rollNumber: string }>;
+  students: Array<ProgressReportStudent & {
+    _id: string;
+    rollNumber: string;
+    class?: string | { _id?: string; name?: string; section?: string } | null;
+  }>;
   classes: Array<{ _id: string; name: string; section?: string }>;
   subjects: Array<{ _id: string; name: string; code: string }>;
 }
@@ -122,6 +127,7 @@ export default function ExamsPage() {
   const [resultModalOpen, setResultModalOpen] = useState(false);
   const [editingResult, setEditingResult] = useState<ResultRow | null>(null);
   const [resultSaving, setResultSaving] = useState(false);
+  const [reportStudentId, setReportStudentId] = useState('');
   const [resultForm, setResultForm] = useState<ResultForm>({
     student: '', exam: '', class: '', subject: '', marksObtained: '', totalMarks: '100',
     session: new Date().getFullYear().toString(), remarks: '',
@@ -584,6 +590,21 @@ export default function ExamsPage() {
       {tab === 'results' && (
         <>
           <div className="toolbar">
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#475569', fontWeight: 600 }}>
+              Progress report
+              <select
+                className="form-control"
+                value={reportStudentId}
+                onChange={(event) => setReportStudentId(event.target.value)}
+                disabled={resultsLoading || resultLookups.students.length === 0}
+                style={{ minWidth: 220 }}
+              >
+                <option value="">Select a student</option>
+                {resultLookups.students
+                  .filter((student) => results.some((result) => result.studentId === student._id))
+                  .map((student) => <option key={student._id} value={student._id}>{student.name} · {student.rollNumber}</option>)}
+              </select>
+            </label>
             <div style={{ flex: 1 }} />
             <button className="btn btn-primary" onClick={openAddResult} disabled={resultsLoading || !resultLookups.students.length || !exams.length || !resultLookups.classes.length || !resultLookups.subjects.length}>
               <Plus size={16} /> Record Result
@@ -627,6 +648,35 @@ export default function ExamsPage() {
               </table>
             </div>
           </div>
+          {reportStudentId && (() => {
+            const student = resultLookups.students.find((item) => item._id === reportStudentId);
+            if (!student) return null;
+            const studentResults = results.filter((result) => result.studentId === student._id);
+            const matchedClass = typeof student.class === 'string'
+              ? resultLookups.classes.find((item) => item._id === student.class)
+              : undefined;
+            const studentClass = typeof student.class === 'object' && student.class?.name
+              ? classDisplayName({ name: student.class.name, section: student.class.section }, true)
+              : matchedClass
+                ? classDisplayName(matchedClass, true)
+                : studentResults[0]?.class ?? '—';
+            return (
+              <div className="progress-report-preview-wrap">
+                <ProgressReport
+                  student={student}
+                  className={studentClass}
+                  results={studentResults.map((result): ProgressReportResult => ({
+                    exam: result.exam,
+                    subject: result.subject,
+                    marks: result.marks,
+                    maxMarks: result.maxMarks,
+                    grade: result.grade,
+                    remarks: result.remarks,
+                  }))}
+                />
+              </div>
+            );
+          })()}
         </>
       )}
 

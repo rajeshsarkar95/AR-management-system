@@ -1189,6 +1189,377 @@ select.form-control { cursor: pointer; }
   .dash-toolbar, .toast-stack { display: none !important; }
 }
 
+.progress-report-preview-wrap {
+  margin: 24px auto;
+  overflow-x: auto;
+}
+
+.progress-report {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  color: #172033;
+  font-family: Arial, sans-serif;
+}
+
+.progress-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: min(100%, 210mm);
+}
+
+.progress-report-export-error {
+  width: 100%;
+  color: #b91c1c;
+  font-size: 12px;
+  text-align: right;
+}
+
+.progress-report-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 210mm);
+  min-height: 297mm;
+  padding: 14mm;
+  background: #fff;
+  border: 1px solid #d7dee8;
+  box-shadow: 0 8px 28px rgba(15, 30, 48, 0.12);
+}
+
+.progress-report-school,
+.progress-report-back-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 3px double #183153;
+  color: #183153;
+}
+
+.progress-report-school img,
+.progress-report-back-header img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.progress-report-school h1,
+.progress-report-back-header h1 {
+  font-family: Arial, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.progress-report-school p,
+.progress-report-back-header p {
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.progress-report-school strong {
+  display: inline-block;
+  margin-top: 9px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.progress-report-session {
+  display: grid;
+  gap: 4px;
+  margin-left: auto;
+  text-align: right;
+  font-size: 10px;
+}
+
+.progress-report-session b {
+  font-size: 12px;
+}
+
+.progress-report-front-title {
+  margin: 24px 0 12px;
+  padding: 8px;
+  background: #183153;
+  color: white;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.progress-report-profile {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.progress-report-details {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid #b9c5d3;
+  border-left: 1px solid #b9c5d3;
+}
+
+.progress-report-details > div {
+  display: grid;
+  gap: 5px;
+  min-height: 58px;
+  padding: 9px 10px;
+  border-right: 1px solid #b9c5d3;
+  border-bottom: 1px solid #b9c5d3;
+}
+
+.progress-report-details span,
+.progress-report-summary span {
+  color: #52657b;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.progress-report-details b,
+.progress-report-summary b {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.progress-report-details .progress-report-address {
+  grid-column: 1 / -1;
+}
+
+.progress-report-photo {
+  display: grid;
+  flex: 0 0 34mm;
+  width: 34mm;
+  height: 42mm;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #7d8da1;
+  color: #7d8da1;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.progress-report-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.progress-report-note {
+  margin-top: 28px;
+  padding: 15px 18px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+}
+
+.progress-report-note h2,
+.progress-report-section h2 {
+  margin-bottom: 8px;
+  color: #183153;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.progress-report-note p {
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.progress-report-front-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 60px;
+}
+
+.progress-report-front-footer span,
+.progress-report-signatures span {
+  min-width: 36%;
+  padding-top: 7px;
+  border-top: 1px solid #26384d;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.progress-report-school-footer {
+  margin-top: 26px;
+  padding-top: 8px;
+  border-top: 1px solid #cbd5e1;
+  color: #64748b;
+  text-align: center;
+  font-size: 9px;
+}
+
+.progress-report-back-header {
+  gap: 10px;
+}
+
+.progress-report-back-header img {
+  width: 48px;
+  height: 48px;
+}
+
+.progress-report-back-header h1 {
+  font-size: 16px;
+}
+
+.progress-report-back-header p {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.progress-report-back-student {
+  display: grid;
+  gap: 3px;
+  margin-left: auto;
+  text-align: right;
+  font-size: 9px;
+}
+
+.progress-report-back-student b {
+  font-size: 11px;
+}
+
+.progress-report-section {
+  margin-top: 17px;
+}
+
+.progress-report-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 9px;
+}
+
+.progress-report-table th,
+.progress-report-table td {
+  padding: 7px 6px;
+  border: 1px solid #8a9aab;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.progress-report-table th {
+  background: #eaf0f6;
+  color: #183153;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.progress-report-table td:first-child,
+.progress-report-table th:first-child {
+  text-align: left;
+}
+
+.progress-report-table .progress-report-total {
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+.progress-report-empty {
+  color: #64748b;
+  text-align: center !important;
+}
+
+.progress-report-other .progress-report-table th:first-child,
+.progress-report-other .progress-report-table td:first-child {
+  width: 35%;
+}
+
+.progress-report-activities th:first-child {
+  width: 50%;
+}
+
+.progress-report-activities td {
+  height: 26px;
+}
+
+.progress-report-summary {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.progress-report-summary > div {
+  display: grid;
+  grid-template-columns: 125px 1fr;
+  gap: 10px;
+  align-items: center;
+  min-height: 24px;
+}
+
+.progress-report-blank {
+  display: block;
+  min-height: 23px;
+  border-bottom: 1px solid #b9c5d3;
+}
+
+.progress-report-signatures {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: auto;
+  padding-top: 46px;
+}
+
+@media print {
+  body:has(.progress-report) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.progress-report) .progress-report,
+  body:has(.progress-report) .progress-report * {
+    visibility: visible !important;
+  }
+
+  body:has(.progress-report) .progress-report .no-print {
+    display: none !important;
+  }
+
+  body:has(.progress-report) .progress-report-preview-wrap {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    width: 100%;
+    margin: 0;
+    overflow: visible;
+  }
+
+  body:has(.progress-report) .progress-report {
+    display: block;
+    width: 100%;
+  }
+
+  body:has(.progress-report) .progress-report-page {
+    width: 190mm;
+    min-height: 277mm;
+    margin: 0 auto;
+    padding: 9mm;
+    border: 0;
+    box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  body:has(.progress-report) .progress-report-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+
 @media print {
   body:has(.id-card-studio) * {
     visibility: hidden !important;
