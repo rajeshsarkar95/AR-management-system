@@ -35,6 +35,10 @@ interface SmsStats {
   failed: number
   byType: Array<{ _id: string; count: number }>
 }
+interface SendFeedback {
+  tone: 'success' | 'warning' | 'error'
+  message: string
+}
 
 export default function SMSPage() {
   const [logs, setLogs] = useState<SmsLog[]>([])
@@ -44,6 +48,7 @@ export default function SMSPage() {
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [sendFeedback, setSendFeedback] = useState<SendFeedback | null>(null)
   const [activeTab, setActiveTab] = useState<'compose'|'logs'>('compose')
 
   const loadData = useCallback(async () => {
@@ -108,6 +113,7 @@ export default function SMSPage() {
     }
     setSending(true)
     setError('')
+    setSendFeedback(null)
     try {
       const response = await apiRequest<{ message?: string; data?: { sent: number; failed: number; total: number } }>('/sms/send', {
         method: 'POST',
@@ -118,12 +124,21 @@ export default function SMSPage() {
           ...(form.to === 'individual' ? { phones: [form.phone.trim()] } : {}),
         }),
       })
-      setForm((current) => ({ ...current, message: '', phone: '' }))
+      if (response.data && response.data.sent > 0) {
+        setForm((current) => ({ ...current, message: '', phone: '' }))
+      }
       await loadData()
       if (response.data) {
-        setError(`${response.data.sent} sent, ${response.data.failed} failed (${response.data.total} recipient(s)).`)
+        const { sent, failed, total } = response.data
+        setSendFeedback({
+          tone: failed === 0 ? 'success' : sent === 0 ? 'error' : 'warning',
+          message: `${sent} sent, ${failed} failed (${total} recipient(s)).`,
+        })
       } else {
-        setError(response.message ?? 'SMS request completed.')
+        setSendFeedback({
+          tone: 'success',
+          message: response.message ?? 'SMS request completed.',
+        })
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to send SMS.')
@@ -140,7 +155,14 @@ export default function SMSPage() {
     <AppLayout title="SMS System" subtitle="Send SMS alerts to parents">
 
       {/* Stats row */}
-      {error && <div role="status" style={{ background: '#eff6ff', color: '#1d4ed8', padding: 12, borderRadius: 8, marginBottom: 16 }}>{error}</div>}
+      {error && <div role="alert" style={{ background: '#fef2f2', color: '#b91c1c', padding: 12, borderRadius: 8, marginBottom: 16 }}>{error}</div>}
+      {sendFeedback && <div role={sendFeedback.tone === 'error' ? 'alert' : 'status'} style={{
+        background: sendFeedback.tone === 'success' ? '#ecfdf5' : sendFeedback.tone === 'warning' ? '#fffbeb' : '#fef2f2',
+        color: sendFeedback.tone === 'success' ? '#047857' : sendFeedback.tone === 'warning' ? '#b45309' : '#b91c1c',
+        padding: 12,
+        borderRadius: 8,
+        marginBottom: 16,
+      }}>{sendFeedback.message}</div>}
       <div style={{ display: 'flex', gap: 14, marginBottom: 24 }}>
         {[
           { label: 'Sent Today',   value: stats?.sentToday ?? 0, color: '#059669', bg: '#d1fae5', icon: '✅' },
