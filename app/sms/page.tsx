@@ -18,6 +18,7 @@ interface ApiSmsLog {
   message: string
   smsType: string
   status: string
+  errorMessage?: string
   sentAt?: string
   createdAt: string
 }
@@ -27,6 +28,7 @@ interface SmsLog {
   message: string
   type: string
   status: string
+  errorMessage?: string
   time: string
 }
 interface SmsStats {
@@ -76,6 +78,7 @@ export default function SMSPage() {
         message: log.message,
         type: log.smsType,
         status: log.status,
+        errorMessage: log.errorMessage,
         time: new Date(log.sentAt || log.createdAt).toLocaleString('en-IN', {
           dateStyle: 'short',
           timeStyle: 'short',
@@ -115,7 +118,7 @@ export default function SMSPage() {
     setError('')
     setSendFeedback(null)
     try {
-      const response = await apiRequest<{ message?: string; data?: { sent: number; failed: number; total: number } }>('/sms/send', {
+      const response = await apiRequest<{ message?: string; data?: { sent: number; failed: number; total: number; failureReasons?: string[] } }>('/sms/send', {
         method: 'POST',
         body: JSON.stringify({
           message: form.message.trim(),
@@ -129,10 +132,11 @@ export default function SMSPage() {
       }
       await loadData()
       if (response.data) {
-        const { sent, failed, total } = response.data
+        const { sent, failed, total, failureReasons = [] } = response.data
+        const reasons = Array.from(new Set(failureReasons))
         setSendFeedback({
           tone: failed === 0 ? 'success' : sent === 0 ? 'error' : 'warning',
-          message: `${sent} sent, ${failed} failed (${total} recipient(s)).`,
+          message: `${sent} sent, ${failed} failed (${total} recipient(s)).${reasons.length ? ` Reason: ${reasons.join('; ')}` : ''}`,
         })
       } else {
         setSendFeedback({
@@ -259,6 +263,9 @@ export default function SMSPage() {
                     </div>
                   </div>
                   <p style={{ fontSize: 12.5, color: '#64748b', lineHeight: 1.5 }}>{l.message}</p>
+                  {l.status === 'failed' && l.errorMessage && (
+                    <p style={{ marginTop: 6, fontSize: 12, color: '#b91c1c' }}>Delivery failed: {l.errorMessage}</p>
+                  )}
                 </div>
               ))}
             </div>
@@ -273,9 +280,9 @@ export default function SMSPage() {
           </div>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>#</th><th>Recipient</th><th>Message</th><th>Type</th><th>Status</th><th>Time</th></tr></thead>
+              <thead><tr><th>#</th><th>Recipient</th><th>Message</th><th>Type</th><th>Status</th><th>Failure reason</th><th>Time</th></tr></thead>
               <tbody>
-                {!logs.length && !loading && <tr><td colSpan={6} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No SMS logs.</td></tr>}
+                {!logs.length && !loading && <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No SMS logs.</td></tr>}
                 {logs.map((l, i) => (
                   <tr key={l.id}>
                     <td style={{ color: '#94a3b8' }}>{i + 1}</td>
@@ -283,6 +290,7 @@ export default function SMSPage() {
                     <td style={{ maxWidth: 260, color: '#475569' }}>{l.message}</td>
                     <td><span className={`badge badge-${typeColor[l.type] || 'gray'}`}>{l.type}</span></td>
                     <td><span className={`badge badge-${statusColor[l.status]}`}>{l.status}</span></td>
+                    <td style={{ maxWidth: 280, color: l.errorMessage ? '#b91c1c' : '#94a3b8' }}>{l.errorMessage || '—'}</td>
                     <td style={{ color: '#94a3b8' }}>{l.time}</td>
                   </tr>
                 ))}
