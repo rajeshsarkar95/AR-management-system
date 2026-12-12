@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
+import { Table, TableCard } from '@/components/application/table/table'
 import { apiRequest } from '@/lib/api'
 import { classDisplayName } from '@/lib/classes'
 import { Save, Loader2 } from 'lucide-react'
@@ -186,38 +187,94 @@ export default function AttendancePage() {
             </div>
           </div>
 
-          <div className="card" style={{ marginBottom: 20 }}>
-            <div className="card-header">
-              <h3>📋 Class {classLabel} — {date}</h3>
-              <button className="btn btn-outline btn-sm" onClick={() => {
-                setAttendance(Object.fromEntries(students.map((student) => [student._id, 'present' as Status])))
-                setSaved(false)
-                setMessage('')
-              }}>✅ All Present</button>
-            </div>
-            <div className="card-body">
-              {students.length === 0 ? (
-                <p style={{ color: '#64748b' }}>No active students are assigned to this class.</p>
-              ) : (
-                <div className="attendance-grid">
+          <TableCard.Root className="mb-5 rounded-xl shadow-sm">
+            <TableCard.Header
+              title={`Class ${classLabel}`}
+              badge={`${students.length} students`}
+              description={`Attendance for ${date}`}
+              contentTrailing={
+                <button
+                  type="button"
+                  className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                  onClick={() => {
+                    setAttendance(Object.fromEntries(students.map((student) => [student._id, 'present' as Status])))
+                    setSaved(false)
+                    setMessage('')
+                  }}
+                  disabled={students.length === 0}
+                >
+                  Mark all present
+                </button>
+              }
+            />
+            {students.length === 0 ? (
+              <p className="px-6 py-10 text-center text-sm text-slate-500">
+                No active students are assigned to this class.
+              </p>
+            ) : (
+              <Table aria-label={`Attendance for class ${classLabel} on ${date}`}>
+                <Table.Header>
+                  <Table.Head id="student" isRowHeader label="Student" />
+                  <Table.Head id="roll-number" label="Roll number" />
+                  <Table.Head id="guardian" label="Parent / guardian" />
+                  <Table.Head id="attendance" label="Attendance status" />
+                </Table.Header>
+                <Table.Body>
                   {students.map((student) => {
                     const status = attendance[student._id] ?? 'present'
+                    const initials = student.name
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((part) => part.charAt(0))
+                      .join('')
+                      .toUpperCase()
+
                     return (
-                      <div key={student._id} className={`attendance-item ${status}`}>
-                        <div className="student-name">{student.name}</div>
-                        <div style={{ fontSize: 11, color: '#64748b', marginBottom: 8 }}>{student.rollNumber ?? '—'}</div>
-                        <div className="attendance-toggle">
-                          <button aria-label={`Mark ${student.name} present`} className={status === 'present' ? 'active-p' : ''} onClick={() => setStatus(student._id, 'present')}>P</button>
-                          <button aria-label={`Mark ${student.name} absent`} className={status === 'absent' ? 'active-a' : ''} onClick={() => setStatus(student._id, 'absent')}>A</button>
-                          <button aria-label={`Mark ${student.name} late`} className={status === 'late' ? 'active-l' : ''} onClick={() => setStatus(student._id, 'late')}>L</button>
-                        </div>
-                      </div>
+                      <Table.Row key={student._id} id={student._id}>
+                        <Table.Cell>
+                          <div className="flex items-center gap-3">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700">
+                              {initials || '—'}
+                            </span>
+                            <span className="font-semibold text-slate-900">{student.name}</span>
+                          </div>
+                        </Table.Cell>
+                        <Table.Cell className="text-slate-600">{student.rollNumber || '—'}</Table.Cell>
+                        <Table.Cell>
+                          <div className="flex flex-col">
+                            <span className="font-medium text-slate-700">{student.guardian?.name || '—'}</span>
+                            <span className="text-xs text-slate-500">{student.guardian?.phone || 'No phone recorded'}</span>
+                          </div>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1" role="group" aria-label={`Attendance for ${student.name}`}>
+                            {([
+                              { value: 'present', label: 'Present', active: 'bg-emerald-600 text-white shadow-sm' },
+                              { value: 'absent', label: 'Absent', active: 'bg-rose-600 text-white shadow-sm' },
+                              { value: 'late', label: 'Late', active: 'bg-amber-500 text-white shadow-sm' },
+                            ] as const).map((option) => (
+                              <button
+                                key={option.value}
+                                type="button"
+                                aria-pressed={status === option.value}
+                                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 ${
+                                  status === option.value ? option.active : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                                }`}
+                                onClick={() => setStatus(student._id, option.value)}
+                              >
+                                {option.label}
+                              </button>
+                            ))}
+                          </div>
+                        </Table.Cell>
+                      </Table.Row>
                     )
                   })}
-                </div>
-              )}
-            </div>
-          </div>
+                </Table.Body>
+              </Table>
+            )}
+          </TableCard.Root>
 
           {absentStudents.length > 0 && (
             <div style={{ background: '#fff5f5', border: '1px solid #fca5a5', borderRadius: 12, padding: 18, marginBottom: 20 }}>

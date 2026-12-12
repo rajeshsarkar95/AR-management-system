@@ -17,9 +17,7 @@ export function useApplicationActions({ onDeleted }: { onDeleted?: (app: Applica
     setTarget({ kind, app });
     setOpen(true);
   };
-
   const fail = (title: string, e: unknown) => toast.error(title, { description: e instanceof Error ? e.message : "Please try again." });
-
   const markUnderReview = async (app: Application) => {
     try {
       await setStatus(app.id, "under_review");

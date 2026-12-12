@@ -197,7 +197,7 @@ const PaginationBar = ({
   const from = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1
   const to = Math.min(currentPage * itemsPerPage, totalItems)
   const pages = useMemo(() => getPageNumbers(currentPage, totalPages), [currentPage, totalPages])
-
+  
   const handleJump = (e: React.FormEvent) => {
     e.preventDefault()
     const n = Number(jumpValue)
@@ -251,7 +251,6 @@ const PaginationBar = ({
         >
           <ChevronLeft size={15} />
         </button>
-
         {pages.map((p, idx) =>
           p === '…' ? (
             <span key={`ellipsis-${idx}`} className="px-1 text-sm text-slate-400">…</span>
@@ -266,7 +265,6 @@ const PaginationBar = ({
             </button>
           )
         )}
-
         <button
           className={pageButtonClass(false)}
           disabled={currentPage === totalPages}
@@ -305,7 +303,6 @@ const PaginationBar = ({
     </div>
   )
 }
-
 // ---- Reusable modal shell ---------------------------------------------------
 type ModalShellProps = {
   onClose: () => void
@@ -344,7 +341,6 @@ export default function TeachersPage() {
   // ---- Delete confirmation modal state ----
   const [deleteTarget, setDeleteTarget] = useState<Teacher | null>(null)
   const [deleting, setDeleting] = useState(false)
-
   // ---- Pagination state ----
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(25)
@@ -523,7 +519,7 @@ export default function TeachersPage() {
     try {
       let updated: { data?: Teacher }
       if (modal === 'add') {
-        updated = await apiRequest<{ data?: Teacher }>('/teachers', {
+        updated = await apiRequest<{ data?: Teacher }>('/teachers',{
           method: 'POST',
           body: JSON.stringify(payload),
         })
@@ -861,7 +857,6 @@ export default function TeachersPage() {
               )
             })}
           </div>
-
           {/* Body */}
           <div className="flex-1 overflow-y-auto px-6 py-5">
             {error && (
@@ -873,7 +868,6 @@ export default function TeachersPage() {
                 </button>
               </div>
             )}
-
             {activeTab === 'personal' && (
               <div className="space-y-5">
                 {/* Photo uploader */}

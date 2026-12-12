@@ -8,7 +8,7 @@ export interface InputProps
 export const Input = React.forwardRef<
   HTMLInputElement,
   InputProps
->(({ className, ...props }, ref) => {
+>(({ className,...props },ref) => {
   return (
     <input
       ref={ref}
