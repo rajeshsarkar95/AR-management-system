@@ -10,6 +10,7 @@ interface ClassOption {
   name: string
   section?: string
 }
+
 interface ApiSmsLog {
   _id: string
   recipientType: string

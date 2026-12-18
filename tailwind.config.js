@@ -8,6 +8,13 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        navy: "#102747",
+        deep: "#0b1d36",
+        royal: "#214f91",
+        warm: "#faf8f3",
+        mist: "#edf1f7",
+        gold: "#c6a66b",
+        "gold-light": "#e2cb9b",
         ink: {
           50: "#f8fafc",
           100: "#f1f5f9",

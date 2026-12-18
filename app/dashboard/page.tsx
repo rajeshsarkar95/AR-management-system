@@ -7,7 +7,7 @@ import {
   RefreshCw, Download, Bell, Search, Printer, Moon, Sun, X, CheckCircle2, AlertCircle,
   GraduationCap, Users, BookOpen, UserCheck, UserX, Wallet, Megaphone, MessageSquare,
   UserPlus, FilePlus2, ClipboardCheck, AlertTriangle, ArrowUpRight, ArrowDownRight,
-  Activity, CalendarDays, TrendingUp, School, Zap, Circle, type LucideIcon,
+  Activity, CalendarDays, TrendingUp, School, Zap, Circle, Globe, type LucideIcon,
 } from 'lucide-react';
 interface Exam {
   _id:string; name:string; class:string; subject:string; examDate:string;
@@ -30,6 +30,15 @@ interface ActivityItem {icon:string;text:string;time:string;color:string}
 interface QuickAction  { href: string; label: string; icon: string; color:string;bg:string}
 interface FeeSummaryItem { label: string; value: string; color:string;bg:string}
 interface Toast { id:number; type:'success'|'error'|'info'; text:string }
+interface AdmissionEnquiry {
+  _id:string;
+  parentName:string;
+  studentName:string;
+  classApplying:string;
+  phone:string;
+  status?:string;
+  createdAt?:string;
+}
 
 const QUICK_ACTIONS: QuickAction[] = [
   { href:'/attendance',label: 'Mark Attendance',icon:'✅',color:'#059669',bg:'#d1fae5'},
@@ -38,6 +47,16 @@ const QUICK_ACTIONS: QuickAction[] = [
   { href:'/notices',label:'Post Notice',icon:'📢',color:'#db2777',bg:'#fce7f3'},
   { href:'/fees',label:'Collect Fee',icon:'💰',color:'#d97706',bg:'#fef3c7'},
   { href:'/exams',label:'Add Exam',icon:'📝',color:'#1e3a5f',bg:'#e0e7ff'},
+  { href:'/enquiries',label:'View Enquiries',icon:'📋',color:'#0369a1',bg:'#e0f2fe'},
+];
+const WEBSITE_PAGES = [
+  { href: '/', label: 'Home' },
+  { href: '/about', label: 'About Us' },
+  { href: '/academics', label: 'Academics' },
+  { href: '/facilities', label: 'Facilities' },
+  { href: '/admissions', label: 'Admissions' },
+  { href: '/gallery', label: 'Gallery' },
+  { href: '/contact', label: 'Contact' },
 ];
 const ATTENDANCE_TREND = [
   { day: 'Mon', pct: 92 }, { day: 'Tue', pct: 88 }, { day: 'Wed', pct: 95 },
@@ -236,6 +255,7 @@ let toastIdCounter = 0;
 export default function Dashboard(){
   const [dashData,setDashData] = useState<DashboardData | null>(null);
   const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
+  const [admissionEnquiries,setAdmissionEnquiries] = useState<AdmissionEnquiry[]>([]);
   const [loading,setLoading]  = useState(true);
   const [retrying,setRetrying] = useState(false);
   const [error,setError]    = useState<string | null>(null);
@@ -268,10 +288,12 @@ export default function Dashboard(){
       if (!token) throw new Error('You are not signed in. Please sign in to view the dashboard.');
       let response:Response;
       let activityResponse:Response;
+      let enquiriesResponse:Response;
       try {
-        [response, activityResponse] = await Promise.all([
+        [response, activityResponse, enquiriesResponse] = await Promise.all([
           fetchWithTimeout(API_URL, { method:'GET',headers:{Authorization:`Bearer ${token}`}}, TIMEOUT_MS),
           fetchWithTimeout(`${API_URL}/recent-activity`, { method:'GET',headers:{Authorization:`Bearer ${token}`}}, TIMEOUT_MS),
+          fetchWithTimeout(`${API_BASE_URL}/admissions/enquiries`, { method:'GET',headers:{Authorization:`Bearer ${token}`}}, TIMEOUT_MS),
         ]);
       } catch (fetchErr:any){
         if (attempt < MAX_RETRY){
@@ -286,9 +308,16 @@ export default function Dashboard(){
         clearSession();
         throw new Error('Your session expired. Please sign in again.');
       }
-      const [json, activityJson] = await Promise.all([response.json(), activityResponse.json()]);
+      const [json, activityJson, enquiriesJson] = await Promise.all([
+        response.json(),
+        activityResponse.json(),
+        enquiriesResponse.json().catch(() => ({})),
+      ]);
       if (!response.ok){ throw new Error(json?.message || `Server error (${response.status})`); }
       if (!activityResponse.ok) throw new Error(activityJson?.message || `Server error (${activityResponse.status})`);
+      if (enquiriesResponse.ok && enquiriesJson.success) {
+        setAdmissionEnquiries(Array.isArray(enquiriesJson.data) ? enquiriesJson.data : []);
+      }
       if (json.success && json.data){
         setDashData(json.data);
         if (activityJson.success && activityJson.data) setRecentActivity(mapRecentActivity(activityJson.data));
@@ -306,6 +335,26 @@ export default function Dashboard(){
     }
   },[pushToast]);
   useEffect(()=> {fetchDashboard();},[fetchDashboard]);
+  useEffect(() => {
+    const loadAdmissionEnquiries = async () => {
+      const token = getToken();
+      if (!token) return;
+      try {
+        const response = await fetchWithTimeout(
+          `${API_BASE_URL}/admissions/enquiries`,
+          { method:'GET', headers:{Authorization:`Bearer ${token}`}},
+          TIMEOUT_MS,
+        );
+        if (!response.ok) return;
+        const json = await response.json();
+        if (json.success && Array.isArray(json.data)) setAdmissionEnquiries(json.data);
+      } catch {
+        // Keep the last successfully loaded enquiries visible when polling fails.
+      }
+    };
+    const id = window.setInterval(loadAdmissionEnquiries, AUTO_REFRESH_MS);
+    return () => window.clearInterval(id);
+  }, []);
   useEffect(() => {
     if (!autoRefresh) return;
     const id = setInterval(() => fetchDashboard(1, true), AUTO_REFRESH_MS);
@@ -494,6 +543,45 @@ export default function Dashboard(){
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-5">
+            <div className={`${CARD} print:hidden`}>
+              <CardHeader icon={Globe} title="Public Website" />
+              <div className="grid grid-cols-2 gap-2 p-4">
+                {WEBSITE_PAGES.map((page) => (
+                  <Link
+                    key={page.href}
+                    href={page.href}
+                    className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs font-semibold text-[var(--ink)] no-underline transition hover:-translate-y-0.5 hover:bg-[var(--muted-surface)]"
+                  >
+                    {page.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <div className={`${CARD} print:hidden`}>
+              <CardHeader icon={GraduationCap} title="Admission Enquiries">
+                <Link href="/enquiries" className={CARD_LINK}>View all</Link>
+              </CardHeader>
+              {admissionEnquiries.length === 0 ? (
+                <p className="p-4 text-sm text-[var(--muted)]">No admission enquiries yet.</p>
+              ) : (
+                <div className="divide-y divide-[var(--line)] px-4">
+                  {admissionEnquiries.slice(0, 5).map((enquiry) => (
+                    <div key={enquiry._id} className="py-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[var(--ink)]">{enquiry.studentName}</p>
+                          <p className="truncate text-xs text-[var(--muted)]">Parent: {enquiry.parentName}</p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-indigo-500/10 px-2 py-1 text-[11px] font-semibold text-indigo-500">
+                          Class {enquiry.classApplying}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[var(--muted)]">{enquiry.phone}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className={`${CARD} print:hidden`}>
               <CardHeader icon={Zap} title="Quick Actions" />
               <div className="grid grid-cols-2 gap-3 p-4">

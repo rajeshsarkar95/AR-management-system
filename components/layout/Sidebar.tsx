@@ -34,6 +34,22 @@ const NAV: { label: string; items: NavItem[] }[] = [
     ]
   },
   {
+    label: 'PUBLIC WEBSITE', items: [
+      {
+        href: '/website', icon: Globe, label: 'Landing Pages', iconBg: '#0369a1',
+        children: [
+          { href: '/', label: 'Home' },
+          { href: '/about', label: 'About Us' },
+          { href: '/academics', label: 'Academics' },
+          { href: '/facilities', label: 'Facilities' },
+          { href: '/admissions', label: 'Admissions' },
+          { href: '/gallery', label: 'Gallery' },
+          { href: '/contact', label: 'Contact' },
+        ]
+      },
+    ]
+  },
+  {
     label:'PEOPLE',items:[
       {
         href: '/students-menu', icon: Users, label: 'Students', iconBg: '#2563eb',

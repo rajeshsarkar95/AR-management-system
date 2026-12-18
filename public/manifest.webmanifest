@@ -1,0 +1,10 @@
+{
+  "name": "A.R. Public School",
+  "short_name": "A.R. School",
+  "description": "A.R. Public School website",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#102747",
+  "icons": []
+}
