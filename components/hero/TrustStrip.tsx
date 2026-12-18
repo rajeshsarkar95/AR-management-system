@@ -1,12 +1,11 @@
 import { BookOpen, GraduationCap, Lightbulb, Sprout } from "lucide-react";
 import styles from "./hero.module.css";
 
-/* Qualities only. Add figures here once the school has verified them. */
 const items = [
   { label: "Excellence in Education", Icon: BookOpen },
   { label: "Holistic Development", Icon: Sprout },
-  { label: "Experienced Educators", Icon: GraduationCap },
-  { label: "Future-Ready Learning", Icon: Lightbulb },
+  { label: "Student-Centred Learning", Icon: GraduationCap },
+  { label: "Curiosity and Confidence", Icon: Lightbulb },
 ];
 
 export default function TrustStrip() {

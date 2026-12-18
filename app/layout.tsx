@@ -44,7 +44,15 @@ export const metadata:Metadata = {
 export default function RootLayout({children}:{children:React.ReactNode}){
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <a
+          href="#main"
+          className="fixed left-3 top-3 z-[100] -translate-y-20 rounded-md bg-white px-4 py-3 text-sm font-bold text-[#102747] shadow-lg transition-transform focus:translate-y-0"
+        >
+          Skip to main content
+        </a>
+        {children}
+      </body>
     </html>
   )
 }

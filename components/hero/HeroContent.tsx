@@ -10,7 +10,6 @@ export default function HeroContent() {
     <div className="relative mt-4 w-full pb-10 lg:mt-0 lg:max-w-[42rem] lg:pb-0">
       <p className={`flex items-start gap-4 text-[11px] font-semibold uppercase leading-relaxed tracking-[0.2em] text-[#E2CB9B] sm:text-[12px] ${styles.rise}`}>
         <span aria-hidden className={`mt-[0.75em] h-px w-10 shrink-0 bg-[#C6A66B] ${styles.draw}`} />
-        {/* each half stays whole, so narrow screens break between them */}
         <span>
           <span className="inline-block">Admissions Open</span>
           <span aria-hidden className="mx-2 hidden sm:inline">•</span>{" "}
@@ -30,11 +29,11 @@ export default function HeroContent() {
       </p>
 
       <div className={`mt-6 flex flex-col gap-3 sm:flex-row sm:gap-4 ${styles.rise}`} style={{ animationDelay: "0.28s" }}>
-        <a href="#admissions" className={`${button} bg-[#C6A66B] text-[#102747] hover:bg-[#E2CB9B]`}>
-          Explore Admissions
+        <a href="/admissions" className={`${button} bg-[#C6A66B] text-[#102747] hover:bg-[#E2CB9B]`}>
+          Apply for Admission
           <ArrowRight aria-hidden strokeWidth={1.75} className={`h-4 w-4 transition-transform group-hover:translate-x-1.5 ${ease}`} />
         </a>
-        <a href="#about" className={`${button} border border-white/40 text-white hover:border-white hover:bg-white hover:text-[#102747]`}>
+        <a href="/about" className={`${button} border border-white/40 text-white hover:border-white hover:bg-white hover:text-[#102747]`}>
           Discover Our School
         </a>
       </div>
