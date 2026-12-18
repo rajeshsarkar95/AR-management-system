@@ -10,15 +10,16 @@ import type {
 
 export { describeError } from "@/lib/reporthub/apis";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toISOString().slice(0,10);
 const day = (value: unknown, fallback = today()) =>
+  
   typeof value === "string" && value ? value.slice(0, 10) : fallback;
 
-function toTraffic(raw: any): Report["traffic"] {
+function toTraffic(raw: any): Report["traffic"]{
   if (Array.isArray(raw)) return raw;
   if (!raw || typeof raw !== "object") return [];
   return Object.entries(raw)
-    .map(([month, value]: [string, any]) => ({
+    .map(([month, value]: [string, any]) =>({
       month,
       views: Number(value?.views ?? 0),
       downloads: Number(value?.downloads ?? 0),
@@ -58,11 +59,9 @@ function relativeTime(iso?: string): string {
   const days = Math.floor(hours / 24);
   return days === 1 ? "Yesterday" : `${days} days ago`;
 }
-
 const ACTIVITY_TYPES: ActivityType[] = [
   "created", "published", "downloaded", "updated", "approved", "deleted",
 ];
-
 export function toActivity(raw: any, index: number): ActivityItem {
   const type = String(raw.type ?? raw.action ?? "").toLowerCase() as ActivityType;
   return {
@@ -118,10 +117,10 @@ export const reportApi = {
   async removeMany(ids: string[]): Promise<void> {
     await request("/reports", { method: "DELETE", body: JSON.stringify({ ids }) });
   },
-  async view(id: string) {
+  async view(id: string){
     return counters(await request(`${one(id)}/view`, { method: "POST" }));
   },
-  async download(id: string) {
+  async download(id: string){
     return counters(await request(`${one(id)}/download`, { method: "POST" }));
   },
 };

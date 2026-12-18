@@ -12,7 +12,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/gallery', changeFrequency: 'monthly', priority: 0.6 },
     { path: '/contact', changeFrequency: 'monthly', priority: 0.7 },
   ]
-
   return pages.map(({ path, changeFrequency, priority }) => ({
     url: `${baseUrl}${path}`,
     lastModified: new Date(),

@@ -23,6 +23,7 @@ interface ApiSmsLog {
   sentAt?: string
   createdAt: string
 }
+
 interface SmsLog {
   id: string
   to: string
@@ -32,18 +33,20 @@ interface SmsLog {
   errorMessage?: string
   time: string
 }
+
 interface SmsStats {
   total: number
   sentToday: number
   failed: number
-  byType: Array<{ _id: string; count: number }>
+  byType: Array<{_id:string;count:number}>
 }
 interface SendFeedback {
   tone: 'success' | 'warning' | 'error'
   message: string
 }
 
-export default function SMSPage() {
+export default function SMSPage(){
+
   const [logs, setLogs] = useState<SmsLog[]>([])
   const [classes, setClasses] = useState<ClassOption[]>([])
   const [stats, setStats] = useState<SmsStats | null>(null)
@@ -54,7 +57,7 @@ export default function SMSPage() {
   const [sendFeedback, setSendFeedback] = useState<SendFeedback | null>(null)
   const [activeTab, setActiveTab] = useState<'compose'|'logs'>('compose')
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async ()=>{
     setLoading(true)
     setError('')
     try {
@@ -73,19 +76,19 @@ export default function SMSPage() {
       setStats(statsResponse.data)
       setClasses(classResponse.data)
       setForm((current) => ({ ...current, class: current.class || classResponse.data[0]?._id || '' }))
-      setLogs([...firstPage.data, ...remainingPages.flatMap((page) => page.data)].map((log) => ({
+      setLogs([...firstPage.data, ...remainingPages.flatMap((page) => page.data)].map((log) =>({
         id: log._id,
         to: log.recipientName || log.recipientPhone || log.recipientType,
         message: log.message,
         type: log.smsType,
         status: log.status,
         errorMessage: log.errorMessage,
-        time: new Date(log.sentAt || log.createdAt).toLocaleString('en-IN', {
+        time: new Date(log.sentAt || log.createdAt).toLocaleString('en-IN',{
           dateStyle: 'short',
           timeStyle: 'short',
         }),
       })))
-    } catch (err: unknown) {
+    } catch (err: unknown){
       setError(err instanceof Error ? err.message : 'Failed to load SMS records.')
     } finally {
       setLoading(false)
@@ -107,11 +110,11 @@ export default function SMSPage() {
       setError('Please write a message before sending.')
       return
     }
-    if (form.to === 'class' && !form.class) {
+    if (form.to === 'class' && !form.class){
       setError('Select a class before sending.')
       return
     }
-    if (form.to === 'individual' && !form.phone.trim()) {
+    if (form.to === 'individual' && !form.phone.trim()){
       setError('Enter the recipient phone number.')
       return
     }
@@ -152,13 +155,12 @@ export default function SMSPage() {
     }
   }
 
-  const statusColor: Record<string, string> = { sent: 'success', failed: 'danger', pending: 'warning', queued: 'warning' }
-  const typeColor:   Record<string, string> = { attendance: 'info', absent: 'danger', notice: 'warning', general: 'purple' }
+  const statusColor:Record<string, string> = { sent: 'success', failed: 'danger', pending: 'warning', queued: 'warning' }
+  const typeColor:Record<string, string> = { attendance: 'info', absent: 'danger', notice: 'warning', general: 'purple' }
   const absentAlerts = stats?.byType.find((item) => item._id === 'absent')?.count ?? 0
 
   return (
     <AppLayout title="SMS System" subtitle="Send SMS alerts to parents">
-
       {/* Stats row */}
       {error && <div role="alert" style={{ background: '#fef2f2', color: '#b91c1c', padding: 12, borderRadius: 8, marginBottom: 16 }}>{error}</div>}
       {sendFeedback && <div role={sendFeedback.tone === 'error' ? 'alert' : 'status'} style={{
@@ -182,7 +184,6 @@ export default function SMSPage() {
           </div>
         ))}
       </div>
-
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 4, background: '#f0f4f8', borderRadius: 10, padding: 4, marginBottom: 20, width: 'fit-content' }}>
         {(['compose', 'logs'] as const).map(tab => (
@@ -194,7 +195,6 @@ export default function SMSPage() {
           </button>
         ))}
       </div>
-
       {activeTab === 'compose' && (
         <div className="grid-2" style={{ alignItems: 'start' }}>
           {/* Composer */}
