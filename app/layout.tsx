@@ -1,5 +1,7 @@
 import type {Metadata} from 'next'
+import { Suspense } from 'react'
 import './globals.css'
+import PremiumLoadingBar from '@/components/PremiumLoadingBar'
 
 export const metadata:Metadata = {
   metadataBase: new URL('https://www.arpublicschool.in'),
@@ -51,6 +53,9 @@ export default function RootLayout({children}:{children:React.ReactNode}){
         >
           Skip to main content
         </a>
+        <Suspense fallback={null}>
+          <PremiumLoadingBar />
+        </Suspense>
         {children}
       </body>
     </html>
