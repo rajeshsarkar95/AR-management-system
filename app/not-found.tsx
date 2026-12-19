@@ -3,10 +3,10 @@ import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Page Not Found',
-  robots: { index: false, follow: false },
+  robots: { index: false, follow:false},
 }
 
-export default function NotFound() {
+export default function NotFound(){
   return (
     <main className="grid min-h-screen place-items-center px-6 text-center">
       <div>

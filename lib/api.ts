@@ -24,20 +24,18 @@ function cleanToken(value: unknown): string | null {
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
-
   for (const storage of [window.localStorage, window.sessionStorage]) {
     for (const key of TOKEN_KEYS) {
       const token = cleanToken(storage.getItem(key));
       if (token) return token;
     }
-
-    for (const key of OBJECT_KEYS) {
+    for (const key of OBJECT_KEYS){
       const saved = storage.getItem(key);
       if (!saved) continue;
       try {
         const parsed: unknown = JSON.parse(saved);
-        if (typeof parsed === "object" && parsed !== null) {
-          const value = parsed as { token?: unknown; accessToken?: unknown };
+        if (typeof parsed === "object" && parsed !== null){
+          const value = parsed as { token?: unknown; accessToken?:unknown};
           const token = cleanToken(value.token ?? value.accessToken);
           if (token) return token;
         }
@@ -46,19 +44,15 @@ function getToken(): string | null {
       }
     }
   }
-
   return null;
 }
 
 export function getStoredRole(): string | null {
   if (typeof window === "undefined") return null;
-
-  // This is a UI hint only; the API remains responsible for authorization.
   for (const storage of [window.localStorage, window.sessionStorage]) {
     const accountRole = storage.getItem("accountRole")?.trim();
     if (accountRole) return accountRole.toLowerCase();
-
-    for (const key of OBJECT_KEYS) {
+    for (const key of OBJECT_KEYS){
       const saved = storage.getItem(key);
       if (!saved) continue;
       try {
@@ -71,8 +65,7 @@ export function getStoredRole(): string | null {
         continue;
       }
     }
-
-    for (const key of TOKEN_KEYS) {
+    for (const key of TOKEN_KEYS){
       const token = cleanToken(storage.getItem(key));
       const payload = token?.split(".")[1];
       if (!payload) continue;
@@ -80,8 +73,8 @@ export function getStoredRole(): string | null {
         const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
         const decoded = window.atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
         const claims: unknown = JSON.parse(decoded);
-        if (typeof claims === "object" && claims !== null) {
-          const role = (claims as { role?: unknown; user?: { role?: unknown } }).role
+        if (typeof claims === "object" && claims !== null){
+          const role = (claims as { role?: unknown; user?: {role?:unknown}}).role
             ?? (claims as { user?: { role?: unknown } }).user?.role;
           if (typeof role === "string" && role.trim()) return role.trim().toLowerCase();
         }
@@ -90,10 +83,8 @@ export function getStoredRole(): string | null {
       }
     }
   }
-
   return null;
 }
-
 function responseMessage(body: unknown, status: number): string {
   if (typeof body === "object" && body !== null && "message" in body) {
     const message = (body as { message?: unknown }).message;
@@ -101,20 +92,17 @@ function responseMessage(body: unknown, status: number): string {
   }
   return `Request failed (${status})`;
 }
-
 export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
-  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")){
     headers.set("Content-Type", "application/json");
   }
-
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`, {
@@ -125,28 +113,28 @@ export async function apiRequest<T>(
   } catch {
     throw new ApiError("Cannot reach the school server. Check your connection and API URL.", 0);
   }
-
   const text = await response.text();
   let body: unknown = null;
-  if (text) {
+  if (text){
     try {
       body = JSON.parse(text);
     } catch {
       throw new ApiError("The server returned an invalid response.", response.status);
     }
   }
-  if (!response.ok) {
+
+  if (!response.ok){
     throw new ApiError(responseMessage(body, response.status), response.status);
   }
   return body as T;
 }
 
-export async function apiRequestBlob(path: string): Promise<Blob> {
-  const headers = new Headers({ Accept: "application/octet-stream" });
+export async function apiRequestBlob(path: string): Promise<Blob>{
+  const headers = new Headers({ Accept: "application/octet-stream"});
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  let response:Response;
 
-  let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`, {
       headers,

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import { apiRequest } from '@/lib/api'
 import { classDisplayName } from '@/lib/classes'
-import { Send, MessageSquare } from 'lucide-react'
+import { Send,MessageSquare} from 'lucide-react'
 
 interface ClassOption {
   _id: string
@@ -33,20 +33,19 @@ interface SmsLog {
   errorMessage?: string
   time: string
 }
-
 interface SmsStats {
   total: number
   sentToday: number
   failed: number
   byType: Array<{_id:string;count:number}>
 }
+
 interface SendFeedback {
   tone: 'success' | 'warning' | 'error'
   message: string
 }
 
 export default function SMSPage(){
-
   const [logs, setLogs] = useState<SmsLog[]>([])
   const [classes, setClasses] = useState<ClassOption[]>([])
   const [stats, setStats] = useState<SmsStats | null>(null)
@@ -95,8 +94,7 @@ export default function SMSPage(){
     }
   }, [])
 
-  useEffect(() => { void loadData() }, [loadData])
-
+  useEffect(() => {void loadData()},[loadData])
   const templates = [
     { label: '🔴 Absent Alert',      msg: '{student} was ABSENT today ({date}). Please check with the school if needed.' },
     { label: '📢 Notice Alert',      msg: 'Important Notice from school: Please check the school portal for updates.' },
@@ -104,9 +102,8 @@ export default function SMSPage(){
     { label: '📅 PTM Reminder',      msg: 'Parent-Teacher Meeting is scheduled on {date}. Please attend at 10:00 AM.' },
     { label: '🎉 Holiday Notice',    msg: 'School will remain closed on {date} for a public holiday. Enjoy the break!' },
   ]
-
-  const handleSend = async () => {
-    if (!form.message.trim()) {
+  const handleSend = async () =>{
+    if (!form.message.trim()){
       setError('Please write a message before sending.')
       return
     }
@@ -230,8 +227,6 @@ export default function SMSPage(){
                 </button>
               </div>
             </div>
-
-            {/* Templates */}
             <div className="card">
               <div className="card-header"><h3>⚡ Quick Templates</h3></div>
               <div className="card-body" style={{ padding: '14px 20px' }}>
@@ -246,8 +241,6 @@ export default function SMSPage(){
               </div>
             </div>
           </div>
-
-          {/* Recent logs preview */}
           <div className="card">
             <div className="card-header"><h3>📋 Recent SMS Logs</h3></div>
             <div style={{ padding: '0 4px' }}>
@@ -273,18 +266,18 @@ export default function SMSPage(){
           </div>
         </div>
       )}
-
       {activeTab === 'logs' && (
         <div className="card">
           <div className="card-header"><h3>📋 All SMS Logs</h3>
             <span className="badge badge-info">{logs.length} total</span>
           </div>
+
           <div className="table-wrap">
             <table>
               <thead><tr><th>#</th><th>Recipient</th><th>Message</th><th>Type</th><th>Status</th><th>Failure reason</th><th>Time</th></tr></thead>
               <tbody>
                 {!logs.length && !loading && <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No SMS logs.</td></tr>}
-                {logs.map((l, i) => (
+                {logs.map((l,i)=>(
                   <tr key={l.id}>
                     <td style={{ color: '#94a3b8' }}>{i + 1}</td>
                     <td style={{ fontWeight: 600 }}>{l.to}</td>

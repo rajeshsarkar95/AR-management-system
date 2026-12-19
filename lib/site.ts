@@ -24,6 +24,18 @@ export const site = {
     { title: "Young Students", image: "/images/school/young-students.jpg", alt: "Young students learning together" },
     { title: "School Assembly", image: "/images/school/assembly-closeup.jpg", alt: "Students gathered during a school assembly" },
     { title: "Senior Students", image: "/images/school/senior-students.jpg", alt: "Senior students and teachers gathered at school" },
+    { title: "Student Activity", image: "/images/gallery/activity-01.jpeg", alt: "A.R. Public School students taking part in a school activity" },
+    { title: "Learning Together", image: "/images/gallery/activity-02.jpeg", alt: "A.R. Public School students learning together" },
+    { title: "Classroom Moment", image: "/images/gallery/activity-03.jpeg", alt: "Students during a classroom moment at A.R. Public School" },
+    { title: "Creative Activity", image: "/images/gallery/activity-04.jpeg", alt: "Students taking part in a creative school activity" },
+    { title: "Student Participation", image: "/images/gallery/activity-05.jpeg", alt: "Students participating in a school activity" },
+    { title: "Classroom Learning", image: "/images/gallery/activity-06.jpeg", alt: "Students engaged in classroom learning" },
+    { title: "School Activity", image: "/images/gallery/activity-07.jpeg", alt: "Students taking part in an activity at A.R. Public School" },
+    { title: "Learning in Groups", image: "/images/gallery/activity-08.jpeg", alt: "Students learning and working in groups" },
+    { title: "Student Group", image: "/images/gallery/activity-09.jpeg", alt: "A.R. Public School student group" },
+    { title: "Creative Learning", image: "/images/gallery/activity-10.jpeg", alt: "Students taking part in creative learning" },
+    { title: "School Life", image: "/images/gallery/activity-11.jpeg", alt: "Students and school life at A.R. Public School" },
+    { title: "School Community", image: "/images/gallery/activity-12.jpeg", alt: "A.R. Public School community activity" },
   ],
 
   contact: {

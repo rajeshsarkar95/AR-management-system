@@ -51,8 +51,8 @@ interface TeacherForm {
   experience: string
   status: string
 }
-interface Department { _id: string; name: string; isActive: boolean }
 
+interface Department { _id: string; name:string;isActive:boolean}
 type TabKey = 'personal' | 'contact' | 'academic'
 type FieldDef = { label: string; key: string; type: string; placeholder: string; required?: boolean }
 
@@ -97,7 +97,6 @@ const PERSONAL_FIELDS: FieldDef[] = [
   { label: 'Religion', key: 'religion', type: 'text', placeholder: 'e.g. Hindu, Muslim, Christian' },
   { label: 'Aadhaar Number', key: 'aadharNumber', type: 'text', placeholder: '12-digit Aadhaar number' },
 ]
-
 const CONTACT_FIELDS: FieldDef[] = [
   { label: 'Phone', key: 'phone', type: 'text', placeholder: '10-digit number' },
   { label: 'Email', key: 'email', type: 'email', placeholder: 'teacher@school.edu' },
@@ -108,7 +107,6 @@ const ACADEMIC_FIELDS: FieldDef[] = [
   { label: 'Qualification', key: 'qualification', type: 'text', placeholder: 'e.g. M.Sc. Math' },
   { label: 'Experience', key: 'experience', type: 'text', placeholder: 'e.g. 5 years' },
 ]
-
 const TABS: { key: TabKey; label: string; icon: typeof User }[] = [
   { key: 'personal', label: 'Personal', icon: User },
   { key: 'contact', label: 'Contact', icon: Phone },
@@ -130,6 +128,7 @@ const btnDanger =
 
 // ---- Photo helpers ----------------------------------------------------------
 /** Crops to a square and shrinks the image so the saved photo stays small */
+
 const resizeImage = (file: File, size = 320): Promise<string> =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
@@ -164,9 +163,6 @@ const TeacherAvatar = ({ name, photo, size = 48, color }: {
     </div>
   )
 
-// ---- Pagination helpers ----------------------------------------------------
-/** Builds a compact page-number list with ellipses, e.g. [1, '…', 4, 5, 6, '…', 42] */
-
 const getPageNumbers = (current: number, total: number, delta = 1): (number | string)[] => {
   if (total <= 1) return [1]
   const range: (number | string)[] = []
@@ -177,9 +173,9 @@ const getPageNumbers = (current: number, total: number, delta = 1): (number | st
   for (let i = left; i <= right; i++) range.push(i)
   if (right < total - 1) range.push('…')
   if (total > 1) range.push(total)
-
   return range
 }
+
 type PaginationBarProps = {
   currentPage: number
   totalPages: number
@@ -189,6 +185,7 @@ type PaginationBarProps = {
   onPageChange: (page: number) => void
   onItemsPerPageChange: (size: number) => void
 }
+
 const PaginationBar = ({
   currentPage, totalPages, totalItems, itemsPerPage, pageSizeOptions = PAGE_SIZE_OPTIONS,
   onPageChange, onItemsPerPageChange,
@@ -197,7 +194,8 @@ const PaginationBar = ({
   const from = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1
   const to = Math.min(currentPage * itemsPerPage, totalItems)
   const pages = useMemo(() => getPageNumbers(currentPage, totalPages), [currentPage, totalPages])
-  
+
+
   const handleJump = (e: React.FormEvent) => {
     e.preventDefault()
     const n = Number(jumpValue)
@@ -272,7 +270,7 @@ const PaginationBar = ({
           title="Next page"
           aria-label="Next page"
         >
-          <ChevronRight size={15} />
+          <ChevronRight size={15}/>
         </button>
         <button
           className={pageButtonClass(false)}
@@ -281,7 +279,7 @@ const PaginationBar = ({
           title="Last page"
           aria-label="Last page"
         >
-          <ChevronsRight size={15} />
+          <ChevronsRight size={15}/>
         </button>
         <form onSubmit={handleJump} className="ml-1.5 flex items-center gap-1.5">
           <input
@@ -303,17 +301,17 @@ const PaginationBar = ({
     </div>
   )
 }
-// ---- Reusable modal shell ---------------------------------------------------
+
 type ModalShellProps = {
   onClose: () => void
   maxWidth?: string
   labelledBy: string
   children: React.ReactNode
 }
-const ModalShell = ({ onClose, maxWidth = 'max-w-2xl', labelledBy, children }: ModalShellProps) => (
+const ModalShell = ({ onClose, maxWidth = 'max-w-2xl',labelledBy, children }: ModalShellProps) => (
   <div
     className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-    onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}
+    onMouseDown={e => { if (e.target === e.currentTarget) onClose()}}
   >
     <div
       role="dialog"
@@ -337,67 +335,58 @@ export default function TeachersPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<TabKey>('personal')
-
-  // ---- Delete confirmation modal state ----
   const [deleteTarget, setDeleteTarget] = useState<Teacher | null>(null)
   const [deleting, setDeleting] = useState(false)
-  // ---- Pagination state ----
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(25)
-
   const anyModalOpen = modal !== null || deleteTarget !== null
 
-  const fetchTeachers = useCallback(async () => {
+  const fetchTeachers = useCallback(async ()=>{
     setLoading(true)
     setError(null)
     try {
-      const firstPage = await apiRequest<{ data: Teacher[]; totalPages: number }>('/teachers?page=1&limit=100')
+      const firstPage = await apiRequest<{data:Teacher[];totalPages:number}>('/teachers?page=1&limit=100')
       const remainingPages = await Promise.all(
-        Array.from({ length: Math.max(0, firstPage.totalPages - 1) }, (_, index) =>
+        Array.from({ length: Math.max(0, firstPage.totalPages - 1) },(_,index)=>
           apiRequest<{ data: Teacher[] }>(`/teachers?page=${index + 2}&limit=100`)
         )
       )
-      setTeachers([...firstPage.data, ...remainingPages.flatMap((page) => page.data)])
-    } catch (err: unknown) {
+      setTeachers([...firstPage.data,...remainingPages.flatMap((page) => page.data)])
+    } catch (err: unknown){
       setError(err instanceof Error ? err.message : 'Failed to load teachers')
     } finally {
       setLoading(false)
     }
   }, [])
+  useEffect(() => {fetchTeachers()},[fetchTeachers])
 
-  useEffect(() => { fetchTeachers() }, [fetchTeachers])
-  useEffect(() => {
+  useEffect(() =>{
     let active = true
     apiRequest<{ data: Department[] }>('/departments')
       .then((response) => { if (active) setDepartments(response.data) })
       .catch((err) => { if (active) setError(err instanceof Error ? err.message : 'Failed to load departments.') })
-    return () => { active = false }
-  }, [])
+    return () => {active = false}
+  },[])
+
   const searchTerm = search.trim().toLowerCase()
   const filtered = teachers.filter(t =>
     [t.name, t.subject, t.department, t.email, t.phone]
       .some(value => (value ?? '').toLowerCase().includes(searchTerm))
   )
-
-  // ---- Pagination derived state ----
   const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage))
 
-  // Keep currentPage valid whenever the filtered set or page size changes
   useEffect(() => {
     setCurrentPage(p => Math.min(Math.max(1, p), totalPages))
   }, [totalPages])
 
-  // Reset to page 1 whenever the search term changes
-  useEffect(() => {
+  useEffect(() =>{
     setCurrentPage(1)
   }, [search])
-
   const paginated = useMemo(
     () => filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage),
     [filtered, currentPage, itemsPerPage]
   )
 
-  // Navigate pages with the left/right arrow keys when no modal is open
   useEffect(() => {
     if (anyModalOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -421,7 +410,6 @@ export default function TeachersPage() {
     setDeleteTarget(null)
   }, [deleting])
 
-  // Close modals with Escape + lock background scroll while a modal is open
   useEffect(() => {
     if (!anyModalOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -436,26 +424,27 @@ export default function TeachersPage() {
       document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [anyModalOpen, deleteTarget, closeDeleteModal, closeFormModal])
+  }, [anyModalOpen,deleteTarget,closeDeleteModal,closeFormModal])
 
-  const openAdd = () => {
+  const openAdd = () =>{
     setForm(initForm)
     setSelected(null)
     setActiveTab('personal')
     setError(null)
     setModal('add')
   }
+
   useEffect(() => {
     if (window.location.search.includes('register=1')) {
       setForm(initForm)
       setSelected(null)
       setActiveTab('personal')
       setModal('add')
-      window.history.replaceState(null, '', '/teachers')
+      window.history.replaceState(null,'','/teachers')
     }
-  }, [])
+  },[])
 
-  const openEdit = (t: Teacher) => {
+  const openEdit = (t: Teacher)=>{
     setSelected(t)
     setForm({
       photo: t.photo ?? '',
@@ -482,7 +471,6 @@ export default function TeachersPage() {
   }
 
   const handleSave = async () => {
-    // Lightweight required-field check so the user lands on the right tab
     if (!form.name.trim()) {
       setActiveTab('personal')
       setError('Full name is required.')
@@ -493,7 +481,6 @@ export default function TeachersPage() {
       setError('Subject is required.')
       return
     }
-
     setSaving(true)
     setError(null)
     const payload = {
@@ -517,9 +504,9 @@ export default function TeachersPage() {
     }
 
     try {
-      let updated: { data?: Teacher }
-      if (modal === 'add') {
-        updated = await apiRequest<{ data?: Teacher }>('/teachers',{
+      let updated: {data?:Teacher}
+      if (modal === 'add'){
+        updated = await apiRequest<{ data?: Teacher}>('/teachers',{
           method: 'POST',
           body: JSON.stringify(payload),
         })
@@ -538,8 +525,7 @@ export default function TeachersPage() {
       setSaving(false)
     }
   }
-
-  const confirmDelete = async () => {
+  const confirmDelete = async () =>{
     if (!deleteTarget) return
     setDeleting(true)
     try {
@@ -559,7 +545,7 @@ export default function TeachersPage() {
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    e.target.value = '' // lets you pick the same file again
+    e.target.value = ''
     if (!file) return
     setError(null)
     if (!file.type.startsWith('image/')) { setError('Please choose an image file.'); return }
@@ -571,7 +557,7 @@ export default function TeachersPage() {
     }
   }
 
-  const renderFields = (fields: FieldDef[]) =>
+  const renderFields = (fields: FieldDef[])=>
     fields.map(field => (
       <div key={field.key}>
         <label htmlFor={`field-${field.key}`} className={labelClass}>
@@ -594,7 +580,6 @@ export default function TeachersPage() {
 
   return (
     <AppLayout title="Teachers" subtitle="Manage teaching staff records">
-      {/* Page-level error banner (hidden while a modal is open; modal shows its own) */}
       {error && !anyModalOpen && (
         <div role="alert" className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
           <span className="flex items-start gap-2">
@@ -702,7 +687,6 @@ export default function TeachersPage() {
                           </span>
                         </Link>
                       </td>
-
                       <td className="px-3 py-2">
                         <div className="flex items-start gap-2">
                           <span className="mt-0.5 text-violet-600"><BookOpen size={14} aria-hidden="true" /></span>
@@ -745,10 +729,10 @@ export default function TeachersPage() {
                       </td>
                       <td className="px-3 py-2">
                         <span className={`inline-flex items-center rounded-full gap-1 border px-2 py-0.5 text-[11px] font-semibold ${t.status?.toLowerCase() === 'active'
-                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
-                            : t.status?.toLowerCase() === 'on leave'
-                              ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200'
-                              : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200'
+                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
+                          : t.status?.toLowerCase() === 'on leave'
+                            ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200'
+                            : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200'
                           }`}>
                           <span className={`h-1.5 w-1.5 ${t.status?.toLowerCase() === 'active' ? 'bg-emerald-500' : t.status?.toLowerCase() === 'on leave' ? 'bg-amber-500' : 'bg-slate-400'}`} />
                           {t.status || 'Unknown'}
@@ -800,11 +784,8 @@ export default function TeachersPage() {
           </>
         )}
       </section>
-
-      {/* ============================ Add / Edit modal ============================ */}
       {(modal === 'add' || modal === 'edit') && (
         <ModalShell onClose={closeFormModal} labelledBy="teacher-modal-title" maxWidth="max-w-2xl">
-          {/* Header */}
           <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
             <div className="flex items-center gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-700">
@@ -827,11 +808,9 @@ export default function TeachersPage() {
               aria-label="Close"
               className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
             >
-              <X size={18} />
+              <X size={18}/>
             </button>
           </div>
-
-          {/* Tabs */}
           <div role="tablist" aria-label="Teacher form sections" className="flex gap-1 border-b border-slate-200 bg-slate-50/70 px-4 pt-2">
             {TABS.map((tab, idx) => {
               const Icon = tab.icon
@@ -857,7 +836,6 @@ export default function TeachersPage() {
               )
             })}
           </div>
-          {/* Body */}
           <div className="flex-1 overflow-y-auto px-6 py-5">
             {error && (
               <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
@@ -870,7 +848,6 @@ export default function TeachersPage() {
             )}
             {activeTab === 'personal' && (
               <div className="space-y-5">
-                {/* Photo uploader */}
                 <div className="flex items-center gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
                   <div className="relative shrink-0 overflow-hidden rounded-xl ring-2 ring-white shadow-md [&_*]:!rounded-xl">
                     <TeacherAvatar name={form.name} photo={form.photo} size={72} color="#1e3a5f" />
@@ -953,7 +930,6 @@ export default function TeachersPage() {
               </div>
             )}
           </div>
-
           {/* Footer */}
           <div className="flex flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex gap-2">
@@ -989,8 +965,6 @@ export default function TeachersPage() {
           </div>
         </ModalShell>
       )}
-
-      {/* ========================== Delete confirmation modal ========================== */}
       {deleteTarget && (
         <ModalShell onClose={closeDeleteModal} labelledBy="delete-modal-title" maxWidth="max-w-md">
           <div className="px-6 pb-5 pt-6">

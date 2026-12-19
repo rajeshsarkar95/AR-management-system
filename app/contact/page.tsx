@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
-export default function ContactPage() {
+export default function ContactPage(){
   return (
     <>
       <Navbar />
@@ -20,7 +20,7 @@ export default function ContactPage() {
           <h1 className="mt-3 font-display text-5xl text-navy">We would be happy to hear from you</h1>
           <div className="mt-10 grid gap-6 sm:grid-cols-2">
             <a href={`tel:${site.contact.phone.replace(/\s/g, "")}`} className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-700 shadow-sm">
-              <Phone className="size-6 text-royal" />
+              <Phone className="size-6 text-royal"/>
               <h2 className="mt-4 text-lg font-bold text-navy">Phone</h2>
               <p className="mt-2">{site.contact.phone}</p>
             </a>
@@ -30,14 +30,14 @@ export default function ContactPage() {
               rel="noreferrer"
               className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-700 shadow-sm"
             >
-              <MapPin className="size-6 text-royal" />
+              <MapPin className="size-6 text-royal"/>
               <h2 className="mt-4 text-lg font-bold text-navy">Campus</h2>
               <p className="mt-2">{site.contact.address}</p>
             </a>
           </div>
         </section>
       </main>
-      <Footer />
+      <Footer/>
     </>
   );
 }

@@ -8,25 +8,25 @@ export interface SchoolInfo {
   address: string;
   phone: string;
   website: string;
-  sessionLabel: string; // e.g. "2026 – 2027"
+  sessionLabel: string; 
   logoUrl?: string;
-  signatureLabel: string; // e.g. "Principal"
+  signatureLabel: string; 
 }
 
 export interface Student {
-  id: string; // internal row id (client-generated)
+  id: string; 
   name: string;
   studentId: string;
   rollNumber: string;
-  className: string; // e.g. "Grade 9"
-  section: string; // e.g. "B"
+  className: string; 
+  section: string; 
   admissionNumber: string;
-  dob: string; // DD/MM/YYYY as entered
+  dob: string; 
   bloodGroup: string;
   guardianName: string;
   guardianPhone: string;
   address: string;
-  validThrough: string; // e.g. "06/2027"
+  validThrough: string; 
   photoUrl?: string;
   photoPublicId?: string;
 }
@@ -59,7 +59,6 @@ export const defaultSchoolInfo: SchoolInfo = {
   signatureLabel: "Principal",
 };
 
-/** CSV columns expected for bulk import — order-independent, header-matched. */
 export const CSV_FIELD_MAP: Record<string, keyof Student> = {
   name: "name",
   "student name": "name",
