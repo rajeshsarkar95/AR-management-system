@@ -25,7 +25,7 @@ export default function ContactPage(){
               <p className="mt-2">{site.contact.phone}</p>
             </a>
             <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.contact.address)}`}
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.contact.mapQuery || site.contact.address)}`}
               target="_blank"
               rel="noreferrer"
               className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-700 shadow-sm"

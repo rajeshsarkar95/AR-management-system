@@ -14,9 +14,8 @@ export const site = {
   images: {
     hero: { src: "/images/school-building.jpg", alt: "A.R. Public School building" },
     about: { src: "/images/school/classroom-activity.jpg", alt: "Students taking part in a classroom activity" },
-    aboutInset: { src: "/images/school/childrens-day.jpg", alt: "Students celebrating Children's Day at school" },
+    aboutInset: { src: "/images/school/childrens-day.jpg", alt: "Students celebrating Children's Day at school"},
   },
-
   gallery: [
     { title: "School Assembly", image: "/images/school/hero-assembly.jpg", alt: "Students gathered for assembly at A.R. Public School" },
     { title: "Classroom Activity", image: "/images/school/classroom-activity.jpg", alt: "Students taking part in a classroom activity" },
@@ -37,25 +36,22 @@ export const site = {
     { title: "School Life", image: "/images/gallery/activity-11.jpeg", alt: "Students and school life at A.R. Public School" },
     { title: "School Community", image: "/images/gallery/activity-12.jpeg", alt: "A.R. Public School community activity" },
   ],
-
   contact: {
     phone: "+91 98378 45842",
     whatsapp: "",  // digits with country code, e.g. "91XXXXXXXXXX"
     email: "",
-    address: "Village & Post: Bhikaripur, Block & Tahsil: Amaira, District: Pilibhit, Uttar Pradesh - 262001", // full postal address; also drives the Google map
+    address: "PR26+C9G, BhikariPur, Jangrauli Asha, Pilibhit, Uttar Pradesh 262001, India", // full postal address; also drives the Google map
     hours: "",
-    mapQuery: "",  // optional: exact Google Maps search text
+    mapQuery: "PR26+C9G, BhikariPur, Jangrauli Asha, Pilibhit, Uttar Pradesh 262001, India",  // exact Google Maps search text
   },
 
   social: { facebook: "", instagram: "", youtube: "" },
-
   stats: [
     { label: "Years of educational excellence", value: "" },
     { label: "Students enrolled", value: "" },
     { label: "Qualified teachers", value: "" },
     { label: "Academic programmes", value: "" },
   ],
-
   // Set offered:false to remove a stage the school does not run; verified:true once confirmed.
   stages: [
     { name: "Primary", classes: "Classes I–V", offered: true, verified: false, image: "/images/primary.svg", alt: "Illustration of building blocks and an open book",
@@ -67,7 +63,6 @@ export const site = {
     { name: "Senior Secondary", classes: "Classes XI–XII", offered: true, verified: false, image: "/images/senior.svg", alt: "Illustration of a graduation cap on a stack of books",
       text: "Deeper subject study, and guidance on the choices that come after school." },
   ],
-
   // Set verified:true once confirmed; unverified items carry a visible note.
   facilities: [
     { name: "Smart classrooms", image: "/images/smart.svg", verified: false },
@@ -81,7 +76,6 @@ export const site = {
   // Genuine parent reviews only: { quote, parent, studentClass }
   testimonials: [] as { quote: string; parent: string; studentClass: string }[],
 };
-
 export const nav = [
   { label: "Home", href: "#home" },
   { label: "About Us", href: "#about" },

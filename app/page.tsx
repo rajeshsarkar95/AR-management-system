@@ -30,7 +30,7 @@ export default function Home() {
             telephone: "+91 98378 45842",
             address: {
               "@type": "PostalAddress",
-              streetAddress: "Village & Post: Bhikaripur, Block & Tahsil: Amaira",
+              streetAddress: "PR26+C9G, BhikariPur, Jangrauli Asha",
               addressLocality: "Pilibhit",
               addressRegion: "Uttar Pradesh",
               postalCode: "262001",
