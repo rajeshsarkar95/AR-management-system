@@ -14,10 +14,15 @@ export interface Filters {
   to: string;
 }
 export const DEFAULT_FILTERS: Filters = { q: "", status: "all", course: "all", session: "all", from: "", to: "" };
-export function activeFilterCount(f: Filters){
+export function activeFilterCount(f: Filters) {
   return (["status", "course", "session"] as const).filter((k) => f[k] !== "all").length + (f.from || f.to ? 1 : 0) + (f.q ? 1 : 0);
 }
-export function FilterBar({ filters, onChange, onClear }: { filters: Filters; onChange: (patch: Partial<Filters>) => void; onClear: () => void }){
+
+export function FilterBar({filters,onChange,onClear}:{
+  filters: Filters;
+  onChange: (patch: Partial<Filters>) => void; onClear: () => void
+}){
+
   const badRange = Boolean(filters.from && filters.to && filters.from > filters.to);
   const count = activeFilterCount(filters);
 
@@ -28,7 +33,7 @@ export function FilterBar({ filters, onChange, onClear }: { filters: Filters; on
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={filters.q}
-            onChange={(e) => onChange({q:e.target.value})}
+            onChange={(e) => onChange({ q: e.target.value })}
             placeholder="Search by student name or application ID"
             className="pl-9"
             aria-label="Search applications"
@@ -44,21 +49,30 @@ export function FilterBar({ filters, onChange, onClear }: { filters: Filters; on
             </button>
           )}
         </div>
-
-        <Select value={filters.status} onValueChange={(v) => onChange({ status: v })}>
-          <SelectTrigger aria-label="Filter by status">
-            <SelectValue placeholder="Status" />
+        <Select value={filters.status}
+          onValueChange={(v) =>
+            onChange({ status: v })}
+        >
+          <SelectTrigger
+            aria-label="Filter by status"
+          >
+            <SelectValue
+              placeholder="Status"
+            />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
-            {STATUSES.map((s)=>(
+            {STATUSES.map((s) => (
               <SelectItem key={s} value={s}>
                 {STATUS_META[s].label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <Select value={filters.course} onValueChange={(v) => onChange({ course: v })}>
+        <Select 
+        value={filters.course}
+         onValueChange={(v) => onChange({ course: v })}
+         >
           <SelectTrigger aria-label="Filter by course">
             <SelectValue placeholder="Course" />
           </SelectTrigger>
@@ -95,24 +109,24 @@ export function FilterBar({ filters, onChange, onClear }: { filters: Filters; on
           <CalendarRange className="size-4 text-muted-foreground" aria-hidden="true" />
           <span className="text-sm text-muted-foreground">Applied</span>
           <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:contents">
-          <Input
-            type="date"
-            value={filters.from}
-            max={filters.to || undefined}
-            onChange={(e) => onChange({ from: e.target.value })}
-            className="h-9 min-w-0 text-[13px] sm:w-[150px]"
-            aria-label="Applied from date"
-          />
-          <span className="text-sm text-muted-foreground">to</span>
-          <Input
-            type="date"
-            value={filters.to}
-            min={filters.from || undefined}
-            onChange={(e) => onChange({ to: e.target.value })}
-            className="h-9 min-w-0 text-[13px] sm:w-[150px]"
-            aria-label="Applied to date"
-            aria-invalid={badRange}
-          />
+            <Input
+              type="date"
+              value={filters.from}
+              max={filters.to || undefined}
+              onChange={(e) => onChange({ from: e.target.value })}
+              className="h-9 min-w-0 text-[13px] sm:w-[150px]"
+              aria-label="Applied from date"
+            />
+            <span className="text-sm text-muted-foreground">to</span>
+            <Input
+              type="date"
+              value={filters.to}
+              min={filters.from || undefined}
+              onChange={(e) => onChange({ to: e.target.value })}
+              className="h-9 min-w-0 text-[13px] sm:w-[150px]"
+              aria-label="Applied to date"
+              aria-invalid={badRange}
+            />
           </div>
         </div>
         {badRange && <span className="text-xs text-destructive">Start date must be on or before the end date.</span>}

@@ -20,7 +20,6 @@ import { Pagination } from "./pagination";
 import { RowActions } from "./row-actions";
 
 type SortKey = "id" | "fullName" | "course" | "mobile" | "applicationDate" | "status";
-
 type SortDir = "asc" | "desc";
 
 const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
@@ -55,13 +54,21 @@ function initialFilters(params: URLSearchParams): Filters {
 export function ApplicationsView(){
 
   const params = useSearchParams();
+  
   const { applications, state, error, retry} = useAdmissions();
+
   const actions = useApplicationActions();
-  const [filters, setFilters] = React.useState<Filters>(() => initialFilters(params));
-  const [sort, setSort] = React.useState<{ key: SortKey; dir: SortDir }>({ key: "applicationDate", dir: "desc" });
+
+  const [filters, setFilters] = React.useState<Filters>(()=> initialFilters(params));
+
+  const [sort, setSort] = React.useState<{ key: SortKey; dir: SortDir }>({ key: "applicationDate", dir:"desc"});
+
   const [page, setPage] = React.useState(1);
+
   const [pageSize, setPageSize] = React.useState(10);
+
   const paramString = params.toString();
+
   const first = React.useRef(true);
 
   React.useEffect(() =>{

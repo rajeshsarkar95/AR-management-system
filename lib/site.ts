@@ -1,20 +1,16 @@
-/**
- * Every school-specific fact lives here. Empty strings / empty arrays mean
- * "not verified yet": the page shows an honest placeholder instead of a guess.
- */
+
 export const site = {
   name: "A.R. Public School",
   url: "https://www.arpublicschool.in",
   session: "2026–27",
   portalUrl: "/login",
-  logo: "", // e.g. "/images/logo.png" (square). Empty = monogram.
-
+  logo: "",// e.g. "/images/logo.png" (square). Empty = monogram...
   // To use real photos: drop them in public/images and change the paths (and alt text) here
   // and in stages/facilities below. Remove "Illustration" wording once they are photos.
   images: {
-    hero: { src: "/images/school-building.jpg", alt: "A.R. Public School building" },
-    about: { src: "/images/school/classroom-activity.jpg", alt: "Students taking part in a classroom activity" },
-    aboutInset: { src: "/images/school/childrens-day.jpg", alt: "Students celebrating Children's Day at school"},
+    hero: { src: "/images/hero-building-new.jpeg", alt: "A.R. Public School building" },
+    about: { src: "/images/school/classroom-activity.jpg", alt: "Students taking part in a classroom activity"},
+    aboutInset: { src: "/images/school/childrens-day.jpg",alt:"Students celebrating Children's Day at school"},
   },
   gallery: [
     { title: "School Assembly", image: "/images/school/hero-assembly.jpg", alt: "Students gathered for assembly at A.R. Public School" },
@@ -34,25 +30,25 @@ export const site = {
     { title: "Student Group", image: "/images/gallery/activity-09.jpeg", alt: "A.R. Public School student group" },
     { title: "Creative Learning", image: "/images/gallery/activity-10.jpeg", alt: "Students taking part in creative learning" },
     { title: "School Life", image: "/images/gallery/activity-11.jpeg", alt: "Students and school life at A.R. Public School" },
-    { title: "School Community", image: "/images/gallery/activity-12.jpeg", alt: "A.R. Public School community activity" },
+    { title: "School Community", image: "/images/gallery/activity-12.jpeg", alt: "A.R. Public School community activity"},
   ],
-  contact: {
+  contact:{
     phone: "+91 98378 45842",
-    whatsapp: "",  // digits with country code, e.g. "91XXXXXXXXXX"
+    whatsapp: "",  
     email: "",
-    address: "PR26+C9G, BhikariPur, Jangrauli Asha, Pilibhit, Uttar Pradesh 262001, India", // full postal address; also drives the Google map
-    hours: "",
-    mapQuery: "PR26+C9G, BhikariPur, Jangrauli Asha, Pilibhit, Uttar Pradesh 262001, India",  // exact Google Maps search text
+    address: "PR26+C9G, BhikariPur, Jangrauli Asha, Pilibhit, Uttar Pradesh 262001, India",
+    hours:"",
+    mapQuery:"PR26+C9G, BhikariPur, Jangrauli Asha, Pilibhit, Uttar Pradesh 262001, India",  
   },
 
-  social: { facebook: "", instagram: "", youtube: "" },
+  social: { facebook: "", instagram: "", youtube: ""},
   stats: [
-    { label: "Years of educational excellence", value: "" },
+    { label: "Years of educational excellence",value:""},
     { label: "Students enrolled", value: "" },
     { label: "Qualified teachers", value: "" },
     { label: "Academic programmes", value: "" },
   ],
-  // Set offered:false to remove a stage the school does not run; verified:true once confirmed.
+
   stages: [
     { name: "Primary", classes: "Classes I–V", offered: true, verified: false, image: "/images/primary.svg", alt: "Illustration of building blocks and an open book",
       text: "Reading, number sense and curiosity, built through patient daily practice and plenty of doing." },
@@ -61,9 +57,8 @@ export const site = {
     { name: "Secondary", classes: "Classes IX–X", offered: true, verified: false, image: "/images/secondary.svg", alt: "Illustration of laboratory glassware",
       text: "Focused preparation, steady feedback and the study habits that board examinations ask for." },
     { name: "Senior Secondary", classes: "Classes XI–XII", offered: true, verified: false, image: "/images/senior.svg", alt: "Illustration of a graduation cap on a stack of books",
-      text: "Deeper subject study, and guidance on the choices that come after school." },
+      text: "Deeper subject study, and guidance on the choices that come after school."},
   ],
-  // Set verified:true once confirmed; unverified items carry a visible note.
   facilities: [
     { name: "Smart classrooms", image: "/images/smart.svg", verified: false },
     { name: "Computer lab", image: "/images/computer.svg", verified: false },
@@ -72,10 +67,9 @@ export const site = {
     { name: "Sports and activities", image: "/images/sports.svg", verified: false },
     { name: "Transportation", image: "/images/transport-wide.svg", verified: false },
   ],
-
-  // Genuine parent reviews only: { quote, parent, studentClass }
   testimonials: [] as { quote: string; parent: string; studentClass: string }[],
 };
+
 export const nav = [
   { label: "Home", href: "#home" },
   { label: "About Us", href: "#about" },

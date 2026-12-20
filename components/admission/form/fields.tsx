@@ -150,9 +150,13 @@ export function SelectField({
                 aria-describedby={describedBy}
                 onBlur={field.onBlur}
               >
-                <SelectValue placeholder={placeholder} />
+                <SelectValue
+                  placeholder={placeholder}
+                />
               </SelectTrigger>
-              <SelectContent className="rounded-xl shadow-lg">
+              <SelectContent 
+              className="rounded-xl shadow-lg"
+              >
                 {options.map((o) => (
                   <SelectItem key={o} value={o} className="cursor-pointer rounded-lg py-2">
                     {o}

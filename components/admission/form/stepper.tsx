@@ -11,16 +11,16 @@ export function Stepper({
   current,
   furthest,
   onSelect,
-}: {
+}:{
   current: number;
   furthest: number;
   onSelect: (i: number) => void;
-}) {
+}){
   const reduceMotion = useReducedMotion();
   const total = FORM_STEPS.length;
   const step = FORM_STEPS[current];
   const percent = Math.round(((current + 1) / total) * 100);
-  const fillTransition = reduceMotion ? { duration: 0 } : { duration: 0.4, ease: "easeOut" as const };
+  const fillTransition = reduceMotion ? { duration: 0 } : {duration: 0.4, ease: "easeOut" as const };
 
   return (
     <>
@@ -34,7 +34,7 @@ export function Stepper({
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={step.id}
-                initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 4}}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.15 }}

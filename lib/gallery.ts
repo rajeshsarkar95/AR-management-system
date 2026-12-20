@@ -1,10 +1,10 @@
+
 export type GalleryCategory =
   | "Classrooms"
   | "Activities"
   | "Events"
   | "Assembly"
   | "Campus";
-
 export type GalleryPhoto = {
   id: string;
   src: string;
@@ -13,6 +13,7 @@ export type GalleryPhoto = {
   category: GalleryCategory;
   shape: "wide" | "regular" | "portrait";
 };
+
 export const galleryCategoryOrder: readonly GalleryCategory[] = [
   "Classrooms",
   "Activities",
@@ -20,7 +21,8 @@ export const galleryCategoryOrder: readonly GalleryCategory[] = [
   "Assembly",
   "Campus",
 ];
-export const galleryPhotos: readonly GalleryPhoto[] = [
+
+export const galleryPhotos:readonly GalleryPhoto[] = [
   {
     id: "classroom-activity",
     src: "/images/school/classroom-activity.jpg",

@@ -1,5 +1,4 @@
-"use client";
-
+"use client"
 import * as React from "react";
 import { FileText, ImageIcon, RefreshCw, Trash2, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +10,7 @@ import type { FileMeta } from "@/lib/admission/schema";
 import { cn } from "@/lib/utils";
 
 /** Downscale to a small JPEG data URL so the demo can persist photos in localStorage. */
+
 function toThumbnail(file: File, max = 320): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -72,7 +72,6 @@ export function FileUpload({ id, fieldKey, label, hint, required, value, onChang
       if (inputRef.current) inputRef.current.value = "";
     }
   }
-
   const shownError = localError || error;
 
   return (
@@ -145,13 +144,22 @@ export function FileUpload({ id, fieldKey, label, hint, required, value, onChang
             shownError && "border-destructive/60",
           )}
         >
-          <UploadCloud className="size-6 text-muted-foreground" />
-          <span className="text-sm font-medium">{busy ? "Processing…" : "Click to upload or drag & drop"}</span>
-          <span className="text-xs text-muted-foreground">{hint ? `${hint} · ` : ""}{acceptLabel}, max 5 MB</span>
+          <UploadCloud
+            className="size-6 text-muted-foreground"
+          />
+          <span
+            className="text-sm font-medium">
+            {busy ? "Processing…" : "Click to upload or drag & drop"}
+          </span>
+          <span
+            className="text-xs text-muted-foreground"
+          >{hint ? `${hint} · ` : ""}{acceptLabel}, max 5 MB</span>
         </button>
       )}
       {shownError && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert"
+          className="text-xs text-destructive"
+        >
           {shownError}
         </p>
       )}
