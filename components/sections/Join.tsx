@@ -8,7 +8,7 @@ import { GoldLine, Settle } from "./Accents";
 
 export function Admissions(){
   return (
-    <section id="admissions" aria-labelledby="admissions-title" className="on-dark relative isolate overflow-hidden border-t border-gold/25 bg-navy py-16 text-white sm:py-20 lg:py-24">
+    <section id="admissions" aria-labelledby="admissions-title" className="on-dark relative isolate overflow-hidden border-t border-gold/25 bg-navy pb-16 pt-24 text-white sm:pb-20 sm:pt-28 lg:pb-24 lg:pt-32">
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="absolute inset-0 overflow-hidden">
           <Settle>

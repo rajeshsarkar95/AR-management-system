@@ -13,19 +13,18 @@ export interface Filters {
   from: string;
   to: string;
 }
+
 export const DEFAULT_FILTERS: Filters = { q: "", status: "all", course: "all", session: "all", from: "", to: "" };
-export function activeFilterCount(f: Filters) {
+export function activeFilterCount(f: Filters){
   return (["status", "course", "session"] as const).filter((k) => f[k] !== "all").length + (f.from || f.to ? 1 : 0) + (f.q ? 1 : 0);
 }
-
 export function FilterBar({filters,onChange,onClear}:{
   filters: Filters;
   onChange: (patch: Partial<Filters>) => void; onClear: () => void
 }){
-
   const badRange = Boolean(filters.from && filters.to && filters.from > filters.to);
   const count = activeFilterCount(filters);
-
+  
   return (
     <div className="space-y-3 border-b p-4">
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(240px,1.4fr)_repeat(3,minmax(0,1fr))]">
@@ -92,10 +91,12 @@ export function FilterBar({filters,onChange,onClear}:{
         </Select>
         <Select value={filters.session} onValueChange={(v) => onChange({ session: v })}>
           <SelectTrigger aria-label="Filter by academic session">
-            <SelectValue placeholder="Session" />
+            <SelectValue placeholder="Session"/>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All sessions</SelectItem>
+            <SelectItem 
+            value="all"
+            >All sessions</SelectItem>
             {ACADEMIC_SESSIONS.map((s) => (
               <SelectItem key={s} value={s}>
                 Session {s}

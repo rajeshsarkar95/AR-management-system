@@ -23,21 +23,20 @@ type SortKey = "id" | "fullName" | "course" | "mobile" | "applicationDate" | "st
 type SortDir = "asc" | "desc";
 
 const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
-
-  { key: "id", label: "Application ID" },
-  { key: "fullName", label: "Student" },
+  { key: "id", label: "Application ID"},
+  { key: "fullName", label: "Student"},
   { key: "course", label: "Course" },
   { key: "mobile", label: "Mobile" },
   { key: "applicationDate", label: "Applied on"},
-  { key: "status", label: "Status" },
+  { key: "status", label: "Status"},
 ];
 
-function compare(a: Application, b: Application, key: SortKey){
+function compare(a: Application, b: Application, key: SortKey) {
   if (key === "status") return STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status);
-  return String(a[key]).localeCompare(String(b[key]), undefined, { numeric: true, sensitivity: "base" });
+  return String(a[key]).localeCompare(String(b[key]),undefined, { numeric: true, sensitivity: "base"});
 }
 
-function initialFilters(params: URLSearchParams): Filters {
+function initialFilters(params: URLSearchParams):Filters {
   const status = params.get("status");
   const course = params.get("course");
   const session = params.get("session");
@@ -52,26 +51,16 @@ function initialFilters(params: URLSearchParams): Filters {
 }
 
 export function ApplicationsView(){
-
   const params = useSearchParams();
-  
-  const { applications, state, error, retry} = useAdmissions();
-
+  const {applications, state, error, retry} = useAdmissions();
   const actions = useApplicationActions();
-
-  const [filters, setFilters] = React.useState<Filters>(()=> initialFilters(params));
-
-  const [sort, setSort] = React.useState<{ key: SortKey; dir: SortDir }>({ key: "applicationDate", dir:"desc"});
-
+  const [filters, setFilters] = React.useState<Filters>(() => initialFilters(params));
+  const [sort, setSort] = React.useState<{ key: SortKey; dir: SortDir}>({ key: "applicationDate", dir: "desc"});
   const [page, setPage] = React.useState(1);
-
   const [pageSize, setPageSize] = React.useState(10);
-
   const paramString = params.toString();
-
   const first = React.useRef(true);
-
-  React.useEffect(() =>{
+  React.useEffect(()=>{
     if (first.current){
       first.current = false;
       return;
@@ -81,20 +70,19 @@ export function ApplicationsView(){
   }, [paramString]);
 
   const patchFilters = (patch: Partial<Filters>)=>{
-    setFilters((f) => ({ ...f, ...patch }));
+    setFilters((f) => ({...f,...patch }));
     setPage(1);
   };
-  const clearFilters = ()=>{
+  const clearFilters = () =>{
     setFilters(DEFAULT_FILTERS);
     setPage(1);
   };
-
-  const filtered = React.useMemo(()=>{
+  const filtered = React.useMemo(() => {
     const q = filters.q.trim().toLowerCase();
     const validRange = !(filters.from && filters.to && filters.from > filters.to);
     const from = validRange && filters.from ? new Date(`${filters.from}T00:00:00`).getTime() : null;
     const to = validRange && filters.to ? new Date(`${filters.to}T23:59:59.999`).getTime() : null;
-    const rows = applications.filter((a) =>{
+    const rows = applications.filter((a)=>{
       if (q && !a.fullName.toLowerCase().includes(q) && !a.id.toLowerCase().includes(q)) return false;
       if (filters.status !== "all" && a.status !== filters.status) return false;
       if (filters.course !== "all" && a.course !== filters.course) return false;
@@ -104,15 +92,15 @@ export function ApplicationsView(){
       if (to !== null && t > to) return false;
       return true;
     });
-    rows.sort((a, b) =>(sort.dir === "asc" ? 1 : -1) * compare(a, b, sort.key));
-    return rows;
-  }, [applications, filters, sort]);
 
+    rows.sort((a,b) => (sort.dir === "asc" ? 1 : -1) * compare(a,b,sort.key));
+    return rows;
+  }, [applications,filters,sort]);
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, pages);
   const rows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  const toggleSort = (key: SortKey) => {
+  const toggleSort = (key: SortKey)=>{
     setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "applicationDate" ? "desc" : "asc" }));
     setPage(1);
   };
@@ -132,6 +120,7 @@ export function ApplicationsView(){
       }
     />
   );
+
   if (state === "error"){
     return (
       <>
@@ -179,8 +168,8 @@ export function ApplicationsView(){
             <div className="hidden md:block">
               <Table>
                 <TableHeader>
-                  <TableRow 
-                  className="hover:bg-transparent">
+                  <TableRow
+                    className="hover:bg-transparent">
                     {COLUMNS.map((c) => {
                       const active = sort.key === c.key;
                       const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
@@ -203,8 +192,8 @@ export function ApplicationsView(){
                 <TableBody>
                   {rows.map((a) => (
                     <TableRow key={a.id}>
-                      <TableCell 
-                      className="font-mono text-[13px] text-muted-foreground">{a.id}</TableCell>
+                      <TableCell
+                        className="font-mono text-[13px] text-muted-foreground">{a.id}</TableCell>
                       <TableCell>
                         <Link href={`/admission/${a.id}`} className="group flex items-center gap-3">
                           <StudentAvatar name={a.fullName} src={a.photo?.dataUrl} />
@@ -229,14 +218,14 @@ export function ApplicationsView(){
               {rows.map((a) => (
                 <li key={a.id} className="space-y-3 p-4">
                   <div className="flex items-start gap-3">
-                    <StudentAvatar name={a.fullName} src={a.photo?.dataUrl} className="size-10"/>
+                    <StudentAvatar name={a.fullName} src={a.photo?.dataUrl} className="size-10" />
                     <div className="min-w-0 flex-1">
                       <Link href={`/admission/${a.id}`} className="block truncate font-medium">
                         {a.fullName}
                       </Link>
                       <div className="font-mono text-xs text-muted-foreground">{a.id}</div>
                     </div>
-                    <StatusBadge status={a.status}/>
+                    <StatusBadge status={a.status} />
                   </div>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                     <dt className="text-muted-foreground">Course</dt>
@@ -246,7 +235,7 @@ export function ApplicationsView(){
                     <dt className="text-muted-foreground">Applied</dt>
                     <dd className="text-right">{formatDate(a.applicationDate)}</dd>
                   </dl>
-                  <RowActions app={a} actions={actions} />
+                  <RowActions app={a} actions={actions}/>
                 </li>
               ))}
             </ul>

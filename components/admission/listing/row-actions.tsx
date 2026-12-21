@@ -6,7 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import type { Application } from "@/lib/admission/types";
 import type { useApplicationActions } from "@/components/admission/application-actions";
 
-export function RowActions({app,actions }: { app: Application; actions: ReturnType<typeof useApplicationActions>}){
+export function RowActions({app,actions}:{app:Application;actions:ReturnType<typeof useApplicationActions>}){
   return (
     <div className="flex items-center justify-end gap-1">
       <Link
@@ -23,7 +23,7 @@ export function RowActions({app,actions }: { app: Application; actions: ReturnTy
         aria-label={`Edit ${app.fullName}`}
         className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition hover:bg-slate-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
-        <Pencil className="size-4" />
+        <Pencil className="size-4"/>
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -32,13 +32,11 @@ export function RowActions({app,actions }: { app: Application; actions: ReturnTy
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
-
           {app.status === "pending" && (
             <DropdownMenuItem onSelect={() => actions.markUnderReview(app)}>
               <FileSearch /> Mark under review
             </DropdownMenuItem>
           )}
-
           <DropdownMenuItem 
           disabled={app.status === "approved"}
            onSelect={() => actions.approve(app)}
@@ -50,10 +48,11 @@ export function RowActions({app,actions }: { app: Application; actions: ReturnTy
           <DropdownMenuItem 
           disabled={app.status === "rejected"} 
           onSelect={() => actions.reject(app)}>
-            <XCircle className="text-destructive" /> Reject
+            <XCircle className="text-destructive"/> 
+            Reject
           </DropdownMenuItem>
           <DropdownMenuSeparator/>
-          <DropdownMenuItem onSelect={() => actions.remove(app)} className="text-destructive">
+          <DropdownMenuItem onSelect={() =>actions.remove(app)} className="text-destructive">
             <Trash2 /> Delete
           </DropdownMenuItem>
         </DropdownMenuContent>
