@@ -113,31 +113,24 @@ export const Avatar = ({
         if (canShowImage) {
             return <img data-avatar-img className="size-full object-cover" src={src} alt={alt} onError={() => setIsFailed(true)} />;
         }
-
         if (initials) {
             return <span className={cx("text-quaternary", styles[size].initials)}>{initials}</span>;
         }
-
         if (PlaceholderIcon) {
             return <PlaceholderIcon className={cx("text-fg-quaternary", styles[size].icon)} />;
         }
-
         return placeholder || <User01 className={cx("text-fg-quaternary", styles[size].icon)} />;
     };
-
     const renderBadgeContent = () => {
         if (status) {
             return <AvatarOnlineIndicator status={status} />;
         }
-
         if (verified) {
             return <VerifiedTick className={cx("absolute", badgePositions.verified, size === "xs" && badgePositions.verifiedXs)} />;
         }
-
         if (count) {
             return <AvatarCount count={count} />;
         }
-
         return badge;
     };
 

@@ -8,11 +8,12 @@ export const values = [
   { icon: Shield, title: "Integrity", text: "Building honesty and strong moral character." },
   { icon: Target, title: "Discipline", text: "Developing responsibility and self-discipline." },
   { icon: Palette, title: "Creativity", text: "Encouraging imagination and innovative thinking." },
-  { icon: Handshake, title: "Respect", text: "Promoting kindness and mutual respect." },
-  { icon: Star, title: "Confidence", text: "Helping students become independent and confident." },
+  { icon: Handshake, title: "Respect", text: "Promoting kindness and mutual respect."},
+  { icon: Star, title: "Confidence", text: "Helping students become independent and confident."},
 ];
 
 // Only entries with confirmed: true are shown. Check each one with the school.
+
 export const strengths = [
   { icon: GraduationCap, title: "Student-Centered Learning", text: "Lessons that start from how children learn.", confirmed: true },
   { icon: Award, title: "Dedicated Teaching Faculty", text: "Teachers committed to each class.", confirmed: false },

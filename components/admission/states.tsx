@@ -30,9 +30,7 @@ export function EmptyState({
     </div>
   );
 }
-
 export const NoResultsIcon = SearchX;
-
 export function ErrorState({
   title = "Something went wrong",
   message,
@@ -58,7 +56,6 @@ export function ErrorState({
     </div>
   );
 }
-
 export function TableSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <div className="divide-y">

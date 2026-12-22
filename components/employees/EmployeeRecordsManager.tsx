@@ -56,12 +56,13 @@ const BLANK_FORM: FormState = {
   title: '', description: '', status: 'present', amount: '', allowances: '0',
   deductions: '0', rating: '5',
 }
+
 const PAGE_CONFIG: Record<EmployeeRecordMode, { title: string; subtitle: string; recordTitle: string }> = {
   attendance: { title: 'Employee Attendance', subtitle: 'Record and review daily staff attendance', recordTitle: 'Attendance' },
   leave: { title: 'Leave Management', subtitle: 'Submit leave requests and record approval decisions', recordTitle: 'Leave Requests' },
   salary: { title: 'Salary Management', subtitle: 'Maintain monthly salary, allowances, and deductions', recordTitle: 'Salary Records' },
   payroll: { title: 'Payroll Processing', subtitle: 'Prepare monthly payroll and record payments', recordTitle: 'Payroll' },
-  evaluation: { title: 'Teacher Performance Evaluation', subtitle: 'Record periodic teacher evaluations and ratings', recordTitle: 'Evaluations' },
+  evaluation: { title: 'Teacher Performance Evaluation', subtitle: 'Record periodic teacher evaluations and ratings', recordTitle: 'Evaluations'},
 }
 
 export default function EmployeeRecordsManager({
@@ -83,7 +84,7 @@ export default function EmployeeRecordsManager({
   const [form, setForm] = useState<FormState>(BLANK_FORM)
   const [payrollSkipped, setPayrollSkipped] = useState<string[]>([])
   const config = PAGE_CONFIG[mode]
-
+  
   const loadData = useCallback(async () => {
     setLoading(true)
     setError('')

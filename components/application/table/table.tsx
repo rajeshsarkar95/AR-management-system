@@ -29,7 +29,6 @@ import { cx } from "@/utils/cx";
 export const TableRowActionsDropdown = () => (
     <Dropdown.Root>
         <Dropdown.DotsButton />
-
         <Dropdown.Popover className="w-min">
             <Dropdown.Menu>
                 <Dropdown.Item icon={Edit01}>
@@ -45,9 +44,7 @@ export const TableRowActionsDropdown = () => (
         </Dropdown.Popover>
     </Dropdown.Root>
 );
-
 const TableContext = createContext<{ size: "sm" | "md" }>({ size: "md" });
-
 const TableCardRoot = ({
     children,
     className,
@@ -81,7 +78,6 @@ interface TableCardHeaderProps {
 
 const TableCardHeader = ({ title, badge, description, contentTrailing, className }: TableCardHeaderProps) => {
     const { size } = useContext(TableContext);
-
     return (
         <div
             className={cx(
@@ -109,15 +105,12 @@ const TableCardHeader = ({ title, badge, description, contentTrailing, className
         </div>
     );
 };
-
 interface TableRootProps extends AriaTableProps, Omit<ComponentPropsWithRef<"table">, "className" | "slot" | "style"> {
     /** Controls the density of the header, rows and cells. The size of a wrapping `TableCard.Root` takes precedence. */
     size?: "sm" | "md";
 }
-
 const TableRoot = ({ className, size = "md", ...props }: TableRootProps) => {
     const context = useContext(TableContext);
-
     return (
         <TableContext.Provider value={{ size: context?.size ?? size }}>
             <div className="overflow-x-auto">
@@ -152,7 +145,7 @@ const TableHeader = <T extends object>({ columns, children, bordered = true, cla
 
                     // Row border—using an "after" pseudo-element to avoid the border taking up space.
                     bordered &&
-                        "[&>tr>th]:after:pointer-events-none [&>tr>th]:after:absolute [&>tr>th]:after:inset-x-0 [&>tr>th]:after:bottom-0 [&>tr>th]:after:h-px [&>tr>th]:after:bg-slate-200 [&>tr>th]:focus-visible:after:bg-transparent",
+                    "[&>tr>th]:after:pointer-events-none [&>tr>th]:after:absolute [&>tr>th]:after:inset-x-0 [&>tr>th]:after:bottom-0 [&>tr>th]:after:h-px [&>tr>th]:after:bg-slate-200 [&>tr>th]:focus-visible:after:bg-transparent",
 
                     typeof className === "function" ? className(state) : className,
                 )
@@ -180,7 +173,6 @@ interface TableHeadProps extends AriaColumnProps, Omit<ThHTMLAttributes<HTMLTabl
     /** Help text shown in a tooltip when hovering the help icon next to the heading. */
     tooltip?: string;
 }
-
 const TableHead = ({ className, tooltip, label, children, ...props }: TableHeadProps) => {
     const { size } = useContext(TableContext);
     const { selectionBehavior } = useTableOptions();
@@ -278,9 +270,7 @@ interface TableCellProps extends AriaCellProps, Omit<TdHTMLAttributes<HTMLTableC
 
 const TableCell = ({ className, children, size: sizeProp, ...props }: TableCellProps) => {
     const context = useContext(TableContext);
-
     const size = sizeProp ?? context.size;
-
     return (
         <AriaCell
             {...props}
@@ -304,7 +294,6 @@ const TableCard = {
     Root: TableCardRoot,
     Header: TableCardHeader,
 };
-
 const Table = TableRoot as typeof TableRoot & {
     Body: typeof AriaTableBody;
     Cell: typeof TableCell;

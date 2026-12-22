@@ -439,13 +439,11 @@ export const BadgeIcon = <T extends BadgeTypes>(props: BadgeIconProps<T>) => {
         md: "p-1.5",
         lg: "p-2 rounded-lg",
     };
-
     const sizes = {
         [badgeTypes.pillColor]: pillSizes,
         [badgeTypes.badgeColor]: badgeSizes,
         [badgeTypes.badgeModern]: badgeSizes,
     };
-
     return (
         <span className={cx(colors.common, sizes[type][size], colors.styles[color].root)}>
             <Icon className={cx("size-3 stroke-[3px]", colors.styles[color].addon)} />

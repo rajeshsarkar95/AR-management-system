@@ -27,7 +27,6 @@ export default function Footer(){
     { icon: Clock, label: "Office hours", value: hours, href: ""},
   ].filter((row) => row.value);
   const socials = Object.entries(site.social).filter(([, url]) => url);
-
   return (
     <footer id="contact" className="on-dark school-night-bg pt-14 text-white">
       <div className="wrap grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.2fr_1.1fr_1fr_.9fr]">

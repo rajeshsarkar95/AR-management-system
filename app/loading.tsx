@@ -20,7 +20,7 @@ export default function Loading() {
           />
         </div>
         <div className="mt-7 h-1 w-44 overflow-hidden rounded-full bg-[#102747]/10">
-          <div className="h-full w-1/2 animate-[loading_1.1s_ease-in-out_infinite] rounded-full bg-[#C6A66B]" />
+          <div className="h-full w-1/2 animate-[loading_1.1s_ease-in-out_infinite] rounded-full bg-[#C6A66B]"/>
         </div>
         <p className="mt-4 text-xs font-bold uppercase tracking-[0.22em] text-[#102747]/70">
           A.R. Public School

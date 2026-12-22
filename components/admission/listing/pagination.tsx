@@ -15,8 +15,6 @@ function pageList(current: number, total: number): (number | "…")[] {
   pages.push(total);
   return pages;
 }
-
-
 export function Pagination({
   page,
   pageSize,
@@ -33,7 +31,7 @@ export function Pagination({
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
-
+  
   return (
     <div className="flex flex-col items-center justify-between gap-3 border-t px-4 py-3 sm:flex-row">
       <div className="flex items-center gap-3 text-sm text-muted-foreground">

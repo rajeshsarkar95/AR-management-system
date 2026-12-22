@@ -8,37 +8,35 @@ export interface CsvParseResult {
 }
 
 export function parseStudentsCsv(fileText: string): CsvParseResult {
+
   const parsed = Papa.parse<Record<string, string>>(fileText, {
     header: true,
     skipEmptyLines: true,
-    transformHeader: (h: string) => h.trim().toLowerCase(),
+    transformHeader: (h: string)=> h.trim().toLowerCase(),
   });
 
   const unrecognizedColumns = (parsed.meta.fields ?? []).filter(
+
     (f: string | number) => !CSV_FIELD_MAP[f]
   );
 
   let skippedRows = 0;
   const students: Student[] = [];
-
-  for (const row of parsed.data) {
+  for (const row of parsed.data){
     const student = emptyStudent();
     let hasName = false;
-
     for (const [rawHeader, value] of Object.entries(row)) {
       const key = CSV_FIELD_MAP[rawHeader];
       if (!key || value == null) continue;
       (student[key] as string) = String(value).trim();
       if (key === "name" && student.name) hasName = true;
     }
-
     if (!hasName) {
       skippedRows++;
       continue;
     }
     students.push(student);
   }
-
   return { students, skippedRows, unrecognizedColumns };
 }
 

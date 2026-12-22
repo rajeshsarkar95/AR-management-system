@@ -17,7 +17,7 @@ export const SCHOOL_CLASSES = [
   "Nursery",
   "LKG",
   "UKG",
-  ...Array.from({ length: 12 }, (_, index) => `Class ${index + 1}`),
+  ...Array.from({length:12},(_,index) =>`Class ${index + 1}`),
 ] as const;
 export const QUALIFICATIONS = [
   ...SCHOOL_CLASSES,

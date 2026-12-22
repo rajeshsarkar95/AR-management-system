@@ -2055,7 +2055,7 @@ export default function ReportHub({
             <p className="text-sm text-slate-600">
               {dialog.ids.length === 1
                 ? `“${reports.find((r) => r.id === dialog.ids[0])?.name}” will be permanently removed.`
-                : "The selected reports will be permanently removed."}{" "}
+                : "The selected reports will be permanently removed."}{""}
               This cannot be undone.
             </p>
             <div className="mt-6 flex justify-end gap-2">

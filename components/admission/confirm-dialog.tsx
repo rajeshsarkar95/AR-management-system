@@ -49,7 +49,7 @@ export function ConfirmDialog({
   const Icon = resolvedTone === "success" ? CheckCircle2 : resolvedTone === "destructive" ? (title.toLowerCase().includes("reject") ? XCircle : AlertTriangle) : AlertTriangle;
   const blocked = Boolean(withRemark && remarkRequired && !remark.trim());
 
-  React.useEffect(() => {
+  React.useEffect(() =>{
     if (!open) setRemark("");
   }, [open]);
 

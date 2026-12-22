@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { AdmissionFormValues } from "@/lib/admission/schema";
 
 type Name = FieldPath<AdmissionFormValues>;
-
 // Shared look for text inputs and select triggers.
 const CONTROL =
   "w-full rounded-lg bg-card shadow-sm transition-colors hover:border-primary/40 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-70 aria-[invalid=true]:border-destructive aria-[invalid=true]:bg-destructive/5";

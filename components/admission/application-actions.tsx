@@ -12,7 +12,7 @@ type Kind = "approve" | "reject" | "delete";
  * Shared approve / reject / delete / mark-under-review behaviour.
  * Render `dialogs` once on the page and call the returned handlers from buttons or menus.
  */
-export function useApplicationActions({ onDeleted }: { onDeleted?: (app: Application) => void } = {}) {
+export function useApplicationActions({ onDeleted }: { onDeleted?: (app: Application) => void } = {}){
   const { setStatus, remove, restore } = useAdmissions();
   const [target, setTarget] = React.useState<{ kind: Kind; app: Application } | null>(null);
   const [open, setOpen] = React.useState(false);
@@ -27,14 +27,14 @@ export function useApplicationActions({ onDeleted }: { onDeleted?: (app: Applica
     toast.info(`${app.fullName} moved to review`, { description: app.id });
   };
 
-  function handleConfirm(remark?: string) {
+  function handleConfirm(remark?:string){
     if (!target) return;
     const { kind, app } = target;
-    if (kind === "approve") {
-      setStatus(app.id, "approved", remark);
+    if (kind === "approve"){
+      setStatus(app.id, "approved",remark);
       toast.success("Admission approved", {description:`${app.fullName} (${app.id}) has been approved.` });
-    } else if (kind === "reject") {
-      setStatus(app.id, "rejected", remark);
+    } else if (kind === "reject"){
+      setStatus(app.id, "rejected",remark);
       toast.error("Application rejected", { description: `${app.fullName} (${app.id}) has been rejected.` });
     } else {
       remove(app.id);

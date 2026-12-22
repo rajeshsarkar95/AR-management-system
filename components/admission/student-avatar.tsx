@@ -11,7 +11,7 @@ const PALETTE = [
   "bg-violet-500/15 text-violet-600 dark:text-violet-300",
 ];
 
-function hash(s: string) {
+function hash(s: string){
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return Math.abs(h);

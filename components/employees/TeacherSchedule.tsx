@@ -1,36 +1,38 @@
 'use client'
-
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppLayout from '@/components/layout/AppLayout'
 import { apiRequest } from '@/lib/api'
 
 type ViewMode = 'timetable' | 'workload'
-interface Teacher { _id: string; name: string; subject: string }
+
+interface Teacher { _id: string; name:string;subject:string}
+
 interface TimetablePeriod {
   periodNumber: number
   startTime: string
   endTime: string
-  subject?: string | { name?: string; code?: string }
-  teacher?: string | { _id?: string; name?: string }
+  subject?: string | { name?: string;code?:string}
+  teacher?: string | { _id?: string;name?:string }
   type: string
 }
+
 interface Timetable {
   _id: string
   session: string
-  class: string | { name?: string; section?: string }
-  schedule: Array<{ day: string; periods: TimetablePeriod[] }>
+  class: string | { name?: string; section?:string}
+  schedule: Array<{ day: string; periods: TimetablePeriod[]}>
 }
 const display = (value: string | { name?: string; section?: string } | undefined) =>
   !value ? '—' : typeof value === 'string' ? value : [value.name, value.section].filter(Boolean).join('-') || '—'
 
-export default function TeacherSchedule({ mode }: { mode: ViewMode }) {
+export default function TeacherSchedule({ mode }:{mode:ViewMode}){
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [timetables, setTimetables] = useState<Timetable[]>([])
   const [teacherId, setTeacherId] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ()=>{
     setLoading(true)
     setError('')
     try {
@@ -41,15 +43,16 @@ export default function TeacherSchedule({ mode }: { mode: ViewMode }) {
       const pages = await Promise.all(Array.from({ length: Math.max(0, teacherResponse.totalPages - 1) }, (_, index) =>
         apiRequest<{ data: Teacher[] }>(`/teachers?page=${index + 2}&limit=100`)
       ))
-      const allTeachers = [...teacherResponse.data, ...pages.flatMap((page) => page.data)]
+      const allTeachers = [...teacherResponse.data,...pages.flatMap((page) => page.data)]
       setTeachers(allTeachers)
       setTimetables(timetableResponse.data)
       setTeacherId((current) => current || allTeachers[0]?._id || '')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load teacher timetable.')
-    } finally { setLoading(false) }
-  }, [])
-  useEffect(() => { void load() }, [load])
+    } finally { setLoading(false)}
+  },[])
+
+  useEffect(() => { void load()},[load])
 
   const assignments = useMemo(() => timetables.flatMap((timetable) => timetable.schedule.flatMap((day) => day.periods.flatMap((period) => {
     const assignedId = typeof period.teacher === 'string' ? period.teacher : period.teacher?._id
@@ -66,7 +69,7 @@ export default function TeacherSchedule({ mode }: { mode: ViewMode }) {
   }))), [teacherId, timetables])
 
   const workloads = useMemo(() => teachers.map((teacher) => {
-    const periods = timetables.flatMap((timetable) => timetable.schedule.flatMap((day) => day.periods.map((period) => ({
+    const periods = timetables.flatMap((timetable) => timetable.schedule.flatMap((day) => day.periods.map((period) =>({
       teacher: typeof period.teacher === 'string' ? period.teacher : period.teacher?._id,
       className: display(timetable.class),
       day: day.day,

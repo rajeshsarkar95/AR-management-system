@@ -24,7 +24,7 @@ function cleanToken(value: unknown): string | null {
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  for (const storage of [window.localStorage, window.sessionStorage]) {
+  for (const storage of [window.localStorage, window.sessionStorage]){
     for (const key of TOKEN_KEYS) {
       const token = cleanToken(storage.getItem(key));
       if (token) return token;
@@ -65,6 +65,7 @@ export function getStoredRole(): string | null {
         continue;
       }
     }
+
     for (const key of TOKEN_KEYS){
       const token = cleanToken(storage.getItem(key));
       const payload = token?.split(".")[1];
@@ -85,6 +86,7 @@ export function getStoredRole(): string | null {
   }
   return null;
 }
+
 function responseMessage(body: unknown, status: number): string {
   if (typeof body === "object" && body !== null && "message" in body) {
     const message = (body as { message?: unknown }).message;
@@ -134,7 +136,6 @@ export async function apiRequestBlob(path: string): Promise<Blob>{
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   let response:Response;
-
   try {
     response = await fetch(`${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`, {
       headers,
@@ -143,17 +144,18 @@ export async function apiRequestBlob(path: string): Promise<Blob>{
   } catch {
     throw new ApiError("Cannot reach the school server. Check your connection and API URL.", 0);
   }
-  if (!response.ok) {
+
+  if (!response.ok){
     const text = await response.text();
     let body: unknown = null;
-    if (text) {
+    if (text){
       try {
         body = JSON.parse(text);
       } catch {
-        throw new ApiError("The server returned an invalid response.", response.status);
+        throw new ApiError("The server returned an invalid response.",response.status);
       }
     }
-    throw new ApiError(responseMessage(body, response.status), response.status);
+    throw new ApiError(responseMessage(body, response.status),response.status);
   }
   return response.blob();
 }
