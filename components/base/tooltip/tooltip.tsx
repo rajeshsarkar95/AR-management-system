@@ -43,10 +43,6 @@ export const Tooltip = ({
     onOpenChange,
     ...tooltipProps
 }: TooltipProps) => {
-    const isTopOrBottomLeft = ["top left", "top end", "bottom left", "bottom end"].includes(placement);
-    const isTopOrBottomRight = ["top right", "top start", "bottom right", "bottom start"].includes(placement);
-    // Set negative cross offset for left and right placement to visually balance the tooltip.
-    const calculatedCrossOffset = isTopOrBottomLeft ? -12 : isTopOrBottomRight ? 12 : 0;
     return (
         <AriaTooltipTrigger {...{ trigger, delay, closeDelay, isDisabled, isOpen, defaultOpen, onOpenChange }}>
             {children}
@@ -55,14 +51,13 @@ export const Tooltip = ({
                 {...tooltipProps}
                 offset={offset}
                 placement={placement}
-                crossOffset={crossOffset ?? calculatedCrossOffset}
+                crossOffset={crossOffset}
                 className={({isEntering, isExiting }) => cx(isEntering && "ease-out animate-in", isExiting && "ease-in animate-out")}
             >
                 {({ isEntering, isExiting }) => (
                     <div
                         className={cx(
-                            "z-50 flex max-w-xs origin-(--trigger-anchor-point) flex-col items-start gap-1 rounded-lg bg-primary-solid px-3 shadow-lg will-change-transform",
-                            description ? "py-3" : "py-2",
+                            "z-50 flex max-w-xs origin-(--trigger-anchor-point) flex-col items-start gap-1 rounded-lg bg-primary-solid px-3 py-2 shadow-lg will-change-transform",
 
                             isEntering &&
                                 "ease-out animate-in fade-in zoom-in-95 in-placement-left:slide-in-from-right-0.5 in-placement-right:slide-in-from-left-0.5 in-placement-top:slide-in-from-bottom-0.5 in-placement-bottom:slide-in-from-top-0.5",

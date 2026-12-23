@@ -53,7 +53,7 @@ export function RowActions({app,actions}:{app:Application;actions:ReturnType<typ
           </DropdownMenuItem>
           <DropdownMenuSeparator/>
           <DropdownMenuItem onSelect={() =>actions.remove(app)} className="text-destructive">
-            <Trash2 /> Delete
+            <Trash2/> Delete
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

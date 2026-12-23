@@ -25,7 +25,6 @@ export function Stepper({
 
   return (
     <>
-      {/* Mobile: step header + tappable segmented progress */}
       <div className="md:hidden">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div className="min-w-0">
@@ -49,7 +48,6 @@ export function Stepper({
             {percent}%
           </span>
         </div>
-
         <ol className="flex gap-1.5" aria-label="Admission form progress">
           {FORM_STEPS.map((s, i) => {
             const reachable = i <= furthest;
@@ -79,8 +77,6 @@ export function Stepper({
           })}
         </ol>
       </div>
-
-      {/* Desktop */}
       <ol className="hidden items-start md:flex" aria-label="Admission form progress">
         {FORM_STEPS.map((s, i) => {
           const done = i < current || (i < furthest && i !== current);
@@ -114,7 +110,6 @@ export function Stepper({
                 className="group relative z-10 flex flex-col items-center gap-2.5 rounded-xl px-2 outline-none disabled:cursor-not-allowed"
               >
                 <span className="relative flex size-10 items-center justify-center">
-                  {/* Halo that glides between steps */}
                   {active && (
                     <motion.span
                       layoutId={reduceMotion ? undefined : "stepper-active-halo"}

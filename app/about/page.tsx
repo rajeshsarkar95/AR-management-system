@@ -13,7 +13,7 @@ export default function AboutPage() {
   return (
     <>
       <Navbar />
-      <main id="main" className="pt-[9.5rem] xl:pt-[12.5rem]">
+      <main id="main" className="public-page">
         <About />
         <Why />
       </main>

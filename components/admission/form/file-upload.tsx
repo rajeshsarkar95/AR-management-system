@@ -9,8 +9,6 @@ import { pendingFiles } from "@/lib/admission/pending-files";
 import type { FileMeta } from "@/lib/admission/schema";
 import { cn } from "@/lib/utils";
 
-/** Downscale to a small JPEG data URL so the demo can persist photos in localStorage. */
-
 function toThumbnail(file: File, max = 320): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -34,7 +32,6 @@ function toThumbnail(file: File, max = 320): Promise<string> {
 
 interface FileUploadProps {
   id: string;
-  /** Form field name (photo, marksheet, ...). The picked File is sent to the API under this key after submit. */
   fieldKey: string;
   label: string;
   hint?: string;
@@ -42,7 +39,6 @@ interface FileUploadProps {
   value: FileMeta | null;
   onChange: (v: FileMeta | null) => void;
   error?: string;
-  /** Image-only field with a round preview (used for the student photograph). */
   variant?: "photo" | "document";
 }
 
@@ -95,7 +91,6 @@ export function FileUpload({ id, fieldKey, label, hint, required, value, onChang
       {value ? (
         <div className="flex items-center gap-3 rounded-xl border bg-card p-3">
           {variant === "photo" && fileSrc(value) ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img src={fileSrc(value)} alt="Student photograph preview" className="size-16 rounded-xl object-cover" />
           ) : (
             <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">

@@ -6,7 +6,6 @@ import { Switch as AriaSwitch } from "react-aria-components";
 import { cx } from "@/utils/cx";
 
 interface ToggleBaseProps {
-    /** Controls the track and knob dimensions, and how far the knob slides when selected. */
     size?: "sm" | "md";
     /** Renders the compact variant: an unpadded track with a bordered knob that overlaps its edges instead of sitting inside them. */
     slim?: boolean;
@@ -29,13 +28,13 @@ export const ToggleBase = ({ className, isHovered, isDisabled, isFocusVisible, i
                 root: "h-5 w-9 p-0.5",
                 switch: cx("size-4", isSelected && "translate-x-4"),
             },
-            md: {
+            md:{
                 root: "h-6 w-11 p-0.5",
                 switch: cx("size-5", isSelected && "translate-x-5"),
             },
         },
-        slim: {
-            sm: {
+        slim:{
+            sm:{
                 root: "h-4 w-8",
                 switch: cx("size-4", isSelected && "translate-x-4"),
             },

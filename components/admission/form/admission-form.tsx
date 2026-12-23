@@ -30,8 +30,7 @@ interface Draft {
   furthest: number;
 }
 
-
-export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create" | "edit"; applicationId?: string; defaults?: AdmissionFormValues }) {
+export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create" | "edit"; applicationId?: string; defaults?: AdmissionFormValues }){
   const router = useRouter();
   const { create, update } = useAdmissions();
   const [step, setStep] = React.useState(0);
@@ -124,7 +123,7 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
 
   async function next() {
     if (!(await validateCurrent())) return;
-    if (returnToReview) {
+    if (returnToReview){
       setReturnToReview(false);
       return move(LAST);
     }
@@ -170,7 +169,6 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
       }
       return;
     }
-
     setSubmitting(true);
     try {
       const isEdit = mode === "edit" && applicationId;
@@ -303,7 +301,6 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
           </div>
         </Card>
       </form>
-
       <ConfirmDialog
         open={discardOpen}
         onOpenChange={setDiscardOpen}

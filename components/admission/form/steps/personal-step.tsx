@@ -14,7 +14,7 @@ export function PersonalStep() {
     control,
     formState: { errors },
   } = useFormContext<AdmissionFormValues>();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0,10);
 
   return (
     <div className="space-y-8">
@@ -26,7 +26,6 @@ export function PersonalStep() {
           <SelectField name="gender" label="Gender" options={GENDERS} />
         </div>
       </fieldset>
-
       <fieldset className="min-w-0">
         <legend className={LEGEND}>Contact</legend>
         <div className="grid items-start gap-5 sm:grid-cols-2">
@@ -34,7 +33,6 @@ export function PersonalStep() {
           <TextField name="mobile" label="Parent/guardian mobile number" inputMode="numeric" maxLength={10} placeholder="10-digit number" hint="Indian mobile number starting with 6–9" />
         </div>
       </fieldset>
-
       <fieldset className="min-w-0">
         <legend className={LEGEND}>Photograph</legend>
         <Controller

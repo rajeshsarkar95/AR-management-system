@@ -18,6 +18,7 @@ export const DEFAULT_FILTERS: Filters = { q: "", status: "all", course: "all", s
 export function activeFilterCount(f: Filters){
   return (["status", "course", "session"] as const).filter((k) => f[k] !== "all").length + (f.from || f.to ? 1 : 0) + (f.q ? 1 : 0);
 }
+
 export function FilterBar({filters,onChange,onClear}:{
   filters: Filters;
   onChange: (patch: Partial<Filters>) => void; onClear: () => void

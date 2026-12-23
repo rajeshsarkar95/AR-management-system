@@ -9,11 +9,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/admissions" },
 };
 
-export default function AdmissionsPage() {
+export default function AdmissionsPage(){
   return (
     <>
       <Navbar />
-      <main id="main" className="pt-[9.5rem] xl:pt-[12.5rem]">
+      <main id="main" className="public-page">
         <Admissions />
       </main>
       <Footer />

@@ -14,7 +14,7 @@ export default function ContactPage(){
   return (
     <>
       <Navbar />
-      <main id="main" className="bg-warm pt-[9.5rem] xl:pt-[12.5rem]">
+      <main id="main" className="public-page bg-warm">
         <section className="mx-auto max-w-5xl px-5 py-16 sm:px-8">
           <p className="label text-[#7A5F28]">Contact us</p>
           <h1 className="mt-3 font-display text-5xl text-navy">We would be happy to hear from you</h1>

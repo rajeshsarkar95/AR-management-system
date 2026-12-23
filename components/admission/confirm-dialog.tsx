@@ -24,7 +24,6 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   destructive?: boolean;
   tone?: "default" | "success" | "destructive";
-  /** Show an optional remark box; its value is passed to onConfirm. */
   withRemark?: boolean;
   remarkLabel?: string;
   remarkRequired?: boolean;
@@ -49,7 +48,7 @@ export function ConfirmDialog({
   const Icon = resolvedTone === "success" ? CheckCircle2 : resolvedTone === "destructive" ? (title.toLowerCase().includes("reject") ? XCircle : AlertTriangle) : AlertTriangle;
   const blocked = Boolean(withRemark && remarkRequired && !remark.trim());
 
-  React.useEffect(() =>{
+  React.useEffect(() => {
     if (!open) setRemark("");
   }, [open]);
 

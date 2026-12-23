@@ -23,7 +23,7 @@ export function CourseStep() {
           <SelectField name="admissionType" label="Admission type" options={ADMISSION_TYPES} />
         </div>
       </fieldset>
-
+      
       <fieldset className="min-w-0">
         <legend className={LEGEND}>School class</legend>
         <div className="grid items-start gap-5 sm:grid-cols-2">

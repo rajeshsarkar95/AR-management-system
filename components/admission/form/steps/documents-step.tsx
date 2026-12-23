@@ -11,8 +11,7 @@ export function DocumentsStep() {
     formState: { errors },
   } = useFormContext<AdmissionFormValues>();
   const err = (k: keyof AdmissionFormValues) => (errors[k] as { message?: string } | undefined)?.message;
-
-  // Display only: how many required files have been chosen so far.
+  
   const course = useWatch({ control, name: "course" });
   const earlyEntry = ["Nursery", "LKG", "UKG"].includes(course);
   const requiredKeys = ["photo" as const, ...DOCUMENT_KEYS.filter((k) => DOCUMENT_META[k].required && !(earlyEntry && k === "marksheet"))];
@@ -43,7 +42,7 @@ export function DocumentsStep() {
             key={k}
             control={control}
             name={k}
-            render={({ field }) => (
+            render={({field})=>(
               <FileUpload
                 id={`doc-${k}`}
                 label={DOCUMENT_META[k].label}

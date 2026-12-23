@@ -80,7 +80,6 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
           </div>
         </div>
       </Section>
-
       <Section title="Parent details" icon={Users} onEdit={() => goTo(1)}>
         <Rows
           rows={[
@@ -92,7 +91,6 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
           ]}
         />
       </Section>
-
       <Section title="Academic details" icon={GraduationCap} onEdit={() => goTo(3)}>
         <Rows
           rows={[
@@ -104,7 +102,6 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
           ]}
         />
       </Section>
-
       <Section title={v.department === SCHOOL_DEPARTMENT ? "Class details" : "Course details"} icon={BookOpen} onEdit={() => goTo(2)}>
         <Rows
           rows={[
@@ -120,7 +117,6 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
           ]}
         />
       </Section>
-
       <Section title="Documents" icon={FileCheck2} onEdit={() => goTo(4)}>
         <ul className="grid gap-2 sm:grid-cols-2">
           {[{ k: "photo", label: "Student Photograph", required: true, file: v.photo }, ...DOCUMENT_KEYS.map((k) => ({ k, label: DOCUMENT_META[k].label, required: DOCUMENT_META[k].required && !(["Nursery", "LKG", "UKG"].includes(v.course) && k === "marksheet"), file: v[k] }))].map(({ k, label, required, file }) => (
@@ -136,7 +132,6 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
           ))}
         </ul>
       </Section>
-
       <div className={cn("rounded-2xl border bg-card p-4 shadow-sm sm:p-5", declErr && "border-destructive/60 bg-destructive/5")}>
         <Controller
           control={control}

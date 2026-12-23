@@ -11,6 +11,7 @@ import { AdmissionForm } from "./admission-form";
 import type {AdmissionFormValues } from "@/lib/admission/schema";
 // Mirrors the form layout (stepper card, then form card) so the page doesn't jump when it loads.
 
+
 function EditSkeleton(){
   return (
     <div role="status" aria-label="Loading application" className="space-y-6">
