@@ -14,7 +14,6 @@ import {
   courseByName,
   termsForCourse,
 } from "./constants";
-
 export const fileSchema = z.object({
   name: z.string().default(""),
   size: z.number().nonnegative().default(0),
@@ -22,9 +21,7 @@ export const fileSchema = z.object({
   url: z.string().optional(),
   dataUrl: z.string().optional(),
 });
-
 export type FileMeta = z.infer<typeof fileSchema>;
-
 const requiredFile = (message: string) =>
   z.preprocess(
     (value) => value === undefined ? null : value,
@@ -32,12 +29,10 @@ const requiredFile = (message: string) =>
       message,
     })
   );
-
 const optionalFile = z.preprocess(
   (value) => value === undefined ? null : value,
   fileSchema.nullable()
 );
-
 const requiredString = (label: string, min = 1, max = 120) =>
   z.preprocess(
     (value) => value ?? "",
@@ -46,7 +41,6 @@ const requiredString = (label: string, min = 1, max = 120) =>
       .min(min, `${label} is required`)
       .max(max, `${label} is too long`)
   );
-
 const phone = (label: string) =>
   z.preprocess(
     (value) => value ?? "",
@@ -55,8 +49,7 @@ const phone = (label: string) =>
       .min(1, `${label} is required`)
       .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number")
   );
-
-const personName = (label:string) =>
+const personName = (label:string)=>
   z.preprocess(
     (value) => value ?? "",
     z.string()
@@ -68,16 +61,14 @@ const personName = (label:string) =>
         `${label} can only contain letters`
       )
   );
-
 const requiredEnum = <T extends readonly [string, ...string[]]>(
   values: T,
   message: string
 ) =>
   z.preprocess(
     (value) => value ?? "",
-    z.enum(values, { message })
+    z.enum(values,{message})
   );
-
 const MIN_AGE = 3;
 const MAX_AGE = 60;
 function ageFrom(dob: string) {
@@ -93,7 +84,6 @@ function ageFrom(dob: string) {
   }
   return age;
 }
-
 const dobSchema = z.preprocess(
   (value) => value ?? "",
   z.string()
@@ -105,9 +95,7 @@ const dobSchema = z.preprocess(
     )
     .refine((value) => {
       const [year, month, day] = value.split("-").map(Number);
-
       const date = new Date(year, month - 1, day);
-
       return (
         date.getFullYear() === year &&
         date.getMonth() === month - 1 &&
@@ -135,17 +123,13 @@ const dobSchema = z.preprocess(
       "Date of birth cannot be in the future"
     )
 );
-
 export const personalSchema = z.object({
   fullName: personName("Full name"),
-
   dob: dobSchema,
-
   gender: requiredEnum(
     GENDERS,
     "Select a gender"
   ),
-
   email: z.preprocess(
     (value) => value ?? "",
     z.string()
@@ -153,7 +137,6 @@ export const personalSchema = z.object({
       .min(1, "Email is required")
       .email("Enter a valid email address")
   ),
-
   mobile: z
     .string()
     .trim()
@@ -162,21 +145,12 @@ export const personalSchema = z.object({
       /^[6-9]\d{9}$/,
       "Enter a valid 10-digit Indian mobile number"
     ),
-
   photo: requiredFile("Student photograph is required"),
 });
-
-
-
-
-
 export const parentSchema = z.object({
   fatherName: personName("Father's name"),
-
   motherName: personName("Mother's name"),
-
   guardianName: personName("Guardian name"),
-
   guardianMobile: phone("Guardian mobile number"),
 
   parentOccupation: requiredString(
@@ -186,9 +160,7 @@ export const parentSchema = z.object({
   ),
 });
 
-
 const thisYear = new Date().getFullYear();
-
 const optionalAcademicString = (max: number) =>
   z.preprocess(
     (value) => value ?? "",
@@ -208,7 +180,7 @@ export const academicSchema = z.object({
 });
 
 function validateAcademic(
-  value: {
+  value:{
     course?: string;
     previousSchool: string;
     qualification: string;
@@ -217,8 +189,8 @@ function validateAcademic(
     gradeType: string;
     score: string;
   },
-  ctx: z.RefinementCtx
-) {
+  ctx:z.RefinementCtx
+){
   if (["Nursery", "LKG", "UKG"].includes(value.course ?? "")) return;
 
   if (value.previousSchool.length < 3) {
@@ -240,9 +212,8 @@ function validateAcademic(
     ctx.addIssue({ code: "custom", path: ["score"], message: "Enter a valid score (maximum 2 decimals)" });
     return;
   }
-
   const score = Number(value.score);
-  if (value.gradeType === "Percentage" && (score < 33 || score > 100)) {
+  if (value.gradeType === "Percentage" && (score < 33 || score > 100)){
     ctx.addIssue({ code: "custom", path: ["score"], message: "Percentage must be between 33 and 100" });
   }
   if (value.gradeType === "CGPA" && (score < 3 || score > 10)) {
@@ -253,31 +224,26 @@ function validateAcademic(
 const academicStepSchema = z
   .object({ ...academicSchema.shape, course: z.string().optional() })
   .superRefine(validateAcademic);
-
 export const courseSchema = z
   .object({
     session: requiredEnum(
       ACADEMIC_SESSIONS,
       "Select an academic session"
     ),
-
     department: requiredEnum(
       DEPARTMENTS,
       "Select a department"
     ),
-
     course: requiredString(
       "Course",
       1,
       120
     ),
-
     term: requiredString(
       "Class/Semester",
       1,
       80
     ),
-
     admissionType: requiredEnum(
       ADMISSION_TYPES,
       "Select an admission type"
@@ -298,7 +264,6 @@ export const courseSchema = z
         message: "Course does not belong to this department",
       });
     }
-
     if (
       value.department === SCHOOL_DEPARTMENT &&
       value.course &&
@@ -322,29 +287,18 @@ export const courseSchema = z
       });
     }
   });
-
-/* =========================================
-   DOCUMENT INFORMATION
-========================================= */
-
 export const documentsSchema = z.object({
   photo: requiredFile("Student photograph is required"),
-
   marksheet: optionalFile,
-
   transferCertificate: optionalFile,
-
   migrationCertificate: optionalFile,
-
   identityProof: requiredFile("Identity proof is required"),
-
   addressProof: requiredFile("Address proof is required"),
 });
-
 function validateDocuments(
   value: { course?: string; marksheet: FileMeta | null },
   ctx: z.RefinementCtx
-) {
+){
   if (!["Nursery", "LKG", "UKG"].includes(value.course ?? "") && !value.marksheet) {
     ctx.addIssue({
       code: "custom",
@@ -353,15 +307,9 @@ function validateDocuments(
     });
   }
 }
-
 const documentsStepSchema = z
   .object({ ...documentsSchema.shape, course: z.string().optional() })
   .superRefine(validateDocuments);
-
-/* =========================================
-   DECLARATION
-========================================= */
-
 export const reviewSchema = z.object({
   declaration: z.preprocess(
     (value) => value ?? false,
@@ -370,12 +318,7 @@ export const reviewSchema = z.object({
       "You must accept the declaration to submit"
     )
   ),
-});
-
-/* =========================================
-   COMPLETE ADMISSION FORM
-========================================= */
-
+})
 export const admissionFormSchema = z
   .object({
     ...personalSchema.shape,
@@ -390,9 +333,6 @@ export const admissionFormSchema = z
     validateDocuments(value, ctx);
   });
 
-/* =========================================
-   TYPESCRIPT TYPES
-========================================= */
 
 export type AdmissionFormValues = {
   fullName: string;
@@ -425,8 +365,7 @@ export type AdmissionFormValues = {
   transferCertificate: FileMeta | null;
   migrationCertificate: FileMeta | null;
   identityProof: FileMeta | null;
-  addressProof: FileMeta | null;
-
+  addressProof: FileMeta | null
   declaration: boolean;
 };
 
@@ -523,6 +462,5 @@ export const FORM_STEPS = [
     schema: reviewSchema,
     fields: ["declaration"],
   },
-] as const;
-
+] as const
 export { COURSES };

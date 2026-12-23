@@ -34,9 +34,7 @@ export interface SchoolEvent {
 }
 
 export type EventFilter = "all" | EventCategory;
-
 export type DateRangeFilter = "upcoming" | "this-month" | "past" | "all";
-
 export interface NewEventInput extends Omit<SchoolEvent, "id"> {
   id?: string;
 }

@@ -4,9 +4,11 @@ export const site = {
   url: "https://www.arpublicschool.in",
   session: "2026–27",
   portalUrl: "/login",
-  logo: "",// e.g. "/images/logo.png" (square). Empty = monogram...
+  logo: "",
+  // e.g. "/images/logo.png" (square). Empty = monogram...
   // To use real photos: drop them in public/images and change the paths (and alt text) here
   // and in stages/facilities below. Remove "Illustration" wording once they are photos.
+
   images: {
     hero: { src: "/images/hero-building-new.jpeg", alt: "A.R. Public School building" },
     about: { src: "/images/school/classroom-activity.jpg", alt: "Students taking part in a classroom activity"},

@@ -1,5 +1,4 @@
 "use client";
-
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { FormProvider, useForm, type Resolver } from "react-hook-form";
@@ -35,16 +34,15 @@ interface Draft {
 export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create" | "edit"; applicationId?: string; defaults?: AdmissionFormValues }) {
   const router = useRouter();
   const { create, update } = useAdmissions();
-
   const [step, setStep] = React.useState(0);
   const [furthest, setFurthest] = React.useState(0);
   const [returnToReview, setReturnToReview] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [discardOpen, setDiscardOpen] = React.useState(false);
   const [hydrated, setHydrated] = React.useState(mode === "edit");
+
   const stepRef = React.useRef(0);
   stepRef.current = step;
-
   const resolver = React.useCallback<Resolver<AdmissionFormValues>>(
     (values, ctx, opts)=>{
       const schema = stepRef.current === LAST && mode === "create" ? admissionFormSchema : FORM_STEPS[stepRef.current].schema;
@@ -60,12 +58,12 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
     shouldUnregister: false,
   });
 
-  React.useEffect(() => {
+  React.useEffect(()=>{
     pendingFiles.clear(); 
     if (mode !== "create") return;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
-      if (raw) {
+      if (raw){
         const d = JSON.parse(raw) as Draft;
         const restored = { ...emptyFormValues, ...d.values, declaration: false };
         let lostFiles = false;
@@ -82,8 +80,6 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
     setHydrated(true);
   }, []);
 
-
-
   React.useEffect(() => {
     if (mode !== "create" || !hydrated) return;
     const sub = methods.watch((values) => {
@@ -95,7 +91,7 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
     return () => sub.unsubscribe();
   }, [methods, mode, hydrated, furthest]);
 
-  React.useEffect(() => {
+  React.useEffect(() =>{
     if (mode !== "create" || !hydrated) return;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
@@ -206,7 +202,6 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
       toast.error("Submission failed", { description: e instanceof Error ? e.message : "Please try again." });
     }
   }
-
   function discardDraft() {
     try {
       localStorage.removeItem(DRAFT_KEY);
@@ -219,7 +214,6 @@ export function AdmissionForm({ mode, applicationId, defaults }: { mode: "create
     setReturnToReview(false);
     toast.success("Draft cleared");
   }
-
   const current = FORM_STEPS[step];
   const body = [
     <PersonalStep key="p" />,

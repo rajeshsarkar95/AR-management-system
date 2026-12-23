@@ -12,7 +12,6 @@ export interface SaveResult {
   application: Application;
   failedUploads: string[];
 }
-
 interface AdmissionStore {
   applications: Application[];
   state: LoadState;
@@ -27,9 +26,7 @@ interface AdmissionStore {
 }
 
 const AdmissionContext = React.createContext<AdmissionStore | null>(null);
-
 const byDateDesc = (a: Application, b: Application) => b.applicationDate.localeCompare(a.applicationDate);
-
 export function AdmissionProvider({ children }: { children: React.ReactNode }) {
   const [applications, setApplications] = React.useState<Application[]>([]);
   const [state, setState] = React.useState<LoadState>("loading");
@@ -105,7 +102,6 @@ export function AdmissionProvider({ children }: { children: React.ReactNode }) {
 
   return <AdmissionContext.Provider value={value}>{children}</AdmissionContext.Provider>;
 }
-
 export function useAdmissions() {
   const ctx = React.useContext(AdmissionContext);
   if (!ctx) throw new Error("useAdmissions must be used inside <AdmissionProvider>");

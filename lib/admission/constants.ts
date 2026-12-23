@@ -13,6 +13,7 @@ export const CURRENT_SESSION = "2026-27";
 
 export const GENDERS = ["Male", "Female", "Other"] as const;
 export const ADMISSION_TYPES = ["Regular", "Lateral Entry", "Transfer", "Management Quota", "Scholarship"] as const;
+
 export const SCHOOL_CLASSES = [
   "Nursery",
   "LKG",
@@ -27,8 +28,8 @@ export const QUALIFICATIONS = [
   "Bachelor's Degree",
   "Master's Degree",
 ] as const;
-export const GRADE_TYPES = ["Percentage", "CGPA"] as const;
 
+export const GRADE_TYPES = ["Percentage", "CGPA"] as const;
 export interface CourseDef {
   name: string;
   code: string;

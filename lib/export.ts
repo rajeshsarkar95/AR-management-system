@@ -37,7 +37,7 @@ export async function exportSingleCardToPdf(
   frontEl: HTMLElement,
   filename: string,
   backEl?: HTMLElement | null
-) {
+){
   const CARD_W_IN = 3.375;
   const CARD_H_IN = 2.125;
   const pdf = new jsPDF({

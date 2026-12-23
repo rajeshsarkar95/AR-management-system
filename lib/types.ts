@@ -1,16 +1,15 @@
 export type TemplateId = "modern" | "classic" | "compact";
-
 export type CodeType = "qr" | "barcode" | "none";
 
 export interface SchoolInfo {
   name: string;
   tagline: string;
-  address: string;
-  phone: string;
-  website: string;
-  sessionLabel: string; 
-  logoUrl?: string;
-  signatureLabel: string; 
+  address:string;
+  phone:string;
+  website:string;
+  sessionLabel:string; 
+  logoUrl?:string;
+  signatureLabel:string; 
 }
 
 export interface Student {
@@ -31,7 +30,7 @@ export interface Student {
   photoPublicId?: string;
 }
 
-export const emptyStudent = (): Student => ({
+export const emptyStudent = ():Student =>({
   id: crypto.randomUUID(),
   name: "",
   studentId: "",
@@ -59,7 +58,8 @@ export const defaultSchoolInfo: SchoolInfo = {
   signatureLabel: "Principal",
 };
 
-export const CSV_FIELD_MAP: Record<string, keyof Student> = {
+
+export const CSV_FIELD_MAP: Record<string, keyof Student> ={
   name: "name",
   "student name": "name",
   studentid: "studentId",

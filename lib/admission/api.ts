@@ -249,9 +249,7 @@ export const admissionApi = {
     file: File
   ) {
     const fd = new FormData();
-
     fd.append("file", file);
-
     return request<{ data: Application }>(
       `/${encodeURIComponent(id)}/documents/${encodeURIComponent(key)}`,
       {

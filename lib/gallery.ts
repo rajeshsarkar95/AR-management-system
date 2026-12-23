@@ -13,7 +13,6 @@ export type GalleryPhoto = {
   category: GalleryCategory;
   shape: "wide" | "regular" | "portrait";
 };
-
 export const galleryCategoryOrder: readonly GalleryCategory[] = [
   "Classrooms",
   "Activities",
@@ -21,7 +20,6 @@ export const galleryCategoryOrder: readonly GalleryCategory[] = [
   "Assembly",
   "Campus",
 ];
-
 export const galleryPhotos:readonly GalleryPhoto[] = [
   {
     id: "classroom-activity",

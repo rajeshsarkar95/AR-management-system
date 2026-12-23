@@ -16,6 +16,7 @@ export function Stepper({
   furthest: number;
   onSelect: (i: number) => void;
 }){
+
   const reduceMotion = useReducedMotion();
   const total = FORM_STEPS.length;
   const step = FORM_STEPS[current];

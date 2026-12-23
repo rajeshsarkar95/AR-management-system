@@ -9,7 +9,6 @@ import { PageHeader } from "@/components/admission/page-header";
 import { useAdmissions } from "@/lib/admission/store";
 import { AdmissionForm } from "./admission-form";
 import type {AdmissionFormValues } from "@/lib/admission/schema";
-
 // Mirrors the form layout (stepper card, then form card) so the page doesn't jump when it loads.
 
 function EditSkeleton(){
