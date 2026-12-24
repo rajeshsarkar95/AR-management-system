@@ -24,7 +24,6 @@ export default function DesktopNavigation({ openMenu, active, onOpen, onHover }:
           const text = `whitespace-nowrap text-[13.5px] font-medium tracking-[0.01em] transition-colors hover:text-white ${
             current || expanded ? "text-white" : "text-white/80"
           }`;
-
           return (
             <li
               key={item.label}
@@ -57,7 +56,7 @@ export default function DesktopNavigation({ openMenu, active, onOpen, onHover }:
                     />
                   </button>
                 )}
-                <span aria-hidden className={line} />
+                <span aria-hidden className={line}/>
               </div>
               {/* Follows its toggle in the DOM, so Tab moves straight into the panel. */}
               <AnimatePresence>

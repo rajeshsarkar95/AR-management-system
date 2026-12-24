@@ -2,6 +2,7 @@ import { Mail, Phone } from "lucide-react";
 import { school } from "./header-data";
 
 export default function AnnouncementBar() {
+
   const { phone, email, session, admissions } = school;
   const link = "inline-flex h-10 items-center gap-2 text-white/75 transition-colors hover:text-white";
 
@@ -16,7 +17,6 @@ export default function AnnouncementBar() {
             <span className="font-semibold text-[#E2CB9B]">{session}</span>
           </span>
         </a>
-
         {(phone || email) && (
           <address className="hidden items-center gap-5 not-italic lg:flex">
             {phone && (

@@ -29,7 +29,6 @@ export default function MegaMenu({ id, group, onNavigate }: Props) {
             <span className="sr-only"> overview</span>
           </a>
         </div>
-
         <ul className="grid grid-flow-col grid-cols-2 grid-rows-3 content-start gap-x-8 gap-y-1">
           {group.links?.map((l) => (
             <li key={l.label}>

@@ -12,7 +12,7 @@ interface Props {
   onRemove: (id: string) => void;
 }
 
-export function RosterList({ students, selectedId, onSelect, onAdd, onRemove }: Props) {
+export function RosterList({students,selectedId,onSelect,onAdd,onRemove }:Props){
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 px-1 pb-3">

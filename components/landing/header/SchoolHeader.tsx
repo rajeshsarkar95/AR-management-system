@@ -15,7 +15,7 @@ const display = Cormorant_Garamond({
 });
 const body = Manrope({ subsets: ["latin"], variable: "--font-header-body" });
 
-export default function SchoolHeader() {
+export default function SchoolHeader(){
   const [scrolled, setScrolled] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -23,12 +23,11 @@ export default function SchoolHeader() {
   const header = useRef<HTMLElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const open = useCallback((label: string | null) => {
+  const open = useCallback((label: string | null)=>{
     clearTimeout(timer.current);
     setOpenMenu(label);
   }, []);
 
-  /* A short delay stops menus flickering as the pointer crosses the bar. */
   const hover = useCallback((label: string | null) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setOpenMenu(label), label ? 90 : 220);
@@ -38,7 +37,7 @@ export default function SchoolHeader() {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  /* Scroll state and the indicator for the section or route being viewed. */
+
   useEffect(() => {
     let frame = 0;
     const update = () => {

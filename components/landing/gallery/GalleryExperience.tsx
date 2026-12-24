@@ -29,6 +29,7 @@ const filterButton =
 const lightboxButton =
   "inline-flex min-h-12 items-center justify-center gap-2 border border-white/35 px-4 text-sm font-semibold text-white hover:border-[#E5CB91] hover:text-[#E5CB91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#E5CB91] motion-reduce:transition-none";
 
+
 export default function GalleryExperience() {
   const [category, setCategory] = useState<GalleryCategory | "All">("All");
   const [visibleCount, setVisibleCount] = useState(pageSize);
@@ -49,12 +50,12 @@ export default function GalleryExperience() {
   const visiblePhotos = filteredPhotos.slice(0, visibleCount);
   const activePhoto = filteredPhotos[activeIndex];
 
-  useEffect(() => {
+  useEffect(()=>{
     if (!viewerOpen) return;
     const root = document.documentElement;
     const previousOverflow = root.style.overflow;
     root.style.overflow = "hidden";
-    return () => {
+    return ()=>{
       root.style.overflow = previousOverflow;
     };
   }, [viewerOpen]);

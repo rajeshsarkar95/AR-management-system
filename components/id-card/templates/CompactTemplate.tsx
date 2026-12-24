@@ -9,12 +9,11 @@ interface Props {
   side: "front" | "back";
   codeType: CodeType;
 }
-
 export const CompactTemplate = forwardRef<HTMLDivElement, Props>(function CompactTemplate(
   { student, school, side, codeType },
   ref
 ) {
-  if (side === "back") {
+  if (side === "back"){
     return (
       <CardShell forwardedRef={ref} className="bg-compact-paper font-mono">
         <div className="flex h-full flex-col justify-between p-2.5">
@@ -34,7 +33,6 @@ export const CompactTemplate = forwardRef<HTMLDivElement, Props>(function Compac
       </CardShell>
     );
   }
-
   return (
     <CardShell forwardedRef={ref} className="bg-white">
       <div className="flex h-full">

@@ -5,8 +5,7 @@ import { Mail, Phone, Plus, X } from "lucide-react";
 import AdmissionButton from "./AdmissionButton";
 import { menu, otherLinks, school } from "./header-data";
 
-type Props = { active: string; onClose: () => void };
-
+type Props = { active: string; onClose: () => void};
 const ease = [0.22, 1, 0.36, 1] as const;
 
 export default function MobileNavigation({ active, onClose }: Props) {

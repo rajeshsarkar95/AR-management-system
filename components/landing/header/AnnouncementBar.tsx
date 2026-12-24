@@ -16,7 +16,6 @@ export default function AnnouncementBar() {
             <span className="font-semibold text-[#E2CB9B]">{session}</span>
           </span>
         </a>
-
         {(phone || email) && (
           <address className="hidden items-center gap-5 not-italic lg:flex">
             {phone && (

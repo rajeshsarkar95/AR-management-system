@@ -47,7 +47,7 @@ export const emptyStudent = ():Student =>({
   photoUrl: undefined,
 });
 
-export const defaultSchoolInfo: SchoolInfo = {
+export const defaultSchoolInfo:SchoolInfo = {
   name: "A.R. Public School",
   tagline: "Learning Today, Leading Tomorrow",
   address: "14 Meridian Road, Meerut, Uttar Pradesh",
@@ -57,7 +57,6 @@ export const defaultSchoolInfo: SchoolInfo = {
   logoUrl: "/images/school-logo.jpeg",
   signatureLabel: "Principal",
 };
-
 
 export const CSV_FIELD_MAP: Record<string, keyof Student> ={
   name: "name",

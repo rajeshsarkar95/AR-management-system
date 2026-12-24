@@ -25,6 +25,7 @@ type NavItem = {
   iconBg?: string
   children?: { href: string; label: string; premium?: boolean }[]
 }
+
 const NAV: { label: string; items: NavItem[] }[] = [
   {
     label: 'MAIN', items: [
@@ -54,19 +55,19 @@ const NAV: { label: string; items: NavItem[] }[] = [
       {
         href: '/students-menu', icon: Users, label: 'Students', iconBg: '#2563eb',
         children:[
-          { href: '/students-menu', label: 'Student Overview' },
+          { href: '/students-menu', label: 'Student Overview'},
           { href: '/students/register', label: 'Student Registration'},
-          { href: '/students', label: 'Student Profiles' },
-          { href: '/admission', label: 'Admission Management' },
-          { href: '/id-cards', label: 'ID Card Generation' },
-          { href: '/students/documents', label: 'Documents Management' },
-          { href: '/studentprom', label: 'Student Promotion' },
-          { href: '/students/transfer', label: 'Transfer Management' },
-          { href: '/students/attendance-history', label: 'Attendance History' },
-          { href: '/students/academic-records', label: 'Academic Records' },
-          { href: '/students/performance', label: 'Performance Tracking' },
-          { href: '/students/disciplinary', label: 'Disciplinary Records' },
-          { href: '/students/leaving-certificate', label: 'Leaving Certificate' },
+          { href: '/students', label: 'Student Profiles'},
+          { href: '/admission', label: 'Admission Management'},
+          { href: '/id-cards', label: 'ID Card Generation'},
+          { href: '/students/documents', label: 'Documents Management'},
+          { href: '/studentprom', label: 'Student Promotion'},
+          { href: '/students/transfer', label: 'Transfer Management'},
+          { href: '/students/attendance-history', label: 'Attendance History'},
+          { href: '/students/academic-records', label: 'Academic Records'},
+          { href: '/students/performance', label: 'Performance Tracking'},
+          { href: '/students/disciplinary', label: 'Disciplinary Records'},
+          { href: '/students/leaving-certificate', label: 'Leaving Certificate'},
           { href: '/students/search', label: 'Search & Filtering' },
         ]
       },
@@ -215,13 +216,15 @@ function PremiumBadge() {
 function NewBadge() {
   return <span className="nav-new-badge">NEW</span>
 }
-export default function Sidebar() {
+
+export default function Sidebar(){
   const path = usePathname()
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({})
   const [studentBadge, setStudentBadge] = useState('…')
   const [accountRole,setAccountRole] = useState<string | null>(null)
+
   useEffect(() => {
-    if (getStoredRole() === 'teacher') {
+    if (getStoredRole() === 'teacher'){
       setStudentBadge('')
       return
     }
@@ -229,8 +232,10 @@ export default function Sidebar() {
       .then(({ data }) => { if (typeof data?.total === 'number') setStudentBadge(String(data.total)) })
       .catch(() => setStudentBadge('!'))
   }, [])
+
   useEffect(() => { setAccountRole(getStoredRole()) }, [])
-  useEffect(() => {
+
+  useEffect(()=>{
     const toOpen: Record<string, boolean> = {}
     NAV.forEach(section => {
       section.items.forEach(item => {
@@ -239,6 +244,7 @@ export default function Sidebar() {
         }
       })
     })
+
     if (Object.keys(toOpen).length) {
       setOpenSections(prev => ({ ...prev, ...toOpen }))
     }

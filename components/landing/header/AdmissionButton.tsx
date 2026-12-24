@@ -2,7 +2,6 @@ import { ArrowRight } from "lucide-react";
 import { school } from "./header-data";
 
 type Props = { className?: string; onClick?: () => void };
-
 export default function AdmissionButton({ className = "", onClick }: Props) {
   return (
     <a

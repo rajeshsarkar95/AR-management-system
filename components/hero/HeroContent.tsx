@@ -16,18 +16,15 @@ export default function HeroContent() {
           <span className="inline-block">Academic Session {site.session}</span>
         </span>
       </p>
-
       <h1
         id="hero-title"
         className={`mt-4 font-[family-name:var(--font-header-display)] text-[clamp(2.5rem,10.5vw,3.75rem)] font-medium leading-[1.02] tracking-[-0.015em] text-balance lg:text-[clamp(2.75rem,min(4.8vw,8svh),4.75rem)] ${styles.settle}`}
       >
         Where <em className="text-[#D9BD85]">Knowledge</em> Meets <em className="text-[#D9BD85]">Character,</em> And Dreams Become Reality.
       </h1>
-
       <p className={`mt-5 max-w-[32rem] text-[15px] leading-[1.65] text-white/85 sm:text-[16px] ${styles.rise}`} style={{ animationDelay: "0.15s" }}>
         At {site.name}, we nurture curious minds, build strong values, and empower every student with the knowledge, confidence, and skills to shape a brighter tomorrow.
       </p>
-
       <div className={`mt-6 flex flex-col gap-3 sm:flex-row sm:gap-4 ${styles.rise}`} style={{ animationDelay: "0.28s" }}>
         <a href="/admissions" className={`${button} bg-[#C6A66B] text-[#102747] hover:bg-[#E2CB9B]`}>
           Apply for Admission

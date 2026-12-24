@@ -1,5 +1,4 @@
 "use client";
-
 import type { ReactNode } from "react";
 import type { SwitchProps as AriaSwitchProps } from "react-aria-components";
 import { Switch as AriaSwitch } from "react-aria-components";
@@ -68,12 +67,10 @@ export const ToggleBase = ({ className, isHovered, isDisabled, isFocusVisible, i
                 }}
                 className={cx(
                     "rounded-full bg-fg-white shadow-sm",
-
                     slim && "shadow-xs",
                     slim && "border border-toggle-border",
                     slim && isSelected && "border-toggle-slim-border_pressed",
                     slim && isSelected && isHovered && "border-toggle-slim-border_pressed-hover",
-
                     classes.switch,
                 )}
             />
