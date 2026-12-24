@@ -1,7 +1,12 @@
 import type {Metadata} from 'next'
 import { Suspense } from 'react'
+import Script from 'next/script'
 import './globals.css'
 import PremiumLoadingBar from '@/components/PremiumLoadingBar'
+
+const googleSiteVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+const gaId = process.env.NEXT_PUBLIC_GA_ID
+const gtmId = process.env.NEXT_PUBLIC_GTM_ID
 
 export const metadata:Metadata = {
   metadataBase: new URL('https://www.arpublicschool.in'),
@@ -41,12 +46,33 @@ export const metadata:Metadata = {
     icon: '/images/ARPS_Public_School_logo.svg',
     shortcut: '/images/ARPS_Public_School_logo.svg',
   },
+  ...(googleSiteVerification ? { verification: { google: googleSiteVerification } } : {}),
 }
 
 export default function RootLayout({children}:{children:React.ReactNode}){
   return (
     <html lang="en">
       <body>
+        {gtmId && (
+          <Script id="google-tag-manager" strategy="afterInteractive">{`
+            (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+            new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+            j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+            'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+            })(window,document,'script','dataLayer','${gtmId}');
+          `}</Script>
+        )}
+        {gaId && (
+          <>
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
+            <Script id="google-analytics" strategy="afterInteractive">{`
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', '${gaId}');
+            `}</Script>
+          </>
+        )}
         <a
           href="#main"
           className="fixed left-3 top-3 z-[100] -translate-y-20 rounded-md bg-white px-4 py-3 text-sm font-bold text-[#102747] shadow-lg transition-transform focus:translate-y-0"

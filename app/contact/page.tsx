@@ -1,14 +1,14 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import { MapPin, Phone } from "lucide-react";
 import { site } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Contact A.R. Public School for admissions and general enquiries.",
-  alternates: { canonical: "/contact" },
-};
+export const metadata = publicPageMetadata({
+  title: "Contact A.R. Public School | Pilibhit",
+  description: "Contact A.R. Public School in Bhikaripur, Pilibhit for school and admission enquiries.",
+  path: "/contact",
+});
 
 export default function ContactPage(){
   return (
