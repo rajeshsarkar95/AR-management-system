@@ -4,7 +4,9 @@ import Script from 'next/script'
 import './globals.css'
 import PremiumLoadingBar from '@/components/PremiumLoadingBar'
 
-const googleSiteVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+const googleSiteVerification =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+  'DXXoQzH7Lh1hiUOuL5igqUwL4vs08JVks9mdLpmC3ls'
 const gaId = process.env.NEXT_PUBLIC_GA_ID
 const gtmId = process.env.NEXT_PUBLIC_GTM_ID
 
