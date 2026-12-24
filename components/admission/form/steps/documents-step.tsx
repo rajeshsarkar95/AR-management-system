@@ -5,17 +5,17 @@ import { DOCUMENT_KEYS, DOCUMENT_META } from "@/lib/admission/constants";
 import type { AdmissionFormValues } from "@/lib/admission/schema";
 import { FileUpload } from "../file-upload";
 
-export function DocumentsStep() {
+export function DocumentsStep(){
   const {
     control,
     formState: { errors },
   } = useFormContext<AdmissionFormValues>();
   const err = (k: keyof AdmissionFormValues) => (errors[k] as { message?: string } | undefined)?.message;
-  
+
   const course = useWatch({ control, name: "course" });
   const earlyEntry = ["Nursery", "LKG", "UKG"].includes(course);
   const requiredKeys = ["photo" as const, ...DOCUMENT_KEYS.filter((k) => DOCUMENT_META[k].required && !(earlyEntry && k === "marksheet"))];
-  const requiredValues = useWatch({ control, name: requiredKeys });
+  const requiredValues = useWatch({ control, name: requiredKeys});
   const added = requiredValues.filter(Boolean).length;
 
   return (

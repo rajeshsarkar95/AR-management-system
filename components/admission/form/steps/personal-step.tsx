@@ -9,13 +9,13 @@ import { Field, SelectField, TextField } from "../fields";
 
 const LEGEND = "mb-4 w-full border-b pb-2 text-sm font-semibold text-foreground";
 
-export function PersonalStep() {
+export function PersonalStep(){
   const {
     control,
-    formState: { errors },
+    formState: {errors},
   } = useFormContext<AdmissionFormValues>();
   const today = new Date().toISOString().slice(0,10);
-
+  
   return (
     <div className="space-y-8">
       <fieldset className="min-w-0">

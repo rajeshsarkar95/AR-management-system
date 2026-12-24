@@ -9,6 +9,7 @@ import { fileSrc } from "@/lib/admission/api";
 import { formatDate, formatFileSize, formatScore } from "@/lib/admission/format";
 import type { AdmissionFormValues } from "@/lib/admission/schema";
 import { StudentAvatar } from "@/components/admission/student-avatar";
+
 import { cn } from "@/lib/utils";
 
 function Section({
@@ -66,7 +67,7 @@ export function ReviewStep({ goTo }: { goTo: (step: number) => void }) {
     <div className="space-y-4">
       <Section title="Personal details" icon={User} onEdit={() => goTo(0)}>
         <div className="flex flex-col gap-5 sm:flex-row">
-          <StudentAvatar name={v.fullName || "Student"} src={fileSrc(v.photo)} className="size-20 shrink-0 rounded-xl text-xl [&>*]:rounded-xl" />
+          <StudentAvatar name={v.fullName || "Student"} src={fileSrc(v.photo)} className="size-20 shrink-0 rounded-xl text-xl [&>*]:rounded-xl"/>
           <div className="min-w-0 flex-1">
             <Rows
               rows={[

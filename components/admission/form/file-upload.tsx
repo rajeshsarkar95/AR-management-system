@@ -9,11 +9,11 @@ import { pendingFiles } from "@/lib/admission/pending-files";
 import type { FileMeta } from "@/lib/admission/schema";
 import { cn } from "@/lib/utils";
 
-function toThumbnail(file: File, max = 320): Promise<string> {
-  return new Promise((resolve, reject) => {
+function toThumbnail(file: File, max = 320): Promise<string>{
+  return new Promise((resolve, reject)=>{
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => {
+    img.onload = ()=>{
       const scale = Math.min(1, max / Math.max(img.width, img.height));
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.width * scale);
@@ -44,13 +44,13 @@ interface FileUploadProps {
 
 export function FileUpload({ id, fieldKey, label, hint, required, value, onChange, error, variant = "document" }: FileUploadProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const [localError, setLocalError] = React.useState<string | null>(null);
+  const [localError, setLocalError] = React.useState<string | null>(null)
   const [dragging, setDragging] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const accepted = variant === "photo" ? ACCEPTED_IMAGE_TYPES : ACCEPTED_DOC_TYPES;
   const acceptLabel = variant === "photo" ? "JPG, PNG or WebP" : "PDF, JPG or PNG";
 
-  async function handle(file?: File) {
+  async function handle(file?:File){
     if (!file) return;
     setLocalError(null);
     if (!accepted.includes(file.type)) return setLocalError(`Unsupported file type. Use ${acceptLabel}.`);
@@ -69,7 +69,6 @@ export function FileUpload({ id, fieldKey, label, hint, required, value, onChang
     }
   }
   const shownError = localError || error;
-
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -77,7 +76,6 @@ export function FileUpload({ id, fieldKey, label, hint, required, value, onChang
           {label} {required ? <span className="text-destructive">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}
         </label>
       </div>
-
       <input
         ref={inputRef}
         id={id}
@@ -87,7 +85,6 @@ export function FileUpload({ id, fieldKey, label, hint, required, value, onChang
         onChange={(e) => handle(e.target.files?.[0])}
         data-testid={id}
       />
-
       {value ? (
         <div className="flex items-center gap-3 rounded-xl border bg-card p-3">
           {variant === "photo" && fileSrc(value) ? (
@@ -116,7 +113,7 @@ export function FileUpload({ id, fieldKey, label, hint, required, value, onChang
               setLocalError(null);
             }}
           >
-            <Trash2 />
+            <Trash2/>
           </Button>
         </div>
       ) : (

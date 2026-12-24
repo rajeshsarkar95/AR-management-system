@@ -21,7 +21,6 @@ export function ParentStep() {
           <TextField name="parentOccupation" label="Parent occupation" placeholder="e.g. Business owner" className="sm:col-span-2" />
         </div>
       </fieldset>
-
       <fieldset className="min-w-0">
         <legend className={LEGEND}>Guardian</legend>
         <div className="grid items-start gap-5 sm:grid-cols-2">
