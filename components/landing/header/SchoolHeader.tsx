@@ -122,11 +122,11 @@ export default function SchoolHeader(){
               scrolled ? "h-0 opacity-0" : "h-20 opacity-100 md:h-24 xl:h-28"
             }`}
           >
-            <div className="mx-auto flex h-full max-w-[120rem] items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6 xl:px-8">
-              <a href={school.home} onClick={() => open(null)} aria-label={`${school.name}, home`} className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <div className="mx-auto flex h-full max-w-[120rem] items-center justify-between gap-2 px-3 sm:gap-6 sm:px-6 xl:px-8">
+              <a href={school.home} onClick={() => open(null)} aria-label={`${school.name}, home`} className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden sm:flex-none sm:gap-3">
                 <Emblem />
                 <span className="min-w-0">
-                  <span className="block whitespace-nowrap font-[family-name:var(--font-header-display)] text-[0.95rem] font-semibold uppercase leading-none tracking-[0.04em] text-[#E2CB9B] sm:text-lg xl:text-4xl">
+                  <span className="block truncate font-[family-name:var(--font-header-display)] text-[0.95rem] font-semibold uppercase leading-none tracking-[0.04em] text-[#E2CB9B] sm:text-lg xl:text-4xl">
                     {school.name}
                   </span>
                   <span className="mt-1 hidden text-[10px] leading-relaxed text-white/75 sm:block sm:text-xs xl:text-sm">
@@ -214,7 +214,7 @@ export default function SchoolHeader(){
                 aria-expanded={drawer}
                 aria-controls={drawer ? "mobile-menu" : undefined}
                 aria-label="Open menu"
-                className="group -mr-2 grid h-11 w-11 shrink-0 place-items-center xl:hidden"
+                className="group grid h-11 w-11 shrink-0 place-items-center xl:hidden"
               >
                 <span aria-hidden className="flex w-6 flex-col items-end gap-[6px]">
                   <span className="h-px w-6 bg-white" />

@@ -1,4 +1,4 @@
-import type {Metadata} from 'next'
+import type {Metadata, Viewport} from 'next'
 import { Suspense } from 'react'
 import Script from 'next/script'
 import './globals.css'
@@ -51,9 +51,13 @@ export const metadata:Metadata = {
   ...(googleSiteVerification ? { verification: { google: googleSiteVerification } } : {}),
 }
 
+export const viewport: Viewport = {
+  themeColor: '#192e49',
+}
+
 export default function RootLayout({children}:{children:React.ReactNode}){
   return (
-    <html lang="en">
+    <html lang="en-IN" data-scroll-behavior="smooth">
       <body>
         {gtmId && (
           <Script id="google-tag-manager" strategy="afterInteractive">{`
@@ -84,6 +88,26 @@ export default function RootLayout({children}:{children:React.ReactNode}){
         <Suspense fallback={null}>
           <PremiumLoadingBar />
         </Suspense>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "School",
+              name: "A.R. Public School",
+              url: "https://www.arpublicschool.in",
+              telephone: "+91 98378 45842",
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: "Village & Post Bhikaripur, Block & Tahsil Amaira",
+                addressLocality: "Pilibhit",
+                addressRegion: "Uttar Pradesh",
+                postalCode: "262001",
+                addressCountry: "IN",
+              },
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
         {children}
       </body>
     </html>
