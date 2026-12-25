@@ -17,7 +17,6 @@
 }
 
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; overflow-x: clip; }
-
 .wrap { width: 100%; max-width: 120rem; margin-inline: auto; padding-inline: 1rem; min-width: 0; }
 @media (min-width: 768px) { .wrap { padding-inline: 2rem; } }
 .public-page { padding-top: 9.5rem; min-width: 0; }
@@ -393,7 +392,6 @@ h1, h2, h3, h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
   border: 1px solid var(--border);
   overflow: hidden;
 }
-
 .card-header {
   padding: 20px 24px;
   border-bottom: 1px solid var(--border);
@@ -401,12 +399,9 @@ h1, h2, h3, h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
   align-items: center;
   justify-content: space-between;
 }
-
 .card-header h3 { font-size: 16px; color: var(--text); }
-.card-body { padding: 24px; }
-
-.table-wrap { overflow-x: auto; }
-
+.card-body { padding: 24px;}
+.table-wrap { overflow-x: auto;}
 .student-workspace .card {
   border-color: #e2e8f0;
   border-radius: 16px;

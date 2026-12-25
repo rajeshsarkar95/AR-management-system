@@ -6,7 +6,7 @@ export default function Loading() {
       role="status"
       aria-label="Loading A.R. Public School"
       className="fixed inset-0 z-[110] grid place-items-center bg-[#FAF8F3]"
-    >
+      >
       <div className="flex flex-col items-center">
         <div className="relative">
           <div className="absolute inset-0 animate-ping rounded-full border border-[#C6A66B]/50" />
