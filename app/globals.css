@@ -309,7 +309,6 @@ h1, h2, h3, h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
   transition: all 0.2s;
 }
 .topbar-btn:hover { background: var(--bg); color: var(--primary); }
-
 .notif-dot {
   position: relative;
 }
@@ -437,12 +436,10 @@ h1, h2, h3, h4 { font-family: 'Syne', sans-serif; font-weight: 700; }
   border-radius: 18px;
   box-shadow: 0 24px 80px rgba(15, 23, 42, 0.2);
 }
-
 table {
   width: 100%;
   border-collapse: collapse;
 }
-
 thead th {
   background: var(--bg);
   padding: 11px 16px;
@@ -454,12 +451,10 @@ thead th {
   color: var(--text-muted);
   border-bottom: 1px solid var(--border);
 }
-
 tbody tr {
   border-bottom: 1px solid var(--border);
   transition: background 0.15s;
 }
-
 tbody tr:hover { background: #f8fafc; }
 tbody tr:last-child { border-bottom: none; }
 
@@ -973,7 +968,6 @@ select.form-control { cursor: pointer; }
 
 .login-logo h1 { font-size: 22px; color: var(--primary-dark); margin-bottom: 4px; }
 .login-logo p { font-size: 13px; color: var(--text-muted); font-family: 'Plus Jakarta Sans', sans-serif; }
-
 
 .chart-placeholder {
   height: 200px;
