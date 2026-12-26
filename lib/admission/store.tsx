@@ -12,6 +12,7 @@ export interface SaveResult {
   application: Application;
   failedUploads: string[];
 }
+
 interface AdmissionStore {
   applications: Application[];
   state: LoadState;
@@ -20,14 +21,14 @@ interface AdmissionStore {
   getById: (id: string) => Application | undefined;
   create: (values: AdmissionFormValues) => Promise<SaveResult>;
   update: (id: string, values: AdmissionFormValues) => Promise<SaveResult>;
-  setStatus: (id: string, status: AdmissionStatus, remark?: string) => Promise<Application>;
+  setStatus: (id: string, status: AdmissionStatus, remark?: string)=> Promise<Application>;
   remove: (id: string) => Promise<void>;
   restore: (app: Application) => Promise<void>;
 }
 
 const AdmissionContext = React.createContext<AdmissionStore | null>(null);
 const byDateDesc = (a: Application, b: Application) => b.applicationDate.localeCompare(a.applicationDate);
-export function AdmissionProvider({ children }: { children: React.ReactNode }) {
+export function AdmissionProvider({ children }: { children: React.ReactNode }){
   const [applications, setApplications] = React.useState<Application[]>([]);
   const [state, setState] = React.useState<LoadState>("loading");
   const [error, setError] = React.useState<string | null>(null);
@@ -99,10 +100,9 @@ export function AdmissionProvider({ children }: { children: React.ReactNode }) {
     }),
     [applications, state, error, upsert, uploadPending],
   );
-
   return <AdmissionContext.Provider value={value}>{children}</AdmissionContext.Provider>;
 }
-export function useAdmissions() {
+export function useAdmissions(){
   const ctx = React.useContext(AdmissionContext);
   if (!ctx) throw new Error("useAdmissions must be used inside <AdmissionProvider>");
   return ctx;

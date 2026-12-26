@@ -14,6 +14,7 @@ import {
   courseByName,
   termsForCourse,
 } from "./constants";
+
 export const fileSchema = z.object({
   name: z.string().default(""),
   size: z.number().nonnegative().default(0),
@@ -21,6 +22,7 @@ export const fileSchema = z.object({
   url: z.string().optional(),
   dataUrl: z.string().optional(),
 });
+
 export type FileMeta = z.infer<typeof fileSchema>;
 const requiredFile = (message: string) =>
   z.preprocess(
