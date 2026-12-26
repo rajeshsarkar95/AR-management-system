@@ -8,20 +8,22 @@ export const API_URL = (
   `${API_BASE_URL}/admissions`
 ).replace(/\/+$/, "");
 
-const API_ORIGIN = (() => {
+const API_ORIGIN = (()=>{
   try {
     return new URL(API_URL).origin;
   } catch {
     return "";
   }
 })();
-export function assetUrl(path?: string | null) {
+
+export function assetUrl(path?: string | null){
   if (!path) return undefined;
   return /^(https?:|data:|blob:)/.test(path)
     ? path
     : `${API_ORIGIN}${path}`;
 }
-export function fileSrc(f?: FileMeta | null) {
+
+export function fileSrc(f?: FileMeta | null){
   const uploadedUrl =
     f && "url" in f && typeof f.url === "string"
       ? f.url
@@ -30,15 +32,16 @@ export function fileSrc(f?: FileMeta | null) {
     ? assetUrl(uploadedUrl) ?? f.dataUrl
     : undefined;
 }
+
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
-    public fieldErrors?: {
+    public fieldErrors?:{
       field: string;
       message: string;
     }[],
-  ) {
+  ){
     super(message);
     this.name = "ApiError";
   }
@@ -47,8 +50,8 @@ export class ApiError extends Error {
 function getToken(): string | null {
   try {
     const key = process.env.NEXT_PUBLIC_AUTH_TOKEN_KEY ?? "token";
-    for (const storage of [localStorage, sessionStorage]) {
-      for (const tokenKey of [key, "accessToken", "authToken"]) {
+    for (const storage of [localStorage, sessionStorage]){
+      for (const tokenKey of [key, "accessToken", "authToken"]){ 
         const token = storage.getItem(tokenKey)?.trim().replace(/^Bearer\s+/i, "");
         if (token && token !== "null" && token !== "undefined") return token;
       }
@@ -58,12 +61,14 @@ function getToken(): string | null {
     return null;
   }
 }
+
 export interface Pagination {
   page: number;
   limit: number;
   total: number;
   pages: number;
 }
+
 async function request<T>(
   path: string,
   init: RequestInit = {}

@@ -9,11 +9,8 @@ export const STATUS_META: Record<AdmissionStatus, { label: string; variant: "war
 };
 
 export const ACADEMIC_SESSIONS = ["2024-25", "2025-26", "2026-27", "2027-28"] as const;
-
 export const CURRENT_SESSION = "2026-27";
-
 export const GENDERS = ["Male", "Female", "Other"] as const;
-
 export const ADMISSION_TYPES = ["Regular", "Lateral Entry", "Transfer", "Management Quota", "Scholarship"] as const;
 
 export const SCHOOL_CLASSES = [
@@ -22,6 +19,7 @@ export const SCHOOL_CLASSES = [
   "UKG",
   ...Array.from({length:12},(_,index) =>`Class ${index + 1}`),
 ] as const;
+
 export const QUALIFICATIONS = [
   ...SCHOOL_CLASSES,
   "10th / Secondary",
@@ -78,7 +76,6 @@ export const DOCUMENT_META: Record<DocumentKey, { label: string; required: boole
   identityProof: { label: "Identity Proof", required: true, hint: "Aadhaar, passport or voter ID" },
   addressProof: { label: "Address Proof", required: true, hint: "Utility bill, rent agreement or bank statement" },
 };
-
 export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 export const ACCEPTED_DOC_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];

@@ -2,6 +2,7 @@ import type {Metadata, Viewport} from 'next'
 import { Suspense } from 'react'
 import Script from 'next/script'
 import './globals.css'
+
 import PremiumLoadingBar from '@/components/PremiumLoadingBar'
 
 const googleSiteVerification =
@@ -18,11 +19,11 @@ export const metadata:Metadata = {
   },
   description: 'A.R. Public School offers quality education, strong values and holistic development for students.',
   keywords: ['A.R. Public School', 'school admissions', 'Pilibhit school', 'CBSE school', 'education'],
-  authors: [{ name: 'A.R. Public School' }],
+  authors: [{ name: 'A.R. Public School'}],
   creator: 'A.R. Public School',
   publisher: 'A.R. Public School',
   category: 'education',
-  alternates: { canonical: '/' },
+  alternates: { canonical:'/'},
   openGraph: {
     type: 'website',
     locale: 'en_IN',
@@ -38,10 +39,10 @@ export const metadata:Metadata = {
     description: 'Quality education, strong values and holistic development.',
     images: ['/images/school-building.jpg'],
   },
-  robots: {
+  robots:{
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+    googleBot: {index:true,follow:true,'max-image-preview':'large', 'max-snippet': -1, 'max-video-preview':-1},
   },
   manifest: '/manifest.webmanifest',
   icons: {
@@ -54,7 +55,6 @@ export const metadata:Metadata = {
 export const viewport: Viewport = {
   themeColor: '#192e49',
 }
-
 export default function RootLayout({children}:{children:React.ReactNode}){
   return (
     <html lang="en-IN" data-scroll-behavior="smooth">

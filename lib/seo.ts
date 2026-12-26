@@ -19,7 +19,7 @@ export function publicPageMetadata({
   const url = path === "/" ? `${SITE_URL}/` : `${SITE_URL}${path}`;
 
   return {
-    title: { absolute: title },
+    title: { absolute:title},
     description,
     alternates: { canonical: url },
     robots: {

@@ -1,5 +1,4 @@
 "use client";
-
 import * as React from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/admission/confirm-dialog";
@@ -8,19 +7,22 @@ import type { Application } from "@/lib/admission/types";
 
 type Kind = "approve" | "reject" | "delete";
 
-export function useApplicationActions({ onDeleted }: { onDeleted?: (app: Application) => void } = {}) {
+export function useApplicationActions({onDeleted} : { onDeleted?: (app: Application) => void } = {}){
   const { setStatus, remove, restore } = useAdmissions();
   const [target, setTarget] = React.useState<{ kind: Kind; app: Application } | null>(null);
   const [open, setOpen] = React.useState(false);
-  const ask = (kind: Kind) => (app: Application) => {
+
+  const ask = (kind: Kind) => (app: Application)=>{
     setTarget({ kind,app});
     setOpen(true);
   };
+
   const fail = (title: string, e: unknown) => toast.error(title, { description: e instanceof Error ? e.message : "Please try again."});
+
   const markUnderReview = async (app:Application)=>{
     try {
       await setStatus(app.id, "under_review");
-      toast.info(`${app.fullName} moved to review`, {description:app.id});
+      toast.info(`${app.fullName} moved to review`,{description:app.id});
     } catch (e){
       fail("Couldn't update the status",e);
     }
@@ -32,7 +34,7 @@ export function useApplicationActions({ onDeleted }: { onDeleted?: (app: Applica
     try {
       if (kind === "approve"){
         await setStatus(app.id, "approved", remark);
-        toast.success("Admission approved", { description: `${app.fullName} (${app.id}) has been approved.` });
+        toast.success("Admission approved", {description: `${app.fullName} (${app.id}) has been approved.` });
       } else if (kind === "reject") {
         await setStatus(app.id, "rejected", remark);
         toast.error("Application rejected", { description: `${app.fullName} (${app.id}) has been rejected.` });
