@@ -9,9 +9,11 @@ export const STATUS_META: Record<AdmissionStatus, { label: string; variant: "war
 };
 
 export const ACADEMIC_SESSIONS = ["2024-25", "2025-26", "2026-27", "2027-28"] as const;
+
 export const CURRENT_SESSION = "2026-27";
 
 export const GENDERS = ["Male", "Female", "Other"] as const;
+
 export const ADMISSION_TYPES = ["Regular", "Lateral Entry", "Transfer", "Management Quota", "Scholarship"] as const;
 
 export const SCHOOL_CLASSES = [
