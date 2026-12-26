@@ -1,5 +1,4 @@
 "use client";
-
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, Clock, FileSearch, FileText, XCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -21,7 +20,7 @@ export function StatCards({ apps, loading }: { apps: Application[]; loading?: bo
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
-      {CARDS.map((c, i) => {
+      {CARDS.map((c, i) =>{
         const n = count(c.key);
         const pct = total ? Math.round((n / total) * 100) : 0;
         return (

@@ -21,10 +21,12 @@ import {
     TableHeader as AriaTableHeader,
     useTableOptions,
 } from "react-aria-components";
+
 import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Dropdown } from "@/components/base/dropdown/dropdown";
 import { Tooltip, TooltipTrigger } from "@/components/base/tooltip/tooltip";
 import { cx } from "@/utils/cx";
+
 
 export const TableRowActionsDropdown = () => (
     <Dropdown.Root>
@@ -44,6 +46,7 @@ export const TableRowActionsDropdown = () => (
         </Dropdown.Popover>
     </Dropdown.Root>
 );
+
 const TableContext = createContext<{ size: "sm" | "md" }>({ size: "md" });
 const TableCardRoot = ({
     children,
@@ -106,7 +109,6 @@ const TableCardHeader = ({ title, badge, description, contentTrailing, className
     );
 };
 interface TableRootProps extends AriaTableProps, Omit<ComponentPropsWithRef<"table">, "className" | "slot" | "style"> {
-    /** Controls the density of the header, rows and cells. The size of a wrapping `TableCard.Root` takes precedence. */
     size?: "sm" | "md";
 }
 const TableRoot = ({ className, size = "md", ...props }: TableRootProps) => {
@@ -123,9 +125,7 @@ TableRoot.displayName = "Table";
 
 interface TableHeaderProps<T extends object>
     extends AriaTableHeaderProps<T>, Omit<ComponentPropsWithRef<"thead">, "children" | "className" | "slot" | "style"> {
-    /** Whether to draw a hairline border along the bottom edge of the header row. */
     bordered?: boolean;
-    /** Controls the height of the header row. Falls back to the size inherited from the table. */
     size?: "sm" | "md";
 }
 
@@ -142,11 +142,8 @@ const TableHeader = <T extends object>({ columns, children, bordered = true, cla
                 cx(
                     "relative bg-slate-50",
                     size === "sm" ? "h-9" : "h-11",
-
-                    // Row border—using an "after" pseudo-element to avoid the border taking up space.
                     bordered &&
                     "[&>tr>th]:after:pointer-events-none [&>tr>th]:after:absolute [&>tr>th]:after:inset-x-0 [&>tr>th]:after:bottom-0 [&>tr>th]:after:h-px [&>tr>th]:after:bg-slate-200 [&>tr>th]:focus-visible:after:bg-transparent",
-
                     typeof className === "function" ? className(state) : className,
                 )
             }
@@ -168,9 +165,7 @@ const TableHeader = <T extends object>({ columns, children, bordered = true, cla
 TableHeader.displayName = "TableHeader";
 
 interface TableHeadProps extends AriaColumnProps, Omit<ThHTMLAttributes<HTMLTableCellElement>, "children" | "className" | "style" | "id"> {
-    /** The column heading text, rendered before any children. */
     label?: string;
-    /** Help text shown in a tooltip when hovering the help icon next to the heading. */
     tooltip?: string;
 }
 const TableHead = ({ className, tooltip, label, children, ...props }: TableHeadProps) => {
@@ -219,9 +214,7 @@ TableHead.displayName = "TableHead";
 
 type TableRowProps<T extends object> = AriaRowProps<T> &
     Omit<ComponentPropsWithRef<"tr">, keyof AriaRowProps<T> | "children" | "className" | "onClick" | "slot" | "style" | "id"> & {
-        /** Whether the row keeps a secondary background while it is selected. */
         highlightSelectedRow?: boolean;
-        /** Controls the height of the row. Falls back to the size inherited from the table. */
         size?: "sm" | "md";
     };
 
@@ -239,8 +232,6 @@ const TableRow = <T extends object>({ columns, children, className, highlightSel
                     "relative transition-colors after:pointer-events-none hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-500",
                     size === "sm" ? "h-14" : "h-18",
                     highlightSelectedRow && "selected:bg-violet-50",
-
-                    // Row border—using an "after" pseudo-element to avoid the border taking up space.
                     "[&>td]:after:absolute [&>td]:after:inset-x-0 [&>td]:after:bottom-0 [&>td]:after:h-px [&>td]:after:w-full [&>td]:after:bg-slate-200 last:[&>td]:after:hidden [&>td]:focus-visible:after:opacity-0 focus-visible:[&>td]:after:opacity-0",
 
                     typeof className === "function" ? className(state) : className,
@@ -262,9 +253,7 @@ const TableRow = <T extends object>({ columns, children, className, highlightSel
 TableRow.displayName = "TableRow";
 
 interface TableCellProps extends AriaCellProps, Omit<TdHTMLAttributes<HTMLTableCellElement>, "children" | "className" | "style" | "id"> {
-    /** A ref to the underlying `td` element. */
     ref?: Ref<HTMLTableCellElement>;
-    /** Controls the horizontal and vertical padding of the cell. Falls back to the size inherited from the table. */
     size?: "sm" | "md";
 }
 

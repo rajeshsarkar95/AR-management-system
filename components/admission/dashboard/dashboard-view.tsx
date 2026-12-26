@@ -14,27 +14,25 @@ import { StatusBreakdown } from "./status-breakdown";
 const PRIMARY_LINK =
   "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none";
 
-export function DashboardView() {
-  const { applications, state, error, retry } = useAdmissions();
+export function DashboardView(){
+  const {applications,state,error,retry} = useAdmissions();
   const [session, setSession] = React.useState("all");
   const loading = state === "loading";
-
   const scoped = React.useMemo(
     () => (session === "all" ? applications : applications.filter((a) => a.session === session)),
     [applications, session],
   );
 
-  if (state === "error") {
+  if (state === "error"){
     return (
       <div className="space-y-6">
-        <PageHeader title="Admission Dashboard" icon={LayoutDashboard} />
+        <PageHeader title="Admission Dashboard" icon={LayoutDashboard}/>
         <div className="rounded-2xl border border-border bg-card shadow-sm">
-          <ErrorState title="Couldn't load admissions" message={error} onRetry={retry} />
+          <ErrorState title="Couldn't load admissions" message={error} onRetry={retry}/>
         </div>
       </div>
     );
   }
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -51,7 +49,7 @@ export function DashboardView() {
                 className="h-10 w-full cursor-pointer appearance-none rounded-lg border border-input bg-card pl-3 pr-9 text-sm font-medium shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-48"
               >
                 <option value="all">All sessions</option>
-                {ACADEMIC_SESSIONS.map((s) => (
+                {ACADEMIC_SESSIONS.map((s) =>(
                   <option key={s} value={s}>
                     Session {s}
                   </option>
