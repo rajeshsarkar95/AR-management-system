@@ -3,7 +3,9 @@ import type { MetadataRoute } from 'next'
 const baseUrl = 'https://www.arpublicschool.in'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages: Array<{ path: string; changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency']; priority: number }> = [
+  const pages: Array<{ path: string; changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'];
+    
+    priority: number }> = [
     { path: '/', changeFrequency: 'weekly', priority:1},
     { path: '/about', changeFrequency: 'monthly', priority: 0.8},
     { path: '/academics', changeFrequency: 'monthly', priority: 0.8},

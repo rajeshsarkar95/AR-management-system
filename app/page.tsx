@@ -14,7 +14,7 @@ export const metadata = publicPageMetadata({
   path: "/",
 });
 
-export default function Home() {
+export default function Home(){
   return (
     <>
       <Navbar />

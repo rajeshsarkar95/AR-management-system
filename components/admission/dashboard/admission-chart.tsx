@@ -36,7 +36,6 @@ function buildMonths(apps: Application[], months = 6) {
 }
 
 type Month = ReturnType<typeof buildMonths>[number];
-
 /** Stacked segment: 2px gap between segments, rounded top on whichever status is highest that month. */
 function Segment({ x = 0, y = 0, width = 0, height = 0, fill, payload, series }: { x?: number; y?: number; width?: number; height?: number; fill?: string; payload?: Month; series: (typeof SERIES)[number]["key"] }) {
   if (!payload || height <= 0 || width <= 0) return null;
@@ -73,11 +72,16 @@ function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: 
   );
 }
 
-export function AdmissionChart({ apps, loading }: { apps: Application[]; loading?: boolean }) {
+export function AdmissionChart({apps,loading }:{ apps: Application[]; loading?: boolean }){
+
   const data = React.useMemo(() => buildMonths(apps), [apps]);
+
   const [view, setView] = React.useState<"chart" | "table">("chart");
+
   const empty = !loading && apps.length === 0;
+
   const totals = SERIES.map((s) => ({ ...s, value: data.reduce((sum, m) => sum + m[s.key], 0) }));
+
   const total = totals.reduce((sum, s) => sum + s.value, 0);
 
   return (
@@ -104,7 +108,6 @@ export function AdmissionChart({ apps, loading }: { apps: Application[]; loading
             </div>
           )}
         </div>
-
         {/* Legend with 6-month totals; visible at every screen size */}
         {!empty && (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -124,7 +127,7 @@ export function AdmissionChart({ apps, loading }: { apps: Application[]; loading
       </CardHeader>
       <CardContent>
         {loading ? (
-          <Skeleton className="h-72 w-full" />
+          <Skeleton className="h-72 w-full"/>
         ) : empty ? (
           <EmptyState icon={BarChart3} title="No data to chart yet" description="Applications will show up here as they are received." />
         ) : view === "table" ? (
